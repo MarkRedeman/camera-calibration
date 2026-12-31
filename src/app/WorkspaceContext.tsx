@@ -1,0 +1,94 @@
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { createEmptyWorkspace, type PersistedWorkspace, type WorkspaceAction } from '@/domain/workspace';
+import { loadWorkspace, saveWorkspace } from '@/lib/storage/db';
+import {
+  activeCompareCalibration,
+  currentIncludedImages,
+  isCurrentResultStale,
+  workspaceReducer,
+} from './workspaceReducer';
+
+interface WorkspaceContextValue {
+  workspace: PersistedWorkspace;
+  dispatch: (action: WorkspaceAction) => void;
+  hydrated: boolean;
+  includedImages: ReturnType<typeof currentIncludedImages>;
+  stale: boolean;
+  compareCalibration: ReturnType<typeof activeCompareCalibration>;
+  storageWarning: string | null;
+  dismissStorageWarning: () => void;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+function isPersistedWorkspace(value: unknown): value is PersistedWorkspace {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<PersistedWorkspace>;
+  return (
+    candidate.version === 1 &&
+    Array.isArray(candidate.images) &&
+    Array.isArray(candidate.savedCalibrations) &&
+    Array.isArray(candidate.excludedIds) &&
+    !!candidate.targetSpec &&
+    typeof candidate.targetSpec.innerCols === 'number'
+  );
+}
+
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const [workspace, dispatch] = useReducer(workspaceReducer, undefined, createEmptyWorkspace);
+  const [hydrated, setHydrated] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const saveTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadWorkspace().then((stored) => {
+      if (cancelled) return;
+      if (stored && isPersistedWorkspace(stored)) {
+        dispatch({ type: 'hydrate', workspace: stored });
+      }
+      setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      void saveWorkspace(workspace).catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        setStorageWarning(
+          `This workspace could not be saved locally (${message}). It still works in this tab, but may be lost on reload.`,
+        );
+      });
+    }, 350);
+    return () => {
+      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    };
+  }, [workspace, hydrated]);
+
+  const value = useMemo<WorkspaceContextValue>(
+    () => ({
+      workspace,
+      dispatch,
+      hydrated,
+      includedImages: currentIncludedImages(workspace),
+      stale: isCurrentResultStale(workspace),
+      compareCalibration: activeCompareCalibration(workspace),
+      storageWarning,
+      dismissStorageWarning: () => setStorageWarning(null),
+    }),
+    [workspace, hydrated, storageWarning],
+  );
+
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+export function useWorkspace(): WorkspaceContextValue {
+  const context = useContext(WorkspaceContext);
+  if (!context) throw new Error('useWorkspace must be used inside WorkspaceProvider');
+  return context;
+}

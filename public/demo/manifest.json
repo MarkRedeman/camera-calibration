@@ -1,0 +1,85 @@
+{
+  "name": "Synthetic wide-angle checkerboard set",
+  "description": "18 distorted photos of an 8 \u00d7 5 inner-corner board with 20 mm squares, rendered with known intrinsics.",
+  "target": {
+    "kind": "checkerboard",
+    "innerCols": 8,
+    "innerRows": 5,
+    "squareSizeMm": 20.0
+  },
+  "images": [
+    {
+      "file": "view-01.jpg",
+      "name": "Demo view 01"
+    },
+    {
+      "file": "view-02.jpg",
+      "name": "Demo view 02"
+    },
+    {
+      "file": "view-03.jpg",
+      "name": "Demo view 03"
+    },
+    {
+      "file": "view-04.jpg",
+      "name": "Demo view 04"
+    },
+    {
+      "file": "view-05.jpg",
+      "name": "Demo view 05"
+    },
+    {
+      "file": "view-06.jpg",
+      "name": "Demo view 06"
+    },
+    {
+      "file": "view-07.jpg",
+      "name": "Demo view 07"
+    },
+    {
+      "file": "view-08.jpg",
+      "name": "Demo view 08"
+    },
+    {
+      "file": "view-09.jpg",
+      "name": "Demo view 09"
+    },
+    {
+      "file": "view-10.jpg",
+      "name": "Demo view 10"
+    },
+    {
+      "file": "view-11.jpg",
+      "name": "Demo view 11"
+    },
+    {
+      "file": "view-12.jpg",
+      "name": "Demo view 12"
+    },
+    {
+      "file": "view-13.jpg",
+      "name": "Demo view 13"
+    },
+    {
+      "file": "view-14.jpg",
+      "name": "Demo view 14"
+    },
+    {
+      "file": "view-15.jpg",
+      "name": "Demo view 15"
+    },
+    {
+      "file": "view-16.jpg",
+      "name": "Demo view 16"
+    },
+    {
+      "file": "view-17.jpg",
+      "name": "Demo view 17"
+    },
+    {
+      "file": "view-18.jpg",
+      "name": "Demo view 18"
+    }
+  ],
+  "testPhoto": "test-scene.jpg"
+}

@@ -1,0 +1,46 @@
+{
+  "opencvVersion": "4.13.0",
+  "emsdkImage": "docker.io/emscripten/emsdk:4.0.7",
+  "configSha256": "9038dc713523ba44de36ea56c2c31e55017d33d8892d93543f60c1bae9235fc2",
+  "builtAt": "2026-12-31T23:17:47.545Z",
+  "variants": {
+    "single": {
+      "files": [
+        {
+          "name": "opencv.js",
+          "bytes": 130127,
+          "sha256": "f7254467ff79e0762aeb5a3e2885efbb60ab2a3a77948a95e6779bccbdb781a7"
+        },
+        {
+          "name": "opencv_js.js",
+          "bytes": 129333,
+          "sha256": "d1cf29b7a4ed456bf91e6151acafe90eccb6329ed3b5c31afa5881567e72db1e"
+        },
+        {
+          "name": "opencv_js.wasm",
+          "bytes": 2630146,
+          "sha256": "c2e2fe1671b4f81ba7dba826c386c2be203112b67b218e6a2d6b948e01886a31"
+        }
+      ]
+    },
+    "threaded": {
+      "files": [
+        {
+          "name": "opencv.js",
+          "bytes": 145184,
+          "sha256": "c34c098b4ff7a68757ef455404ed6ec0af0d81c492bfee0a02c09f8559c0c5f4"
+        },
+        {
+          "name": "opencv_js.js",
+          "bytes": 144390,
+          "sha256": "3c5a205ecf56572faa91a7a1d25d3c18eba4f9ad261f23aceec604fbcd9a6caf"
+        },
+        {
+          "name": "opencv_js.wasm",
+          "bytes": 2662111,
+          "sha256": "68a5f2017bcd7f12c6ecd8973ccc1abd79bb6807f81a261df80894a06b40d491"
+        }
+      ]
+    }
+  }
+}

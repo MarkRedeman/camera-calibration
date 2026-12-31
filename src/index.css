@@ -1,0 +1,169 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-ink-950: #080b0d;
+  --color-ink-900: #0c1114;
+  --color-ink-850: #11181c;
+  --color-ink-800: #172127;
+  --color-ink-750: #1d2a31;
+  --color-ink-700: #26363e;
+  --color-ink-600: #344953;
+  --color-ink-500: #4a626e;
+  --color-mist-100: #f2f6f7;
+  --color-mist-200: #dce5e8;
+  --color-mist-300: #b9c8cd;
+  --color-mist-400: #8da2aa;
+  --color-mist-500: #6b828b;
+
+  --color-signal-300: #7ce8d5;
+  --color-signal-400: #34d6bc;
+  --color-signal-500: #16b59e;
+  --color-signal-600: #0e8e7d;
+  --color-signal-950: #062a27;
+
+  --color-amber-glow: #ffb454;
+  --color-danger-400: #ff7b72;
+  --color-danger-950: #3b1212;
+
+  --radius-panel: 1.125rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --page-bg: var(--color-ink-950);
+    --panel-bg: color-mix(in srgb, var(--color-ink-850) 88%, transparent);
+    --panel-line: color-mix(in srgb, var(--color-mist-300) 12%, transparent);
+    --text-main: var(--color-mist-100);
+    --text-soft: var(--color-mist-300);
+    --text-faint: var(--color-mist-400);
+    --accent: var(--color-signal-400);
+    --accent-strong: var(--color-signal-300);
+    --accent-ink: #04211d;
+    --grid-line: color-mix(in srgb, var(--color-mist-300) 5%, transparent);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    background: var(--page-bg);
+    scrollbar-color: var(--color-ink-600) var(--color-ink-900);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+    color: var(--text-main);
+    background:
+      radial-gradient(1100px 520px at 78% -8%, color-mix(in srgb, var(--color-signal-500) 11%, transparent), transparent 65%),
+      linear-gradient(180deg, var(--color-ink-950), var(--color-ink-900) 60%, var(--color-ink-950));
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-signal-400) 35%, transparent);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal-300);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .tech-grid {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 42px 42px;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 18px 45px -30px rgb(0 0 0 / 0.65);
+    backdrop-filter: blur(14px);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .range-signal {
+    appearance: none;
+    height: 0.35rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--color-signal-400) 0%,
+      var(--color-signal-400) var(--range-progress, 50%),
+      var(--color-ink-700) var(--range-progress, 50%),
+      var(--color-ink-700) 100%
+    );
+  }
+
+  .range-signal::-webkit-slider-thumb {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 999px;
+    background: var(--color-mist-100);
+    border: 3px solid var(--color-signal-400);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+    cursor: pointer;
+  }
+
+  .range-signal::-moz-range-thumb {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 999px;
+    background: var(--color-mist-100);
+    border: 3px solid var(--color-signal-400);
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

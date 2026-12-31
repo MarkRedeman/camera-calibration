@@ -1,0 +1,36 @@
+import { expect, test as base } from '@rstest/playwright';
+import type { PlaywrightOptions } from '@rstest/playwright';
+
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
+
+// Unlike the other suites, this one allows service workers. The built app is
+// served WITHOUT COOP/COEP and the optional /sw.js worker adds them itself.
+const test = base.extend({
+  playwright: {
+    launchOptions: {
+      ...(executablePath ? { executablePath } : {}),
+      args: ['--no-sandbox'],
+    },
+    contextOptions: { viewport: { width: 1440, height: 1000 }, serviceWorkers: 'allow' },
+  } satisfies PlaywrightOptions,
+});
+
+test('self-isolates through the optional service worker and selects the threaded engine', async ({ page, serve }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  let navigations = 0;
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) navigations += 1;
+  });
+
+  const { url } = await serve('./dist');
+  await page.goto(url);
+  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · multi-thread', { timeout: 45_000 });
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+
+  // Give the page time to prove it does not reload in a loop.
+  await page.waitForTimeout(2200);
+  expect(navigations).toBeLessThanOrEqual(2);
+  await expect(page.getByRole('heading', { name: /Pick a target/ })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

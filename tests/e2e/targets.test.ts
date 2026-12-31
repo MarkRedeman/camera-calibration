@@ -1,0 +1,30 @@
+import { expect, test } from '@rstest/playwright';
+
+test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, serve }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  const { url } = await serve('./dist');
+  await page.goto(url);
+  await expect(page.locator('header')).toContainText('OpenCV 4.13.0', { timeout: 40_000 });
+
+  const pdfPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF sheet' }).click();
+  const pdf = await pdfPromise;
+  expect(pdf.suggestedFilename()).toBe('checkerboard_8x5_20mm_a4_landscape.pdf');
+  await expect(page.getByText(/PDF sheet generated/)).toBeVisible();
+
+  const stlPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download STL', exact: true }).click();
+  const stl = await stlPromise;
+  expect(stl.suggestedFilename()).toBe('checkerboard_8x5_20mm.stl');
+  await expect(page.getByText(/Combined STL generated: substrate and raised squares/)).toBeVisible();
+
+  const basePromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Base', exact: true }).click();
+  expect((await basePromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_base.stl');
+
+  const padsPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Pads', exact: true }).click();
+  expect((await padsPromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_pads.stl');
+  expect(pageErrors).toEqual([]);
+});

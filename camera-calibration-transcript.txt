@@ -1,0 +1,99 @@
+ Look at the ceiling in this photo.
+Those lights run in a straight line, but this camera bends them into a curve.
+Now watch.
+Same photo, one line of OpenCV, and they're straight again.
+Every camera you own does this, a little or a lot.
+And if you use its images to measure anything, to track a ball, guide a robot, or place an object in AR, that bend is an error hiding in every pixel.
+ The fix is called camera calibration, and all it takes is a printed checkerboard and a few lines of OpenCV.
+But first, a quick question.
+How many numbers do you think it takes to describe your camera, lens and all?
+Put your guess in the comments and we'll find out together.
+ First, what's going wrong?
+Point a wide-angle lens at a grid and the straight lines bow outward.
+That's barrel distortion.
+Zoom lenses often do the opposite and the lines pinch inward.
+That's pincushion.
+Either way, the center of the image is almost perfect and the error grows toward the edges.
+Keep that in mind because it'll matter when we take our calibration photos.
+ To fix that bend, we first need to know exactly how a camera turns the 3D world into pixels.
+So let's start with the simplest camera there is, because it gives us the first four of those mystery numbers.
+Picture a box with a tiny hole in it.
+Light from every point in this room travels in a straight line through the hole and lands on the back wall, upside down.
+That's the pinhole camera model.
+The maths is just similar triangles.
+ A point at height x and distance z lands at the focal length times x divided by z. That's why things far away look small.
+But a real image is measured in pixels.
+So we write the focal length in pixels, fx and fy, one for each direction.
+And the center of the lens lands near the middle of the sensor, but rarely exactly in the middle.
+That point is the principal point.
+ CX and CY.
+Those four numbers make up the camera matrix.
+Four numbers, and you know how your camera projects the world.
+Well, almost.
+Almost because a pinhole has no glass, and your camera does.
+So we add a few numbers for the lens.
+ The first kind is radial distortion, where a point gets pushed depending on how far it is from the center.
+OpenCV uses three numbers for it, K1, K2, and K3.
+Make K1 negative and you get barrel.
+Make it positive and you get pincushion.
+The second kind is tangential distortion, when the lens isn't perfectly parallel to the sensor.
+ That's two more numbers, P1 and P2.
+That's four numbers for the camera matrix and five for the lens.
+Nine in total.
+Was your guess close?
+ The only problem is nobody prints them on the box.
+So how do you measure them?
+You can't take the lens apart.
+The trick is to show the camera something whose shape you know perfectly and then watch exactly how the camera gets it wrong.
+And the thing almost everyone uses for that is a humble printed checkerboard.
+ Why a checkerboard?
+The corners where four squares meet are easy for a computer to find, to a fraction of a pixel.
+The board is flat, so every corner lies on one plane.
+And we know exactly where every corner is.
+One thing confuses almost everyone the first time.
+OpenCV counts the inner corners, not the squares.
+ This board has 27 by 20 inner corners.
+That's 540 points in every photo, and we know the real position of everyone.
+But one photo isn't enough.
+A small board close to the camera and a big board far away can give exactly the same picture.
+That's why you tell OpenCV how big your squares really are and why you photograph the board from many different angles.
+Every new angle adds new equations, and with enough of them, the camera's numbers can be solved.
+ This is the method Zeng Youzhang published in 2000, and OpenCV still builds on it today.
+OpenCV then refines its answer.
+It uses the nine numbers, plus where each board was, to predict where every corner should appear in every photo, and measures how far each prediction lands from the real corner.
+That gap, in pixels, is the reprojection error, and OpenCV keeps nudging the numbers until it's as small as it can get.
+ We ran this on 40 photos from a GoPro in wide mode and threw one of them out.
+More on that in a minute.
+Make a guess.
+How far off were the predictions?
+ Our answer, 1.39 pixels on 20 megapixel photos.
+For very wide lenses, OpenCV also has an option with three extra lens numbers, and that took us down to 0.31.
+So how do you know it worked?
+The error should be around a pixel or less, and lines that are straight in the real world should come out straight.
+ Now, here's the part that's easiest to get wrong, the photos.
+In our run, that one bad photo doubled the error to 2.8 pixels.
+Remove it, and the error drops right back to 1.4.
+So take 15 to 20 photos and tilt the board in different directions.
+Move it into every part of the frame, especially the corners where the distortion is strongest.
+Keep the board flat, and to get the square size right, measure 10 squares with the ruler and divide by 10.
+ In OpenCV, it's just a few lines.
+The chessboard finder locates all 540 corners and you get this colorful pattern.
+Then calibrate camera takes where the corners are on the real board and where they are in your photos and gives you back everything.
+The error in pixels, the camera matrix, the five lens numbers, and where each board was.
+Save them to a file and you can reuse them every time you use that camera.
+ And now, the one line from the start of the video.
+CV2.undistort moves every pixel back to where a perfect pinhole camera would have put it.
+As the image straightens, the edges pull in.
+And for a lens this wide, the clean choice is to crop them.
+For video, you compute that pixel mapping once and apply it to every frame with remap, which is much faster.
+ So let's go back to that room.
+On the left is what the GoPro recorded.
+On the right are the same photos after calibration.
+The ceiling lights, the TV, and the cabinet are all straight again, and nobody fixed them by hand.
+Nine numbers measured from a checkerboard did all of it.
+ three quick notes before we wrap up if you have a true fisheye lens the kind that sees almost a full half circle this model isn't enough and opencv has a separate fisheye module for it if you change the zoom or the focus calibrate again and many phones already correct distortion inside the camera app so check that your images are raw before you calibrate
+ So let's put it all together.
+A camera is a pinhole with some glass in front of it.
+Four numbers describe the pinhole, five describe how the glass bends the world, and a printed checkerboard is all you need to measure all nine.
+Once you have them, you can straighten your images and start measuring the real world.
+Then calibrate your own webcam and tell me your reprojection error in the comments.
