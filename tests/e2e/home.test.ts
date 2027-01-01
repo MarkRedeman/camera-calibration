@@ -1,4 +1,5 @@
 import { expect, test } from '@rstest/playwright';
+import { waitForPersistedStep } from './helpers';
 
 test('landing page explains the workflow, demonstrates the fix and is shown again after refresh', async ({ page, serve }) => {
   const pageErrors: string[] = [];
@@ -82,7 +83,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
 
   // Refreshing always returns to the welcome page; the saved workspace is
   // still available after clicking through to the workbench again.
-  await page.waitForTimeout(600);
+  await waitForPersistedStep(page, 'capture');
   await page.reload();
   await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toHaveCount(0);

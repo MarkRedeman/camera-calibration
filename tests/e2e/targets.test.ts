@@ -1,4 +1,5 @@
 import { expect, test } from '@rstest/playwright';
+import { downloadFrom } from './helpers';
 
 test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, serve }) => {
   const pageErrors: string[] = [];
@@ -23,9 +24,7 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   await columns.fill('8');
   await columns.press('Enter');
   await expect(page.getByRole('button', { name: 'Download STL', exact: true })).toHaveCount(0);
-  const pdfPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PDF sheet' }).click();
-  const pdf = await pdfPromise;
+  const pdf = await downloadFrom(page, () => page.getByRole('button', { name: 'Download PDF sheet' }).click());
   expect(pdf.suggestedFilename()).toBe('checkerboard_8x5_20mm_a4_landscape.pdf');
   await expect(page.getByText(/PDF sheet generated/)).toBeVisible();
 
@@ -34,23 +33,18 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   await printer.selectOption({ label: 'Prusa CORE One · 250 × 220' });
   await expect(page.getByText('Fits bed')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download PDF sheet' })).toHaveCount(0);
-  const stlPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download STL', exact: true }).click();
-  const stl = await stlPromise;
+  const stl = await downloadFrom(page, () => page.getByRole('button', { name: 'Download STL', exact: true }).click());
   expect(stl.suggestedFilename()).toBe('checkerboard_8x5_20mm.stl');
   await expect(page.getByText(/Combined STL generated: substrate and raised squares/)).toBeVisible();
 
-  const basePromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Base', exact: true }).click();
-  expect((await basePromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_base.stl');
+  const base = await downloadFrom(page, () => page.getByRole('button', { name: 'Base', exact: true }).click());
+  expect(base.suggestedFilename()).toBe('checkerboard_8x5_20mm_base.stl');
 
-  const padsPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Pads', exact: true }).click();
-  expect((await padsPromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_pads.stl');
+  const pads = await downloadFrom(page, () => page.getByRole('button', { name: 'Pads', exact: true }).click());
+  expect(pads.suggestedFilename()).toBe('checkerboard_8x5_20mm_pads.stl');
 
-  const threeMfPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click();
-  expect((await threeMfPromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_2color_prusaslicer.3mf');
+  const threeMf = await downloadFrom(page, () => page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click());
+  expect(threeMf.suggestedFilename()).toBe('checkerboard_8x5_20mm_2color_prusaslicer.3mf');
   await expect(page.getByText(/PrusaSlicer 3MF generated/)).toBeVisible();
   await page.getByRole('button', { name: 'Continue to capture' }).click();
   await page.getByRole('button', { name: 'Change sheet' }).click();
