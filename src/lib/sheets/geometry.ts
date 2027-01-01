@@ -225,6 +225,7 @@ export interface BedPreset {
 export const PRINTER_BEDS: BedPreset[] = [
   { id: 'bambu-a1-mini', label: 'Bambu A1 mini · 180 × 180', widthMm: 180, heightMm: 180 },
   { id: 'prusa-mk4', label: 'Prusa MK4 / Bambu A1 · 250 × 210', widthMm: 250, heightMm: 210 },
+  { id: 'prusa-core-one', label: 'Prusa CORE One · 250 × 220', widthMm: 250, heightMm: 220 },
   { id: 'bambu-x1-p1', label: 'Bambu X1 / P1 · 256 × 256', widthMm: 256, heightMm: 256 },
   { id: 'prusa-xl', label: 'Prusa XL / Voron 350 · 350 × 350', widthMm: 350, heightMm: 350 },
   { id: 'ender-3', label: 'Ender 3 · 220 × 220', widthMm: 220, heightMm: 220 },
@@ -249,7 +250,7 @@ export function checkBedFit(widthMm: number, heightMm: number, bed: { widthMm: n
     return {
       fits: true,
       rotated: true,
-      message: `Fits ${bed.widthMm} × ${bed.heightMm} mm when rotated 90° (the STL is in landscape; rotate it in your slicer).`,
+      message: `Rotate the plate 90° in your slicer to fit the ${bed.widthMm} × ${bed.heightMm} mm bed.`,
     };
   }
   const need = Math.max(w - bed.widthMm, h - bed.heightMm);

@@ -10,6 +10,7 @@ export interface Preset {
   pdf: PdfSheetOptions;
   stl: StlSheetOptions;
   bedId: string;
+  printMode?: 'paper' | 'plate';
 }
 
 export const CHECKERBOARD_PRESETS: Preset[] = [
@@ -24,8 +25,8 @@ export const CHECKERBOARD_PRESETS: Preset[] = [
   },
   {
     id: 'desktop',
-    name: 'Large print',
-    tagline: '10 × 7 corners · 20 mm · bigger beds',
+    name: 'Large 3D plate',
+    tagline: '10 × 7 corners · 20 mm · too large for A4',
     spec: { kind: 'checkerboard', innerCols: 10, innerRows: 7, squareSizeMm: 20 },
     pdf: { paper: 'a4', orientation: 'landscape', quietBorderMm: 10 },
     stl: { borderMm: 10, baseThicknessMm: 5, padReliefMm: 0.4, invertParity: false },
@@ -51,6 +52,16 @@ export const CHARUCO_PRESETS: Preset[] = [
     pdf: { paper: 'a4', orientation: 'landscape', quietBorderMm: 12 },
     stl: { borderMm: 10, baseThicknessMm: 4, padReliefMm: 0.4, invertParity: false },
     bedId: 'bambu-x1-p1',
+  },
+  {
+    id: 'charuco-core-one',
+    name: 'Prusa CORE One · 7 × 8',
+    tagline: '3D plate · 25 mm squares · 18.75 mm markers',
+    spec: { ...DEFAULT_CHARUCO_SPEC, squaresX: 7, squaresY: 8, squareSizeMm: 25, markerSizeMm: 18.75 },
+    pdf: { paper: 'a4', orientation: 'portrait', quietBorderMm: 8 },
+    stl: { borderMm: 10, baseThicknessMm: 4, padReliefMm: 0.4, invertParity: false },
+    bedId: 'prusa-core-one',
+    printMode: 'plate',
   },
   {
     id: 'charuco-large',

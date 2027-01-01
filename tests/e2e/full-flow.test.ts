@@ -8,8 +8,8 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
-  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Start camera calibration' }).click();
+  await expect(page.getByRole('heading', { name: /choose a calibration sheet/i })).toBeVisible();
 
   await expect(page.getByText('Fits page')).toBeVisible();
   await page.getByRole('radio', { name: /3D · Printer/ }).click();
@@ -21,21 +21,29 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await expect(targetCard).toContainText('8 × 5 inner corners');
   await expect(targetCard).toContainText('20 mm squares');
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
-  await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('18 photos')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Photo review').or(page.getByText('Live camera'))).toBeVisible();
 
-  // Capture's Change button reopens the target planner modal; changing geometry
-  // with captured photos confirms in a nested dialog and can be cancelled.
-  await page.getByRole('button', { name: 'Change' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  // Sheet setup is a step. Only destructive changes require confirmation.
+  await page.getByRole('button', { name: 'Change sheet' }).click();
+  await expect(page.getByRole('heading', { name: /choose a calibration sheet/i })).toBeVisible();
   await page.getByRole('radio', { name: /ChArUco · AprilTag 36h11/ }).click();
-  await expect(page.getByRole('heading', { name: 'Change the calibration target?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Change the calibration sheet?' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { name: 'Change the calibration target?' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Close dialog' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Change the calibration sheet?' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue to capture' }).click();
+  await expect(page.getByRole('heading', { name: /choose a calibration sheet/i })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
+  const photos = page.getByRole('group', { name: 'All calibration photos' });
+  await expect(photos.getByRole('img')).toHaveCount(18);
+  await photos.getByRole('button').last().click();
+  await expect(page.getByText(/18 \/ 18 ·/)).toBeVisible();
+  await page.getByRole('button', { name: 'Coverage', exact: true }).click();
+  await expect(page.getByText('Corners from 18 photos')).toBeVisible();
+  await page.getByRole('button', { name: 'Next photo' }).click();
+  await expect(page.getByText(/1 \/ 18 ·/)).toBeVisible();
+  await page.getByRole('button', { name: 'All photos' }).click();
   await page.getByRole('button', { name: /^Run calibration/ }).click();
   const rms = page.getByTestId('metric-rms');
   await expect(rms).toBeVisible({ timeout: 60_000 });
@@ -56,10 +64,16 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await expect(canvas).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => [el.width, el.height])).toEqual([1280, 960]);
 
+  const reveal = page.getByRole('slider', { name: 'Reveal original or corrected image' });
+  await reveal.press('ArrowLeft');
+  await expect(reveal).toHaveValue('49');
+  await page.getByRole('radio', { name: 'Side by side' }).click();
+  await expect(reveal).toHaveCount(0);
+  await expect(canvas).toBeVisible();
   await page.getByRole('tab', { name: 'Test photo' }).click();
   await page.locator('input[type=file]').setInputFiles(DEMO_TEST_PHOTO);
   await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => [el.width, el.height])).toEqual([1280, 960]);
-  await expect(page.getByText('CV.UNDISTORT · STILL')).toBeVisible();
+  await expect(page.getByText('Still image', { exact: true })).toBeVisible();
   await expect(page.getByText(/Could not show the corrected/)).toHaveCount(0);
 
   const downloadPromise = page.waitForEvent('download');
@@ -70,14 +84,27 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   // The solution and photos survive a reload via IndexedDB; a refresh shows
   // the welcome page first, then reopens the workbench where it left off.
   await page.reload();
-  await page.getByRole('button', { name: 'Open the workbench' }).click();
-  await expect(page.getByRole('heading', { name: /the same photo, straightened by opencv/i })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Start camera calibration' }).click();
+  await expect(page.getByRole('heading', { name: /compare the correction/i })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Library/ })).toContainText('1');
   await expect(canvas).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole('button', { name: /Library/ }).click();
   await expect(page.getByRole('heading', { name: 'Calibration library' })).toBeVisible();
-  await expect(page.getByText('Current workspace solve')).toBeVisible();
+  await expect(page.getByText('Current calibration', { exact: true })).toBeVisible();
+  const name = page.getByRole('textbox', { name: 'Calibration name' });
+  const previous = await name.inputValue();
+  await name.fill('Uncommitted edit');
+  await name.press('Escape');
+  await expect(name).toHaveValue(previous);
   await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.getByRole('button', { name: 'Step 3: Calibrate' }).click();
+  await page.getByRole('radio', { name: /Standard/ }).press('ArrowRight');
+  await expect(page.getByRole('radio', { name: /Rational/ })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Step 4: Compare' }).click();
+  await expect(page.getByText('This calibration is out of date')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download undistorted' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Go to Calibrate' }).click();
+  await expect(page.getByRole('button', { name: 'Update calibration' })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

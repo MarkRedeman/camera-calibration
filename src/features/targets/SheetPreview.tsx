@@ -52,15 +52,15 @@ export function PdfPagePreview({
   const aspect = page.width / page.height;
 
   return (
-    <div className="flex w-full justify-center rounded-xl border border-line/70 bg-paper/50 p-4 sm:p-5">
+    <div className="flex w-full flex-col items-center gap-3 py-2">
       <div
-        className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-md bg-white shadow-[0_18px_44px_-24px_rgba(27,24,20,0.4)] ring-1 ring-black/10"
-        style={{ aspectRatio: `${aspect}` }}
+        className="relative w-full overflow-hidden rounded-md bg-white shadow-xl ring-1 ring-black/10 transition-[max-width,aspect-ratio] duration-300"
+        style={{ aspectRatio: `${aspect}`, maxWidth: `${aspect * 18}rem` }}
         role="img"
         aria-label={
           isCharuco(spec)
-            ? `Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.squaresX} by ${spec.squaresY} ChArUco board`
-            : `Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.innerCols} by ${spec.innerRows} checkerboard`
+            ? `Preview: ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with ${spec.squaresX} by ${spec.squaresY} ChArUco squares`
+            : `Preview: ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with ${spec.innerCols} by ${spec.innerRows} checkerboard inner corners`
         }
       >
         <div
@@ -71,8 +71,8 @@ export function PdfPagePreview({
             charucoImageUrl ? (
               <img src={charucoImageUrl} alt="" aria-hidden className="h-full w-full object-fill" draggable={false} />
             ) : (
-              <div className="grid h-full w-full place-items-center bg-white text-[0.65rem] text-neutral-400">
-                Rendering AprilTag board…
+              <div className="grid h-full w-full place-items-center bg-white text-xs text-neutral-700">
+                ChArUco preview unavailable
               </div>
             )
           ) : (
@@ -88,10 +88,8 @@ export function PdfPagePreview({
           <div className="mt-1 h-[3px] w-1/2 rounded-full bg-neutral-200" />
         </div>
         <div className="absolute inset-0 ring-1 ring-inset ring-black/5" />
-        <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 text-[0.65rem] text-ink-faint">
-          {quiet} mm quiet border
-        </div>
       </div>
+      <p className="text-xs text-ink-mute">{PAPER_SIZES_MM[options.paper].label} · {options.orientation} · {quiet} mm white margin</p>
     </div>
   );
 }
@@ -204,7 +202,7 @@ function PlateModel({
 
 function PreviewHint() {
   return (
-    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-mute backdrop-blur">
+    <span className="pointer-events-none absolute left-2 top-3 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2 py-1 text-xs font-medium text-ink-mute backdrop-blur">
       <Rotate3D className="size-3" aria-hidden /> Drag to rotate
     </span>
   );
@@ -212,7 +210,7 @@ function PreviewHint() {
 
 function PreviewKeyHint() {
   return (
-    <span className="pointer-events-none absolute bottom-2.5 left-3 text-[0.68rem] text-ink-faint">
+    <span className="pointer-events-none absolute bottom-2.5 left-3 text-xs text-ink-faint pointer-coarse:hidden">
       Arrow keys rotate · double-click resets
     </span>
   );
@@ -279,7 +277,7 @@ export function StlPlatePreview({
           onClick={view.resetView}
           className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-soft backdrop-blur transition-colors hover:border-ink/30 hover:text-ink"
         >
-          <RotateCcw className="size-3" aria-hidden /> Reset view
+          <RotateCcw className="size-3" aria-hidden /> <span className="max-sm:sr-only">Reset view</span>
         </button>
         <PreviewKeyHint />
       </div>

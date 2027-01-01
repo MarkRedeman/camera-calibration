@@ -6,9 +6,9 @@ import {
   Download,
   Info,
   ScanLine,
-  XCircle,
 } from 'lucide-react';
-import { Alert, Badge, Button, EmptyState, Metric, Panel, SectionHeading, Spinner } from '@/components/ui/primitives';
+import { Alert, Badge, Button, EmptyState, Metric, Panel, SectionHeading } from '@/components/ui/primitives';
+import { EngineStatus } from '@/components/app/EngineStatus';
 import { ChoiceCard } from '@/components/ui/choice-card';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { CalibrationNameField } from '@/components/app/CalibrationNameField';
@@ -19,6 +19,7 @@ import type { CalibrationModel } from '@/features/engine';
 import type { CalibrationResult } from '@/features/calibrate/calibration';
 import type { UseVisionEngineResult } from '@/lib/opencv/useVisionEngine';
 import { useCalibrationExport, useSolveCalibration } from './useCalibrate';
+import { CornerMap } from './CornerMap';
 import {
   ExtrinsicsPanel,
   IntrinsicsPanel,
@@ -29,22 +30,22 @@ import {
 const MODEL_OPTIONS = [
   {
     id: 'standard' as const,
-    title: 'Standard · 5 coefficients',
+    title: 'Standard',
     tag: 'Recommended',
-    detail: 'k1, k2, p1, p2, k3 — the right choice for most webcams, phone lenses and C-mount cameras.',
+    detail: 'A good starting point for most phones, webcams and other cameras.',
   },
   {
     id: 'rational' as const,
-    title: 'Rational · 8 coefficients',
+    title: 'Rational',
     tag: 'Wide lenses',
-    detail: 'Adds k4, k5, k6 for stronger distortion. Needs well-spread views to avoid overfitting.',
+    detail: 'For strong distortion. Use plenty of photos with the sheet near the edges and corners.',
   },
 ] as const;
 
 function CalibrateEmptyState({ onGoCapture }: { onGoCapture: () => void }) {
   return (
     <div className="space-y-6">
-      <SectionHeading title="Solve the camera from your photos." />
+      <SectionHeading title="Calibrate your camera" />
       <Panel>
         <EmptyState
           icon={<ScanLine className="size-5" aria-hidden />}
@@ -55,8 +56,7 @@ function CalibrateEmptyState({ onGoCapture }: { onGoCapture: () => void }) {
             </Button>
           }
         >
-          Photograph your checkerboard from 15–20 different angles, then come back here to solve the intrinsics and
-          per-view extrinsics.
+          Add photos of your calibration sheet from different angles. You need at least 4 photos to get started.
         </EmptyState>
       </Panel>
     </div>
@@ -74,25 +74,7 @@ function CalibrateStatusAlerts({
 }) {
   return (
     <>
-      {engine.state.status === 'loading' && (
-        <Alert tone="info" icon={<Spinner className="size-4" />} title="Starting OpenCV WebAssembly…">
-          The engine loads once and stays in a background worker. Calibration will unlock as soon as it is ready.
-        </Alert>
-      )}
-      {engine.state.status === 'error' && (
-        <Alert
-          tone="danger"
-          icon={<XCircle className="size-4" />}
-          title="OpenCV engine failed to load"
-          action={
-            <Button variant="secondary" size="sm" onClick={engine.retry}>
-              Retry
-            </Button>
-          }
-        >
-          {engine.state.error ?? 'Unknown engine error.'}
-        </Alert>
-      )}
+      <EngineStatus engine={engine} />
       {solveError && (
         <Alert
           tone="danger"
@@ -139,12 +121,12 @@ function DistortionModelPanel({
   onCancelSolve: () => void;
 }) {
   return (
-    <Panel className="space-y-5">
+    <Panel className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
+          <h2 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-mute">
-            Start with Standard. Choose Rational only if straight lines stay bent near the edges with a wide lens.
+            Start with Standard. If edges still look curved in Compare, come back and try Rational.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-mute">
@@ -157,7 +139,7 @@ function DistortionModelPanel({
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="Distortion model" className="grid gap-3 md:grid-cols-2">
+      <div role="radiogroup" aria-label="Distortion model" className="grid gap-3">
         {MODEL_OPTIONS.map((option) => (
           <ChoiceCard
             key={option.id}
@@ -184,16 +166,17 @@ function DistortionModelPanel({
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mt-auto flex flex-wrap items-center gap-3">
         <Button
-          variant="primary"
+          className="flex-1"
+          variant={result && !stale ? 'secondary' : 'primary'}
           size="lg"
           icon={solving ? undefined : <ScanLine className="size-4" aria-hidden />}
           loading={solving}
           disabled={runDisabled}
           onClick={onRunSolve}
         >
-          {solving ? 'Solving camera…' : result ? (stale ? 'Re-solve calibration' : 'Solve again') : 'Run calibration'}
+          {solving ? 'Calibrating…' : result ? (stale ? 'Update calibration' : 'Run again') : 'Run calibration'}
         </Button>
         {solving && (
           <Button variant="secondary" size="lg" onClick={onCancelSolve}>
@@ -219,10 +202,10 @@ function CalibrationResultPanel({
   onCopyJson: () => void;
 }) {
   return (
-    <Panel className="space-y-5">
+    <Panel className="enter-view space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-[16rem] flex-1">
-          <p className="eyebrow">Calibration result</p>
+        <div className="min-w-0 basis-full sm:basis-64 sm:flex-1">
+          <p className="eyebrow">Calibration name</p>
           <div className="mt-2 max-w-sm">
             <CalibrationNameField value={result.name} onCommit={onRename} className="h-11 text-base font-semibold" />
           </div>
@@ -253,7 +236,7 @@ function CalibrationResultPanel({
           value={formatNumber(result.rmsReprojectionError, 3)}
           unit="px"
           tone={result.rmsReprojectionError <= 0.5 ? 'signal' : result.rmsReprojectionError <= 1 ? 'neutral' : 'amber'}
-          hint="Around 1 px or less is a healthy fit."
+          hint="Distance between predicted and detected corners. Lower is better. Aim for 1 px or less."
         />
         <Metric
           label="Views in solve"
@@ -314,7 +297,7 @@ export function CalibratePage() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="Run the solve, then check the fit."
+        title={result && !stale ? 'Calibration complete' : 'Calibrate your camera'}
         actions={
           result && !stale ? (
             <Button
@@ -327,8 +310,11 @@ export function CalibratePage() {
           ) : undefined
         }
       >
-        Solve the camera from your captured views, check the reprojection error, and exclude any photo that hurts the fit.
+        {result && !stale ? (
+          <>Saved to your library. The predicted corners are <strong className="text-ink">{formatNumber(result.rmsReprojectionError, 2)} px</strong> from the detected corners (RMS). Aim for 1 px or less.</>
+        ) : 'Run calibration to measure lens distortion. Check the error for each photo before comparing the results.'}
       </SectionHeading>
+      <p className="sr-only" role="status">{solve.solving ? 'Calibrating…' : result && !stale ? `Calibration complete. RMS error ${formatNumber(result.rmsReprojectionError, 2)} pixels.` : ''}</p>
 
       <CalibrateStatusAlerts
         engine={engine}
@@ -336,6 +322,18 @@ export function CalibratePage() {
         onDismissSolveError={() => solve.setError(null)}
       />
 
+      {result && !stale && <WarningsList result={result} />}
+      {result && !stale && (
+        <CalibrationResultPanel
+          result={result}
+          exportNote={exportState.exportNote}
+          onRename={(name) => dispatch({ type: 'renameCalibration', calibrationId: result.id, name })}
+          onDownloadJson={exportState.downloadJson}
+          onCopyJson={exportState.copyJson}
+        />
+      )}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <CornerMap images={workspace.images} included={includedImages} spec={workspace.targetSpec} solving={solve.solving} />
       <DistortionModelPanel
         model={workspace.model}
         targetSpec={workspace.targetSpec}
@@ -350,6 +348,7 @@ export function CalibratePage() {
         onRunSolve={handleRunSolve}
         onCancelSolve={solve.cancelSolve}
       />
+      </div>
 
       {result && (
         <>
@@ -358,28 +357,12 @@ export function CalibratePage() {
               tone="warning"
               icon={<AlertTriangle className="size-4" />}
               title="This result is out of date"
-              action={
-                <Button variant="secondary" size="sm" onClick={handleRunSolve} disabled={runDisabled}>
-                  Re-solve now
-                </Button>
-              }
             >
-              The photos, included views, target, model or reference changed after this solve. Re-solve to update the
-              values below.
+              Your photos or settings have changed. Choose Update calibration to refresh these results.
             </Alert>
           )}
 
-          <CalibrationResultPanel
-            result={result}
-            exportNote={exportState.exportNote}
-            onRename={(name) => dispatch({ type: 'renameCalibration', calibrationId: result.id, name })}
-            onDownloadJson={exportState.downloadJson}
-            onCopyJson={exportState.copyJson}
-          />
-
-          <WarningsList result={result} />
-
-          <div className="grid items-start gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
             <ViewErrorPanel
               images={workspace.images}
               result={result}
@@ -393,7 +376,7 @@ export function CalibratePage() {
           <ExtrinsicsPanel
             result={result}
             images={workspace.images}
-            referenceViewId={workspace.referenceViewId ?? result.referenceViewId}
+            referenceViewId={workspace.referenceViewId}
             onSetReference={(imageId) => dispatch({ type: 'setReferenceView', imageId })}
             disabled={solve.solving}
           />

@@ -1,25 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CharucoPattern } from '@/features/engine';
-import type { CharucoSpec, TargetSpec } from '@/features/targets/target';
+import { useCallback, useMemo, useState } from 'react';
+import type { SheetOptions, TargetSpec } from '@/features/targets/target';
+import type { RenderedPreview } from './useCharucoSheetPreview';
+export { useCharucoSheetPreview, type RenderedPreview } from './useCharucoSheetPreview';
 import {
   CHARUCO_STL_MARKER_RATIO,
   isCharuco,
   isCharucoStlAligned,
   isCheckerboard,
-  targetDetectionKey,
   targetsShareDetections,
 } from '@/features/targets/target';
 import type { PersistedWorkspace, WorkspaceAction } from '@/features/workspace';
 import {
-  DEFAULT_STL_OPTIONS,
-  PRINTER_BEDS,
   buildCharucoSheetGeometry,
   buildSheetGeometry,
   type SheetGeometry,
   type StlSheetOptions,
 } from '@/lib/sheets/geometry';
 import {
-  DEFAULT_PDF_OPTIONS,
   generateSheetPdf,
   pdfFileName,
   type PdfSheetOptions,
@@ -30,123 +27,16 @@ import { downloadBytes } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import type { UseVisionEngineResult } from '@/lib/opencv/useVisionEngine';
 
-export type PrintMode = 'paper' | 'plate';
+export type PrintMode = SheetOptions['printMode'];
 
-export interface RenderedPreview {
-  spec: CharucoSpec;
-  url: string;
-  pattern: CharucoPattern;
-  width: number;
-  height: number;
-}
-
-export interface PendingChange {
+export interface PendingChange extends Partial<SheetOptions> {
   spec: TargetSpec;
-  pdf?: PdfSheetOptions;
-  stl?: StlSheetOptions;
-  bedId?: string;
   name?: string;
 }
 
 function saveFile(bytes: Uint8Array, filename: string, mime: string, action: () => void) {
   downloadBytes(bytes, filename, mime);
   action();
-}
-
-/** State for the sheet download options: paper format, 3D options and print mode belong together. */
-export function useTargetSheetOptions() {
-  const [pdfOptions, setPdfOptions] = useState<PdfSheetOptions>(DEFAULT_PDF_OPTIONS);
-  const [stlOptions, setStlOptions] = useState<StlSheetOptions>(DEFAULT_STL_OPTIONS);
-  const [printMode, setPrintMode] = useState<PrintMode>('paper');
-  const [bedId, setBedId] = useState(
-    () => PRINTER_BEDS.find((bed) => bed.id === 'bambu-x1-p1')?.id ?? PRINTER_BEDS[0]!.id,
-  );
-
-  const patchPdfOptions = useCallback((patch: Partial<PdfSheetOptions>) => {
-    setPdfOptions((current) => ({ ...current, ...patch }));
-  }, []);
-
-  const patchStlOptions = useCallback((patch: Partial<StlSheetOptions>) => {
-    setStlOptions((current) => ({ ...current, ...patch }));
-  }, []);
-
-  const applyChangeOptions = useCallback((change: Pick<PendingChange, 'spec' | 'pdf' | 'stl' | 'bedId'>) => {
-    if (change.pdf) setPdfOptions(change.pdf);
-    if (change.stl) {
-      setStlOptions({
-        ...change.stl,
-        invertParity: change.spec.kind === 'charuco' ? false : change.stl.invertParity,
-      });
-    }
-    if (change.bedId) setBedId(change.bedId);
-  }, []);
-
-  return {
-    pdfOptions,
-    setPdfOptions,
-    patchPdfOptions,
-    stlOptions,
-    setStlOptions,
-    patchStlOptions,
-    printMode,
-    setPrintMode,
-    bedId,
-    setBedId,
-    applyChangeOptions,
-  };
-}
-
-export function useCharucoSheetPreview(spec: TargetSpec, engine: UseVisionEngineResult) {
-  const [preview, setPreview] = useState<RenderedPreview | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-
-  // Render the ChArUco pattern whenever the board geometry or engine changes.
-  useEffect(() => {
-    if (!isCharuco(spec) || engine.state.status !== 'ready') {
-      setPreview((previous) => {
-        if (previous) URL.revokeObjectURL(previous.url);
-        return null;
-      });
-      setPreviewError(null);
-      return;
-    }
-    let cancelled = false;
-    setPreviewError(null);
-    void engine.client
-      .renderCharucoSheet({ target: spec, pixelsPerSquare: 128 })
-      .then((rendered) => {
-        if (cancelled) return;
-        const url = URL.createObjectURL(rendered.blob);
-        setPreview((previous) => {
-          if (previous) URL.revokeObjectURL(previous.url);
-          return { spec, url, pattern: rendered.pattern, width: rendered.width, height: rendered.height };
-        });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setPreviewError(errorMessage(error, 'The ChArUco board could not be rendered.'));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [engine.client, engine.state.status, spec]);
-
-  useEffect(() => {
-    return () => {
-      setPreview((previous) => {
-        if (previous) URL.revokeObjectURL(previous.url);
-        return null;
-      });
-    };
-  }, []);
-
-  const activePreview =
-    isCharuco(spec) && preview && targetDetectionKey(preview.spec) === targetDetectionKey(spec)
-      ? preview
-      : null;
-
-  return { activePreview, previewError };
 }
 
 export function useTargetGeometry({
@@ -194,12 +84,10 @@ export function useTargetGeometry({
 export function useTargetChangeRequest({
   workspace,
   dispatch,
-  applyChangeOptions,
   clearDownloadFeedback,
 }: {
   workspace: PersistedWorkspace;
   dispatch: (action: WorkspaceAction) => void;
-  applyChangeOptions: (change: Pick<PendingChange, 'spec' | 'pdf' | 'stl' | 'bedId'>) => void;
   clearDownloadFeedback: () => void;
 }) {
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
@@ -208,22 +96,25 @@ export function useTargetChangeRequest({
 
   const commitChange = useCallback(
     (change: PendingChange) => {
-      dispatch({ type: 'setTarget', spec: change.spec, name: change.name });
-      applyChangeOptions(change);
+      const current = workspace.sheetOptions;
+      dispatch({
+        type: 'setTarget', spec: change.spec,
+        name: change.name ?? (isCharuco(change.spec) ? 'My ChArUco board' : 'My checkerboard'),
+        options: {
+          pdf: change.pdf ?? current.pdf,
+          stl: change.stl ?? current.stl,
+          bedId: change.bedId ?? current.bedId,
+          printMode: change.printMode ?? current.printMode,
+        },
+      });
       clearDownloadFeedback();
     },
-    [applyChangeOptions, clearDownloadFeedback, dispatch],
+    [workspace.sheetOptions, clearDownloadFeedback, dispatch],
   );
 
   const requestChange = useCallback(
     (next: TargetSpec, extras: Omit<PendingChange, 'spec'> = {}) => {
-      if (
-        targetDetectionKey(next) === targetDetectionKey(spec) &&
-        next.squareSizeMm === spec.squareSizeMm &&
-        next.kind === spec.kind
-      ) {
-        return;
-      }
+      // Boards can share detections while using different printers or print settings.
       if (imagesExist && !targetsShareDetections(spec, next)) {
         setPendingChange({ ...extras, spec: next });
         return;
@@ -276,7 +167,7 @@ export function useTargetDownloads({
         if (engine.state.status !== 'ready') {
           throw new Error('The OpenCV engine is still starting. Try again in a moment.');
         }
-        const rendered = await engine.client.renderCharucoSheet({ target: spec, pixelsPerSquare: 512 });
+        const rendered = await engine.client.renderCharucoSheet({ target: spec, pixelsPerSquare: 256 });
         patternPng = new Uint8Array(await rendered.blob.arrayBuffer());
       }
       const bytes = await generateSheetPdf(spec, pdfOptions, patternPng);
@@ -294,7 +185,7 @@ export function useTargetDownloads({
     setDownloadError(null);
     setDownloadNote(null);
     if (!geometry) {
-      setDownloadError(stlUnavailableReason ?? 'STL output is not available for this target.');
+      setDownloadError(stlUnavailableReason ?? 'STL output is unavailable for this pattern.');
       return;
     }
     setBusy(part);
@@ -323,7 +214,7 @@ export function useTargetDownloads({
     setDownloadError(null);
     setDownloadNote(null);
     if (!geometry) {
-      setDownloadError(stlUnavailableReason ?? '3D output is not available for this target.');
+      setDownloadError(stlUnavailableReason ?? '3D output is unavailable for this pattern.');
       return;
     }
     setBusy('3mf');

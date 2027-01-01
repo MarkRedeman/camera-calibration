@@ -1,83 +1,70 @@
-import { ArrowRight, Printer } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, FlipHorizontal2, LockKeyhole, Printer, ScanLine } from 'lucide-react';
+import { AppLogo } from '@/components/app/AppLogo';
 import { Button } from '@/components/ui/primitives';
 import { StraightenSlider } from './StraightenSlider';
 import { MathExplainer } from './MathExplainer';
 
 const STEPS = [
-  {
-    title: 'Print the target',
-    body: 'Download a PDF checkerboard or ChArUco sheet with a 100 mm ruler, or 3D-print an STL plate. Make one sheet once and reuse it with every camera.',
-  },
-  {
-    title: 'Photograph it from every angle',
-    body: 'Take 15–20 sharp photos while tilting the board and moving it into the corners of the frame. The app checks each photo as you go.',
-  },
-  {
-    title: 'Solve and compare',
-    body: 'Get focal length, lens distortion and camera poses, then drag the handle to see straight lines again.',
-  },
+  { icon: Printer, title: 'Choose a sheet', body: 'Print a calibration sheet at actual size or enter the dimensions of one you have.' },
+  { icon: Camera, title: 'Capture photos', body: 'Take 15–20 photos at different angles. Keep the camera and zoom the same.' },
+  { icon: ScanLine, title: 'Calibrate', body: 'Measure lens distortion and check how closely the results match your photos.' },
+  { icon: FlipHorizontal2, title: 'Compare', body: 'Check straight edges in a photo or live video before and after correction.' },
 ];
 
-export function HomePage({ onEnter, onOpenTarget }: { onEnter: () => void; onOpenTarget: () => void }) {
-  return (
-    <div className="space-y-16 sm:space-y-24">
-      <section className="grid items-center gap-8 py-2 sm:py-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 xl:gap-16">
-        <div className="max-w-2xl">
-          <h1 className="text-balance text-[2.55rem] font-semibold uppercase leading-[0.96] tracking-[-0.02em] text-ink sm:text-6xl xl:text-[4.2rem]">
-            Measure your lens.
-            <br />
-            <span className="text-accent">Straighten</span> your world.
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-7 text-ink-mid sm:text-[1.05rem]">
-            Phone and webcam lenses bend straight lines and distort how scenes project. Photograph a printed checkerboard
-            or ChArUco board from a few angles and this tool solves your camera&apos;s focal length, lens distortion and
-            pose — then straightens photos and live video in your browser.
-          </p>
+interface HomeProps {
+  onEnter: () => void;
+}
 
-          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-            <Button size="lg" iconAfter={<ArrowRight className="size-4" aria-hidden />} onClick={onEnter} className="h-12 px-6">
-              Open the workbench
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              icon={<Printer className="size-4" aria-hidden />}
-              onClick={onOpenTarget}
-            >
-              Print calibration sheet
+export function HomePage({ onEnter }: HomeProps) {
+  return (
+    <div className="enter-view">
+      <div className="flex items-center justify-between gap-3">
+        <AppLogo />
+        <span className="hidden items-center gap-2 text-sm text-ink-mute sm:flex">
+          <LockKeyhole className="size-4" aria-hidden /> Your photos stay on this device
+        </span>
+      </div>
+      <section className="grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1fr_1.08fr] lg:gap-12 xl:gap-16 xl:py-20">
+        <div>
+          <h1 tabIndex={-1} className="text-[clamp(1.8rem,9.35vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.055em] outline-none lg:text-[clamp(3rem,5.15vw,4.5rem)]">
+            Measure your lens.<br />
+            <span className="text-accent">Correct distortion.</span>
+          </h1>
+          <p className="mt-5 max-w-[29rem] text-base leading-relaxed text-ink-mid sm:text-lg">
+            Photograph a calibration sheet to measure how your lens bends straight lines. Correct photos and live video right in your browser.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Button size="lg" iconAfter={<ArrowRight className="size-4" aria-hidden />} onClick={onEnter} className="max-sm:w-full">
+              Start camera calibration
             </Button>
           </div>
-          <p className="mt-3 text-sm leading-6 text-ink-mute">
-            Try it with the built-in demo photos — no printout needed.
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-mute sm:hidden">
+            <LockKeyhole className="size-4" aria-hidden /> Your photos stay on this device
           </p>
-
-          <p className="mt-6 text-sm leading-6 text-ink-faint">Everything runs locally. Photos stay on this device.</p>
         </div>
-
-        <div className="mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
-          <StraightenSlider />
-        </div>
+        <StraightenSlider />
       </section>
-
-      <section aria-labelledby="how-it-works-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-accent/15 pb-3">
-          <h2 id="how-it-works-heading" className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
-            How it works
-          </h2>
-          <p className="text-sm text-ink-faint">Three steps, about five minutes.</p>
-        </div>
-        <ol className="mt-7 grid gap-8 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="border-t border-line/60 pt-4">
-              <span className="num text-xs text-accent">{index + 1}</span>
-              <h3 className="mt-2 text-lg font-semibold leading-tight tracking-[-0.01em] text-ink">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-ink-mute">{step.body}</p>
+      <section aria-labelledby="how-it-works-heading" className="border-t border-line/60 py-9 sm:py-12">
+        <h2 id="how-it-works-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">How it works</h2>
+        <ol className="mt-7 grid gap-7 sm:grid-cols-2 lg:grid-cols-4 xl:gap-10">
+          {STEPS.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex gap-4">
+              <Icon className="mt-0.5 size-6 shrink-0 text-accent-bright" aria-hidden />
+              <div>
+                <h3 className="text-lg font-semibold leading-tight tracking-tight">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-ink-mid">{body}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
-
-      <MathExplainer />
+      <details className="group border-t border-line/60">
+        <summary className="flex cursor-pointer list-none items-center justify-between py-5 font-medium text-accent">
+          How calibration works under the hood
+          <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <MathExplainer />
+      </details>
     </div>
   );
 }

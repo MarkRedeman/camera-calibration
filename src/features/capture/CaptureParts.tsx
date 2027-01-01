@@ -7,7 +7,6 @@ import type { CoverageCell } from './pose';
 import { useObjectUrl } from '@/lib/useObjectUrl';
 import { cn } from '@/lib/cn';
 import { assessImageMetrics } from '@/lib/calibration/quality';
-import { formatNumber } from '@/lib/format';
 
 const coverageGrid = tv({
   slots: {
@@ -16,7 +15,7 @@ const coverageGrid = tv({
   },
   variants: {
     compact: {
-      true: { root: 'w-[4.75rem]', cell: 'text-[0.68rem]' },
+      true: { root: 'w-[4.75rem]', cell: 'text-xs' },
       false: { root: 'w-[7.5rem]', cell: 'text-sm' },
     },
     filled: {
@@ -31,7 +30,7 @@ const coverageGrid = tv({
 });
 
 const thumbnail = tv({
-  base: 'group relative w-36 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-40',
+  base: 'group relative min-w-0 overflow-hidden rounded-xl border bg-surface transition-colors',
   variants: {
     active: {
       true: 'border-accent-bright ring-2 ring-accent-bright/15',
@@ -145,6 +144,8 @@ export function CoverageGrid({ cells, compact = false }: { cells: CoverageCell[]
       {cells.map((cell) => (
         <div
           key={`${cell.col}-${cell.row}`}
+          role="img"
+          aria-label={`Row ${cell.row + 1}, column ${cell.col + 1}: ${cell.count} photos`}
           className={coverageGrid({ compact, filled: cell.count > 0 }).cell()}
           title={`${cell.count} view${cell.count === 1 ? '' : 's'} centred in this region`}
         >
@@ -173,10 +174,10 @@ export function Thumbnail({
   const url = useObjectUrl(image.blob);
   return (
     <div className={thumbnail({ active, excluded })}>
-      <button type="button" onClick={onSelect} className="block w-full text-left" aria-label={`Review ${image.name}`}>
+      <button type="button" onClick={onSelect} className="block w-full text-left focus-visible:outline-offset-[-2px]" aria-label={`Review ${image.name}`} aria-pressed={active}>
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
-          {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
-          <div className="absolute left-1.5 top-1.5 rounded-full bg-ink/75 px-1.5 py-0.5 font-mono text-[0.62rem] text-surface">
+          {url && <img src={url} alt="" className="h-full w-full object-contain" draggable={false} loading="lazy" />}
+          <div className="absolute left-1.5 top-1.5 rounded-full bg-ink/75 px-1.5 py-0.5 font-mono text-xs text-surface">
             {String(index + 1).padStart(2, '0')}
           </div>
           {image.detection.metrics && assessImageMetrics(image.detection.metrics).length > 0 && (
@@ -185,11 +186,10 @@ export function Thumbnail({
             </span>
           )}
         </div>
-        <div className="px-2.5 py-2">
-          <p className="truncate text-[0.72rem] font-medium text-ink-soft">{image.name}</p>
-          <p className="num mt-0.5 text-[0.62rem] text-ink-faint">
+        <div className="py-2 pl-2 pr-12">
+          <p className="truncate text-xs font-medium text-ink-soft" title={image.name}>{image.name}</p>
+          <p className="num mt-0.5 text-xs text-ink-faint">
             {image.width}×{image.height}
-            {image.detection.metrics ? ` · sharpness ${formatNumber(image.detection.metrics.sharpness, 0)}` : ''}
           </p>
         </div>
       </button>
@@ -200,7 +200,7 @@ export function Thumbnail({
           onRemove();
         }}
         aria-label={`Remove ${image.name}`}
-        className="absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-lg bg-ink/75 text-surface opacity-0 transition-all hover:bg-danger hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+        className="absolute right-1 bottom-1.5 grid size-10 place-items-center rounded-lg text-ink-mute transition-colors hover:bg-danger hover:text-paper"
       >
         <Trash2 className="size-3.5" aria-hidden />
       </button>

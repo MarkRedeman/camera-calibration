@@ -1,4 +1,5 @@
 import { CameraError, cameraSupportError, toCameraError } from './errors';
+import { applyProfile, automatic, frameConstraints, type CameraProfile } from './settings';
 
 export interface CameraDeviceInfo {
   deviceId: string;
@@ -12,9 +13,13 @@ export interface CameraSnapshot {
   devices: CameraDeviceInfo[];
   activeDeviceId: string | null;
   error: CameraError | null;
+  profile?: CameraProfile;
+  settingsWarning?: string;
 }
 
 const LAST_DEVICE_KEY = 'camera-calibration-lab:last-camera';
+// Reuse the same optics and frame format in Capture and Live Compare for this tab.
+const profiles = new Map<string, CameraProfile>();
 
 function readLastDeviceId(): string | null {
   try {
@@ -133,11 +138,7 @@ export class CameraController {
   }
 
   private async openStream(deviceId?: string): Promise<MediaStream> {
-    const video: MediaTrackConstraints = {
-      width: { ideal: 2560 },
-      height: { ideal: 1440 },
-      frameRate: { ideal: 30 },
-    };
+    const video = frameConstraints(automatic);
     if (deviceId) {
       video.deviceId = { exact: deviceId };
     } else {
@@ -154,10 +155,11 @@ export class CameraController {
       return null;
     }
     this.ensureDeviceListener();
-    this.setSnapshot({ status: 'requesting', error: null });
+    this.setSnapshot({ status: 'requesting', error: null, profile: undefined, settingsWarning: undefined });
 
     const stored = readLastDeviceId();
-    const devicesBefore = await this.listDevices();
+    const devicesBefore = await this.listDevices().catch(() => [] as CameraDeviceInfo[]);
+    if (generation !== this.generation) return null;
     const savedId = preferredDeviceId ?? stored;
     const chooseSaved = savedId && (devicesBefore.length === 0 || devicesBefore.some((d) => d.deviceId === savedId));
 
@@ -168,6 +170,7 @@ export class CameraController {
         stream = await this.openStream(chooseSaved ? savedId ?? undefined : undefined);
       } catch (error) {
         // A stale deviceId should not block the default camera.
+        if (generation !== this.generation) return null;
         if (chooseSaved && preferredDeviceId === undefined) {
           stream = await this.openStream();
         } else {
@@ -180,15 +183,24 @@ export class CameraController {
       }
       this.stream = stream;
       const devices = await this.listDevices();
-      if (generation !== this.generation) {
-        this.stopStream();
-        return null;
-      }
-      const settings = stream.getVideoTracks()[0]?.getSettings();
+      if (generation !== this.generation) return null;
+      const track = stream.getVideoTracks()[0];
+      const settings = track?.getSettings();
       const activeDeviceId =
         settings?.deviceId ?? (chooseSaved ? savedId ?? null : null) ?? devices[0]?.deviceId ?? null;
       if (activeDeviceId) writeLastDeviceId(activeDeviceId);
-      this.setSnapshot({ status: 'connected', devices, activeDeviceId, error: null });
+      let profile = activeDeviceId ? profiles.get(activeDeviceId) : undefined;
+      let settingsWarning: string | undefined;
+      if (profile && track) {
+        try {
+          await applyProfile(track, profile);
+        } catch {
+          profile = undefined;
+          settingsWarning = 'Couldn’t restore your camera settings. Check the camera before continuing.';
+        }
+      }
+      if (generation !== this.generation) return null;
+      this.setSnapshot({ status: 'connected', devices, activeDeviceId, error: null, profile, settingsWarning });
       return stream;
     } catch (error) {
       // A newer connect()/stop() superseded this attempt; its state wins.
@@ -201,6 +213,30 @@ export class CameraController {
 
   async switchTo(deviceId: string): Promise<MediaStream | null> {
     return this.connect(deviceId);
+  }
+
+  async configure(profile: CameraProfile): Promise<void> {
+    const generation = this.generation;
+    const track = this.stream?.getVideoTracks()[0];
+    if (!track || this.snapshot.status !== 'connected') throw new Error('Reconnect the camera first.');
+    const previous = this.snapshot.profile ?? automatic;
+    const initial = track.getSettings();
+    try {
+      await applyProfile(track, profile);
+    } catch {
+      if (generation !== this.generation) return;
+      // A second constraint call can fail after the resolution already changed.
+      const restore = Object.fromEntries(Object.entries(initial).filter(([key]) => key in profile.image));
+      try {
+        await applyProfile(track, { ...previous, image: { ...restore, ...previous.image } });
+      } catch {
+        if (generation === this.generation) this.setSnapshot({ settingsWarning: 'Reconnect the camera to restore its previous settings.' });
+      }
+      throw new Error('The camera couldn’t use that combination. Try a lower resolution, a different frame rate or automatic settings.');
+    }
+    if (generation !== this.generation) return;
+    if (this.snapshot.activeDeviceId) profiles.set(this.snapshot.activeDeviceId, profile);
+    this.setSnapshot({ profile, settingsWarning: undefined });
   }
 
   getStream(): MediaStream | null {
@@ -217,8 +253,7 @@ export class CameraController {
   }
 
   dispose(): void {
-    this.stopStream();
-    this.removeDeviceListener();
+    this.stop();
     this.listeners.clear();
   }
 }
@@ -231,9 +266,13 @@ export class CameraController {
 export async function captureStillFromVideo(
   video: HTMLVideoElement,
   stream: MediaStream | null,
+  resolution?: string,
 ): Promise<Blob> {
   const track = stream?.getVideoTracks()[0];
-  if (track && typeof ImageCapture !== 'undefined') {
+  if (resolution && `${video.videoWidth}x${video.videoHeight}` !== resolution) {
+    throw new Error('The camera is switching resolution. Wait for the preview to update and try again.');
+  }
+  if (!resolution && track && typeof ImageCapture !== 'undefined') {
     try {
       const capture = new ImageCapture(track);
       const blob = await capture.takePhoto();

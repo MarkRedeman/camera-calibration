@@ -8,7 +8,7 @@ const button = tv({
   variants: {
     variant: {
       primary:
-        'border border-ink bg-ink text-surface shadow-[0_1px_2px_rgba(27,24,20,0.14)] hover:border-accent-bright hover:bg-accent-bright active:bg-accent-deep',
+        'border border-accent-bright bg-accent-bright text-paper hover:border-accent hover:bg-accent active:bg-accent-deep',
       secondary: 'border border-line bg-surface text-ink hover:border-ink/35 hover:bg-paper-deep',
       ghost: 'text-ink-mute hover:bg-ink/[0.06] hover:text-ink',
       danger: 'border border-danger/25 bg-danger-soft text-danger hover:border-danger/50 hover:bg-danger/10',
@@ -53,6 +53,7 @@ export function Button({
     <button
       type={type}
       data-variant={variant}
+      aria-busy={loading || undefined}
       className={button({ variant, size, class: className })}
       disabled={disabled || loading}
       {...rest}
@@ -194,7 +195,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="num inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-paper px-1.5 text-[0.66rem] text-ink-mute">
+    <kbd className="num inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-paper px-1.5 text-xs text-ink-mute">
       {children}
     </kbd>
   );
@@ -215,12 +216,12 @@ export function SectionHeading({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
         {eyebrow && <p className="eyebrow text-accent">{eyebrow}</p>}
-        <h2 className="mt-1 max-w-3xl text-balance text-[1.85rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.35rem]">
+        <h1 tabIndex={-1} className="mt-1 max-w-3xl text-balance text-[1.85rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[2.35rem]">
           {title}
-        </h2>
+        </h1>
         {children && <div className="mt-3 max-w-2xl text-[0.95rem] leading-6 text-ink-mute">{children}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 max-sm:w-full">{actions}</div>}
     </div>
   );
 }

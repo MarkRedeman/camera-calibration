@@ -145,9 +145,10 @@ export function useStillUndistortion({
             return;
           }
           if (!aspectMatches(bitmap, calibration.imageSize, 0.01)) {
+            const { width, height } = bitmap;
             bitmap.close();
             throw new Error(
-              `This image is ${bitmap.width} × ${bitmap.height} px, which has a different aspect ratio from the calibrated frame (${calibration.imageSize.width} × ${calibration.imageSize.height}). Use a photo with the same aspect ratio from the same camera.`,
+              `This image (${width} × ${height} px) has a different aspect ratio from the calibration (${calibration.imageSize.width} × ${calibration.imageSize.height}). Choose a photo with the same proportions from the same camera.`,
             );
           }
           const scaledK = scaleCameraMatrix(calibration.cameraMatrix, calibration.imageSize, {
@@ -274,7 +275,7 @@ export function useLiveCompare({
     if (!aspectMatches(liveSize, calibration.imageSize, 0.01)) {
       setRectifier(null);
       setLiveError(
-        `The live camera frame (${liveSize.width} × ${liveSize.height}) has a different aspect ratio from this calibration (${calibration.imageSize.width} × ${calibration.imageSize.height}). Pick the matching camera mode or use a still photo with the right aspect ratio.`,
+        `The live video (${liveSize.width} × ${liveSize.height}) has a different aspect ratio from this calibration (${calibration.imageSize.width} × ${calibration.imageSize.height}). Choose Test photo and upload an image with the same proportions as the calibration.`,
       );
       return;
     }
@@ -450,6 +451,13 @@ export function useCompareView(calId: string | null) {
           onPointerMove,
           onPointerUp,
           onPointerCancel: onPointerUp,
+          onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+            const dx = event.key === 'ArrowLeft' ? -30 : event.key === 'ArrowRight' ? 30 : 0;
+            const dy = event.key === 'ArrowUp' ? -30 : event.key === 'ArrowDown' ? 30 : 0;
+            if (!dx && !dy) return;
+            event.preventDefault();
+            setPan(({ x, y }) => ({ x: x + dx, y: y + dy }));
+          },
         }
       : {};
 

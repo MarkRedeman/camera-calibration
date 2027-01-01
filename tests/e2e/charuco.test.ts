@@ -5,8 +5,8 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
-  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Start camera calibration' }).click();
+  await expect(page.getByRole('heading', { name: /choose a calibration sheet/i })).toBeVisible();
 
   await page.getByRole('radio', { name: /ChArUco · AprilTag 36h11/ }).click();
   await expect(page.getByText(/Markers: 22.5 mm inside 30 mm squares/)).toBeVisible();
@@ -38,7 +38,12 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   await expect(targetCard).toContainText('6 × 4 squares');
   await expect(targetCard).toContainText('22.5 mm markers');
   await page.getByRole('button', { name: 'Load ChArUco demo photos' }).click();
-  await expect(page.getByText('16 / 15 target')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('16 photos')).toBeVisible({ timeout: 90_000 });
+  const gallery = page.getByRole('group', { name: 'Captured photos' });
+  await expect(gallery.getByRole('button', { name: /^Review/ })).toHaveCount(16);
+  expect(await gallery.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await gallery.getByRole('button', { name: 'Review ChArUco view 16' }).click();
+  await expect(page.getByRole('img', { name: 'ChArUco view 16' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
   await expect(page.getByText('up to 15 corners / view')).toBeVisible();

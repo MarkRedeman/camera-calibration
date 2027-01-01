@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
 import { tv } from 'tailwind-variants';
 import { cn } from '@/lib/cn';
@@ -39,7 +39,7 @@ export function Field({
 }
 
 const input = tv({
-  base: 'h-10 w-full rounded-lg border border-line/80 bg-surface px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-ink/30 focus:border-accent-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/20 disabled:opacity-50',
+  base: 'h-10 w-full rounded-lg border border-line-soft bg-paper/60 px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-ink-mute focus:border-accent-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:opacity-50',
   variants: {
     invalid: {
       true: 'border-danger/60',
@@ -100,7 +100,7 @@ export interface NumberFieldProps {
 }
 
 const numberShell = tv({
-  base: 'flex h-10 items-center rounded-lg border border-line/80 bg-surface transition-colors focus-within:border-accent-bright focus-within:ring-2 focus-within:ring-accent-bright/20 hover:border-ink/30',
+  base: 'flex h-10 items-center rounded-lg border border-line-soft bg-paper/60 transition-colors focus-within:border-accent-bright focus-within:ring-2 focus-within:ring-accent-bright hover:border-ink-mute',
   variants: {
     invalid: {
       true: 'border-danger/60',
@@ -132,21 +132,17 @@ export function NumberField({
 }: NumberFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const [text, setText] = useState(String(value));
-
-  useEffect(() => {
-    setText(String(value));
-  }, [value]);
+  const [draft, setDraft] = useState<string | null>(null);
 
   const commit = (raw: string) => {
-    setText(raw);
+    setDraft(null);
     if (raw.trim() === '') return;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed)) return;
-    let next = parsed;
+    let next = step === 1 ? Math.round(parsed) : parsed;
     if (min !== undefined) next = Math.max(min, next);
     if (max !== undefined) next = Math.min(max, next);
-    onChange(next);
+    if (next !== value) onChange(next);
   };
 
   const nudge = (direction: 1 | -1) => {
@@ -173,14 +169,19 @@ export function NumberField({
         id={inputId}
         type="number"
         inputMode="decimal"
-        value={text}
+        value={draft ?? String(value)}
         min={min}
         max={max}
         step={step}
         disabled={disabled}
-        onChange={(event) => commit(event.target.value)}
-        onBlur={() => {
-          if (text.trim() === '' || !Number.isFinite(Number(text))) setText(String(value));
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={(event) => commit(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Escape' && draft !== null) {
+            event.preventDefault();
+            setDraft(null);
+          }
         }}
         className="num h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-semibold text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />

@@ -1,10 +1,12 @@
-import { useEffect, useRef, type RefObject } from 'react';
-import { Aperture, Camera, Check, FlipHorizontal2, FolderOpen, ScanLine } from 'lucide-react';
+import { Camera, Check, FlipHorizontal2, FolderOpen, Printer, ScanLine } from 'lucide-react';
+import { AppLogo } from './AppLogo';
+import { validateTargetSpec } from '@/features/targets/target';
 import { tv } from 'tailwind-variants';
 import type { StepId } from '@/features/workspace';
 import { useWorkspace } from '@/app/WorkspaceContext';
 
 const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
+  { id: 'sheet', label: 'Sheet', icon: Printer },
   { id: 'capture', label: 'Capture', icon: Camera },
   { id: 'calibrate', label: 'Calibrate', icon: ScanLine },
   { id: 'compare', label: 'Compare', icon: FlipHorizontal2 },
@@ -12,14 +14,14 @@ const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
 
 const stepButton = tv({
   slots: {
-    root: 'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:px-3.5',
-    badge: 'num grid size-5 place-items-center rounded-full text-[0.66rem] font-semibold',
+    root: 'inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors min-[375px]:text-sm md:px-2 lg:px-3.5 disabled:opacity-40',
+    badge: 'hidden size-5 place-items-center rounded-full text-xs font-semibold min-[480px]:grid',
   },
   variants: {
     active: {
       true: {
-        root: 'bg-ink text-surface',
-        badge: 'bg-surface/15 text-surface',
+        root: 'bg-accent-bright/15 text-accent ring-1 ring-inset ring-accent-bright/50',
+        badge: 'text-accent-bright',
       },
       false: {
         root: 'text-ink-mute hover:bg-paper-deep hover:text-ink',
@@ -43,27 +45,27 @@ function StepButton({
   index,
   active,
   complete,
+  disabled,
   onSelect,
-  buttonRef,
 }: {
   step: (typeof STEPS)[number];
   index: number;
   active: boolean;
   complete: boolean;
+  disabled: boolean;
   onSelect: () => void;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const slots = stepButton({ active, complete });
   return (
     <button
-      ref={buttonRef}
       type="button"
+      disabled={disabled}
       onClick={onSelect}
       aria-current={active ? 'step' : undefined}
       aria-label={`Step ${index + 1}: ${step.label}`}
       className={slots.root()}
     >
-      <span className={slots.badge()}>{complete ? <Check className="size-3" aria-hidden /> : index + 1}</span>
+      <span className={slots.badge()}>{complete ? <Check className="size-4" aria-hidden /> : <step.icon className="size-4" aria-hidden />}</span>
       {step.label}
     </button>
   );
@@ -81,12 +83,12 @@ function LibraryButton({
       type="button"
       onClick={onOpenLibrary}
       aria-label={libraryCount > 0 ? `Library, ${libraryCount} saved` : 'Library'}
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line/80 bg-surface px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-paper-deep hover:text-ink"
+      className="col-start-2 row-start-1 inline-flex h-11 min-w-11 items-center justify-center gap-2 justify-self-end rounded-lg px-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink min-[920px]:col-start-3"
     >
       <FolderOpen className="size-4 text-accent" aria-hidden />
-      <span className="hidden sm:inline">Library</span>
+      <span className="hidden min-[390px]:inline">Library</span>
       {libraryCount > 0 && (
-        <span className="num rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+        <span className="num rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
           {libraryCount}
         </span>
       )}
@@ -95,45 +97,33 @@ function LibraryButton({
 }
 
 export function StepNav({
+  onHome,
   onOpenLibrary,
   libraryCount = 0,
 }: {
+  onHome: () => void;
   onOpenLibrary?: () => void;
   libraryCount?: number;
 }) {
   const { workspace, dispatch, stale } = useWorkspace();
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLButtonElement>(null);
-
-  // On narrow screens the step strip scrolls horizontally; keep the active
-  // tab in view when the workflow advances.
-  useEffect(() => {
-    const nav = scrollerRef.current;
-    const active = activeRef.current;
-    if (!nav || !active) return;
-    if (nav.scrollWidth <= nav.clientWidth) return;
-    const target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    nav.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
-  }, [workspace.step]);
+  const invalidSheet = validateTargetSpec(workspace.targetSpec).length > 0;
 
   const done = (id: StepId): boolean => {
-    if (id === 'capture') return workspace.images.length > 0;
+    if (id === 'sheet') return true;
+    if (id === 'capture') return workspace.images.length >= 4;
     if (id === 'calibrate') return !!workspace.currentResult && !stale;
     if (id === 'compare') return !!workspace.currentResult || workspace.savedCalibrations.length > 0;
     return false;
   };
 
   return (
-    <nav aria-label="Calibration workflow" className="flex flex-wrap items-center gap-3 border-b border-line/70 pb-4">
-      <span className="hidden shrink-0 items-center gap-2.5 md:inline-flex">
-        <span className="grid size-8 place-items-center rounded-lg bg-ink text-surface">
-          <Aperture className="size-4" aria-hidden />
-        </span>
-        <span className="text-sm font-semibold tracking-[-0.02em] text-ink">Camera Calibration Lab</span>
-      </span>
+    <nav aria-label="Calibration workflow" className="grid grid-cols-[1fr_auto] items-center gap-1 border-b border-line/70 pb-2 min-[920px]:grid-cols-[1fr_auto_1fr] min-[920px]:pb-4">
+      <button type="button" onClick={onHome} aria-label="Camera Calibration Lab home" title="Back to home"
+        className="inline-flex h-11 items-center justify-self-start rounded-lg text-ink transition-colors hover:text-accent">
+        <AppLogo />
+      </button>
 
-      <div ref={scrollerRef} className="scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:justify-center">
+      <div className="col-span-full row-start-2 grid grid-cols-4 gap-1 min-[920px]:col-span-1 min-[920px]:col-start-2 min-[920px]:row-start-1 min-[920px]:flex">
         {STEPS.map((step, index) => {
           const active = step.id === workspace.step;
           const complete = done(step.id) && !active;
@@ -144,8 +134,8 @@ export function StepNav({
               index={index}
               active={active}
               complete={complete}
+              disabled={step.id !== 'sheet' && invalidSheet}
               onSelect={() => dispatch({ type: 'setStep', step: step.id })}
-              buttonRef={active ? activeRef : undefined}
             />
           );
         })}

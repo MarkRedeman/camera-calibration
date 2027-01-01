@@ -1,15 +1,17 @@
 import type { CalibrationResult } from './calibrate/calibration';
 import type { CapturedImage, WorkingFrame } from './capture/capture';
 import type { CalibrationModel } from './engine';
-import type { TargetSpec } from './targets/target';
+import type { SheetOptions, TargetSpec } from './targets/target';
+import { DEFAULT_SHEET_OPTIONS } from './targets/boardSettings';
 
-export type StepId = 'capture' | 'calibrate' | 'compare';
+export type StepId = 'sheet' | 'capture' | 'calibrate' | 'compare';
 
 export interface PersistedWorkspace {
   version: 1;
   step: StepId;
   targetName: string;
   targetSpec: TargetSpec;
+  sheetOptions: SheetOptions;
   workingFrame: WorkingFrame | null;
   images: CapturedImage[];
   model: CalibrationModel;
@@ -24,8 +26,9 @@ export interface PersistedWorkspace {
 export function createEmptyWorkspace(): PersistedWorkspace {
   return {
     version: 1,
-    step: 'capture',
+    step: 'sheet',
     targetName: 'My checkerboard',
+    sheetOptions: DEFAULT_SHEET_OPTIONS,
     targetSpec: { kind: 'checkerboard', innerCols: 8, innerRows: 5, squareSizeMm: 20 },
     workingFrame: null,
     images: [],
@@ -42,7 +45,8 @@ export function createEmptyWorkspace(): PersistedWorkspace {
 export type WorkspaceAction =
   | { type: 'hydrate'; workspace: PersistedWorkspace }
   | { type: 'setStep'; step: StepId }
-  | { type: 'setTarget'; spec: TargetSpec; name?: string }
+  | { type: 'setTarget'; spec: TargetSpec; name?: string; options?: SheetOptions }
+  | { type: 'setSheetOptions'; options: SheetOptions }
   | { type: 'setModel'; model: CalibrationModel }
   | { type: 'addImages'; images: CapturedImage[]; frame: WorkingFrame; mode: 'append' | 'replace' }
   | { type: 'removeImage'; imageId: string }

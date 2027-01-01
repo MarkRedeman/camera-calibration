@@ -31,9 +31,9 @@ function solved(state: PersistedWorkspace): { state: PersistedWorkspace; result:
 }
 
 describe('workspace reducer', () => {
-  test('starts on the capture step with a printable 8 x 5, 20 mm default', () => {
+  test('starts on the sheet step with a printable 8 x 5, 20 mm default', () => {
     const initial = createEmptyWorkspace();
-    expect(initial.step).toBe('capture');
+    expect(initial.step).toBe('sheet');
     expect(initial.targetSpec).toMatchObject({ innerCols: 8, innerRows: 5, squareSizeMm: 20 });
     expect(initial.images).toEqual([]);
     expect(initial.images).not.toBe(createEmptyWorkspace().images);

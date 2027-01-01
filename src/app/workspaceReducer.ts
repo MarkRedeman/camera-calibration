@@ -45,12 +45,15 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
       return action.workspace;
     case 'setStep':
       return { ...state, step: action.step };
+    case 'setSheetOptions':
+      return { ...state, sheetOptions: action.options };
     case 'setTarget': {
       const targetChanged = action.spec !== state.targetSpec;
       const geometryChanged = targetChanged && !targetsShareDetections(state.targetSpec, action.spec);
       const next: PersistedWorkspace = {
         ...state,
         targetSpec: action.spec,
+        sheetOptions: action.options ?? state.sheetOptions,
         targetName: action.name !== undefined ? action.name : state.targetName,
       };
       if (!geometryChanged) return next;
@@ -192,6 +195,7 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
         step: state.step,
         targetName: state.targetName,
         targetSpec: state.targetSpec,
+        sheetOptions: state.sheetOptions,
         savedCalibrations: state.savedCalibrations,
       };
     default:
@@ -200,7 +204,7 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
 }
 
 export function isStepId(value: string): value is StepId {
-  return value === 'capture' || value === 'calibrate' || value === 'compare';
+  return value === 'sheet' || value === 'capture' || value === 'calibrate' || value === 'compare';
 }
 
 export { createEmptyWorkspace };

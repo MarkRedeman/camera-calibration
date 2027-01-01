@@ -2,7 +2,6 @@ import { Aperture } from 'lucide-react';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
 import { useAppShell } from '@/app/useAppShell';
-import { cn } from '@/lib/cn';
 import { StepNav } from '@/components/app/StepNav';
 import { ErrorBoundary } from '@/components/app/ErrorBoundary';
 import { CapturePage } from '@/features/capture/CapturePage';
@@ -10,8 +9,8 @@ import { CalibratePage } from '@/features/calibrate/CalibratePage';
 import { ComparePage } from '@/features/compare/ComparePage';
 import { LibraryDialog } from '@/features/library/LibraryDialog';
 import { HomePage } from '@/features/home/HomePage';
-import { TargetPlannerDialog } from '@/features/targets/TargetPlannerDialog';
 import { Alert, Button } from '@/components/ui/primitives';
+import { SheetPage } from '@/features/targets/SheetPage';
 
 export function App() {
   const { workspace, hydrated, storageWarning, dismissStorageWarning } = useWorkspace();
@@ -28,27 +27,28 @@ export function App() {
         </span>
         <div>
           <p className="text-lg font-semibold tracking-[-0.02em]">Camera Calibration Lab</p>
-          <p className="mt-1 text-sm text-ink-mute">Loading your workspace…</p>
+          <p role="status" className="mt-1 text-sm text-ink-mute">Loading your workspace…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn('theme-night relative min-h-dvh overflow-x-clip')}>
+    <div className="theme-night relative isolate min-h-dvh overflow-x-clip">
       <div className="app-ground pointer-events-none fixed inset-0 -z-10" aria-hidden />
 
-      <main className="relative mx-auto w-full max-w-[86rem] px-5 pb-20 pt-5 sm:px-8 sm:pt-7 lg:px-10">
+      <main className="relative mx-auto w-full max-w-[86rem] px-3 pb-20 pt-3 min-[375px]:px-4 sm:px-8 sm:pt-7 lg:px-10">
         {shell.showHome ? (
           <ErrorBoundary>
-            <HomePage onEnter={shell.enterWorkbench} onOpenTarget={shell.openTargetDialog} />
+            <HomePage onEnter={shell.enterWorkbench} />
           </ErrorBoundary>
         ) : (
           <>
-            <StepNav onOpenLibrary={shell.openLibrary} libraryCount={workspace.savedCalibrations.length} />
-            <div key={workspace.step} className="mt-7 sm:mt-9">
+            <StepNav onHome={shell.goHome} onOpenLibrary={shell.openLibrary} libraryCount={workspace.savedCalibrations.length} />
+            <div key={workspace.step} className="enter-view mt-5 sm:mt-9">
               <ErrorBoundary>
-                {workspace.step === 'capture' && <CapturePage onOpenTarget={shell.openTargetDialog} />}
+                {workspace.step === 'sheet' && <SheetPage />}
+                {workspace.step === 'capture' && <CapturePage />}
                 {workspace.step === 'calibrate' && <CalibratePage />}
                 {workspace.step === 'compare' && <ComparePage />}
               </ErrorBoundary>
@@ -56,13 +56,6 @@ export function App() {
           </>
         )}
 
-        <ErrorBoundary>
-          <TargetPlannerDialog
-            open={shell.targetDialogOpen}
-            onClose={shell.closeTargetDialog}
-            onContinue={shell.enterWorkbench}
-          />
-        </ErrorBoundary>
       </main>
 
       {storageWarning && (

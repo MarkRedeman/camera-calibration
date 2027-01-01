@@ -65,7 +65,7 @@ export async function importCalibrationImage(
       if (!detection.found || detection.corners.length !== expected * 2) {
         return {
           ok: false,
-          reason: `No complete ${target.innerCols} × ${target.innerRows} inner-corner grid found. Check the target geometry, lighting and that the whole board is visible.`,
+          reason: `No complete ${target.innerCols} × ${target.innerRows} inner-corner grid found. Check the sheet dimensions and make sure the whole sheet is visible and evenly lit.`,
         };
       }
     } else {
@@ -78,7 +78,7 @@ export async function importCalibrationImage(
       ) {
         return {
           ok: false,
-          reason: `No usable ChArUco corners found (need at least ${MIN_CHARUCO_CORNERS}). Check that AprilTag 36h11 markers are sharp and bright, the marker size matches the target, and more of the board is visible.`,
+          reason: `Fewer than ${MIN_CHARUCO_CORNERS} ChArUco corners detected. Show more of the sheet and check the marker size, lighting and focus.`,
         };
       }
     }

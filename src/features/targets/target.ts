@@ -1,3 +1,6 @@
+import type { StlSheetOptions } from '@/lib/sheets/geometry';
+import type { PdfSheetOptions } from '@/lib/sheets/pdf';
+
 export type CharucoDictionaryId = 'APRILTAG_36H11';
 
 export interface CheckerboardSpec {
@@ -27,7 +30,14 @@ export interface CharucoSpec {
 
 export type TargetSpec = CheckerboardSpec | CharucoSpec;
 
-export interface SavedTarget {
+export interface SheetOptions {
+  printMode: 'paper' | 'plate';
+  pdf: PdfSheetOptions;
+  stl: StlSheetOptions;
+  bedId: string;
+}
+
+export interface SavedTarget extends SheetOptions {
   id: string;
   name: string;
   spec: TargetSpec;

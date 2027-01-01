@@ -4,7 +4,7 @@ import { tv } from 'tailwind-variants';
 import { Button } from './primitives';
 
 const dialogSurface = tv({
-  base: 'm-auto w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_30px_80px_-24px_rgba(27,24,20,0.45)] backdrop:bg-ink/35 backdrop:backdrop-blur-sm',
+  base: 'm-auto w-[calc(100vw-2rem)] rounded-2xl border border-line-soft bg-surface p-0 text-ink shadow-2xl backdrop:bg-paper/80 backdrop:backdrop-blur-sm',
   variants: {
     size: {
       sm: 'max-w-md',
@@ -36,7 +36,10 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('h2')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -63,7 +66,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         <div className="flex max-h-[min(86dvh,900px)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line/70 px-5 py-4 sm:px-6">
             <div>
-              <h2 id={titleId} className="text-lg font-semibold tracking-[-0.02em]">
+              <h2 tabIndex={-1} id={titleId} className="text-lg font-semibold tracking-[-0.02em] outline-none">
                 {title}
               </h2>
               {description && (
@@ -76,7 +79,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="grid size-8 shrink-0 place-items-center rounded-lg border border-transparent text-ink-mute transition-colors hover:border-line hover:bg-paper-deep hover:text-ink"
+              className="grid size-10 shrink-0 place-items-center rounded-lg border border-transparent text-ink-mute transition-colors hover:border-line hover:bg-paper-deep hover:text-ink"
             >
               <X className="size-4" aria-hidden />
             </button>

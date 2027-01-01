@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { tv } from 'tailwind-variants';
+import { moveChoice } from './moveChoice';
 
 const choiceCard = tv({
   slots: {
@@ -15,7 +16,7 @@ const choiceCard = tv({
   variants: {
     selected: {
       true: {
-        root: 'border-ink/50 bg-surface',
+        root: 'border-accent-bright bg-accent-bright/10',
       },
       false: {
         root: 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/70',
@@ -46,12 +47,12 @@ const choiceCard = tv({
     {
       selected: true,
       indicator: 'radio',
-      class: { indicator: 'border-ink bg-ink text-surface' },
+      class: { indicator: 'border-accent-bright bg-accent-bright text-paper' },
     },
     {
       selected: false,
       indicator: 'radio',
-      class: { indicator: 'border-line-strong text-transparent' },
+      class: { indicator: 'border-line-soft text-transparent' },
     },
     {
       selected: true,
@@ -102,6 +103,9 @@ export function ChoiceCard({
       type="button"
       role={role}
       aria-checked={role === 'radio' ? selected : undefined}
+      aria-pressed={role ? undefined : selected}
+      tabIndex={role && !selected ? -1 : undefined}
+      onKeyDown={role ? moveChoice : undefined}
       disabled={disabled}
       onClick={onClick}
       className={slots.root({ class: className })}

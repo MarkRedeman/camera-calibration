@@ -16,17 +16,22 @@ export interface UseCameraResult {
 }
 
 /**
- * Owns a CameraController for the lifetime of the Capture step and connects
- * as soon as the step opens. The browser shows its permission prompt on the
- * first visit; after that the last camera reconnects automatically.
+ * Ask for access only after the user chooses the camera. Reconnect a previously
+ * authorised camera when the browser supports permission queries.
  */
 export function useCamera(): UseCameraResult {
   const [controller] = useState(() => new CameraController());
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, () => initialSnapshot);
 
   useEffect(() => {
-    void controller.connect();
-    return () => controller.stop();
+    let active = true;
+    void navigator.permissions?.query({ name: 'camera' }).then(({ state }) => {
+      if (active && state === 'granted' && controller.getSnapshot().status === 'idle') void controller.connect();
+    }).catch(() => { /* Manual connection remains available. */ });
+    return () => {
+      active = false;
+      controller.stop();
+    };
   }, [controller]);
 
   const connect = useCallback(() => {

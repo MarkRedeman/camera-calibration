@@ -38,8 +38,8 @@ export function CalibrationNameField({
           event.preventDefault();
           event.currentTarget.blur();
         } else if (event.key === 'Escape') {
+          event.preventDefault();
           setDraft(value);
-          event.currentTarget.blur();
         }
       }}
       className={className}

@@ -32,8 +32,9 @@ test('self-isolates through the optional service worker and selects the threaded
   await page.waitForTimeout(2200);
   expect(navigations).toBeLessThanOrEqual(2);
   await enterWorkbench(page);
-  await expect(page.getByRole('heading', { name: /photograph the board from every angle/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
-  await expect(page.getByText('Multi-thread', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: /choose a calibration sheet/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await expect(page.locator('[data-engine="threaded"]')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(/Multi-thread|Single-thread/)).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as Comlink from 'comlink';
+import { validCrop } from '@/lib/calibration/validCrop';
 import { MIN_CHARUCO_CORNERS, type CharucoSpec } from '@/features/targets/target';
 import type {
   CalibrationRequest,
@@ -550,30 +551,6 @@ function buildMaps(
   }
 }
 
-function validRegionFromMaps(map1: any, map2: any, width: number, height: number): { x: number; y: number; width: number; height: number } {
-  const xs: Float32Array = map1.data32F;
-  const ys: Float32Array = map2.data32F;
-  let minX = width;
-  let minY = height;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x;
-      const sx = xs[index]!;
-      const sy = ys[index]!;
-      if (sx >= 0 && sx <= width - 1 && sy >= 0 && sy <= height - 1) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (maxX < minX || maxY < minY) return { x: 0, y: 0, width, height };
-  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
-}
-
 function cropImageData(imageData: ImageData, roi: { x: number; y: number; width: number; height: number }): ImageData {
   if (roi.x === 0 && roi.y === 0 && roi.width === imageData.width && roi.height === imageData.height) {
     return imageData;
@@ -646,17 +623,18 @@ async function undistortStill(
     cvModule.undistort(src, dst, setup.cameraMatrix, setup.distortion, setup.newCameraMatrix);
     let output = matToImageData(dst);
 
-    const roiComputationMaps = buildMaps(cvModule, setup.cameraMatrix, setup.distortion, setup.newCameraMatrix, width, height);
-    maps = roiComputationMaps;
-    const roi = validRegionFromMaps(maps.map1, maps.map2, width, height);
-    const crop = settings.crop ? roi : { x: 0, y: 0, width, height };
-    if (settings.crop) output = cropImageData(output, crop);
+    let crop = { x: 0, y: 0, width, height };
+    if (settings.crop) {
+      maps = buildMaps(cvModule, setup.cameraMatrix, setup.distortion, setup.newCameraMatrix, width, height);
+      crop = validCrop(maps.map1.data32F, maps.map2.data32F, width, height);
+      output = cropImageData(output, crop);
+    }
 
     return {
       image: imageDataToBitmap(output),
       info: {
         newCameraMatrix: setup.newCameraMatrixValues,
-        roi,
+        roi: crop,
         sourceWidth: width,
         sourceHeight: height,
         outputWidth: crop.width,
@@ -684,13 +662,14 @@ async function createRectifier(
   let maps: { map1: any; map2: any } | null = null;
   try {
     maps = buildMaps(cvModule, setup.cameraMatrix, setup.distortion, setup.newCameraMatrix, width, height);
-    const roi = validRegionFromMaps(maps.map1, maps.map2, width, height);
-    const crop = settings.crop ? roi : { x: 0, y: 0, width, height };
+    const crop = settings.crop
+      ? validCrop(maps.map1.data32F, maps.map2.data32F, width, height)
+      : { x: 0, y: 0, width, height };
     const sessionId = `rect-${++rectifierSequence}`;
     const rectifierInfo: RectifierInfo = {
       sessionId,
       newCameraMatrix: setup.newCameraMatrixValues,
-      roi,
+      roi: crop,
       sourceWidth: width,
       sourceHeight: height,
       outputWidth: crop.width,

@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { CapturedImage, RejectedImport } from '@/features/capture/capture';
 import type { TargetSpec } from '@/features/targets/target';
-import { innerCornerCount, isCharuco, targetDetectionKey, targetLabel } from '@/features/targets/target';
+import { innerCornerCount, isCharuco } from '@/features/targets/target';
 import type { PersistedWorkspace, WorkspaceAction } from '@/features/workspace';
 import { captureStillFromVideo, type CameraController, type CameraSnapshot } from '@/lib/camera/CameraController';
 import {
@@ -60,25 +60,34 @@ export function useCaptureImport({
   dispatch,
   engine,
   clearReview,
+  openReview,
 }: {
   workspace: PersistedWorkspace;
   dispatch: (action: WorkspaceAction) => void;
   engine: UseVisionEngineResult;
   clearReview: () => void;
+  openReview: (id: string) => void;
 }) {
   const [importing, setImporting] = useState(false);
+  const [progress, setProgress] = useState('');
+  const busy = useRef(false);
+  const demoBusy = useRef(false);
+  const batch = useRef(0);
+  useEffect(() => () => { batch.current += 1; }, [workspace.targetSpec, workspace.images]);
   const [rejects, setRejects] = useState<RejectedImport[]>([]);
   const [importError, setImportError] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
   const spec = workspace.targetSpec;
 
   const addCandidates = useCallback(
-    async (candidates: ImportCandidate[]) => {
-      if (candidates.length === 0) return;
+    async (candidates: ImportCandidate[], demoTarget?: TargetSpec) => {
+      if (!candidates.length || busy.current || (demoBusy.current && !demoTarget)) return;
       if (engine.state.status !== 'ready') {
         setImportError('The OpenCV engine is still starting. Wait a moment and try again.');
         return;
       }
+      const current = batch.current;
+      busy.current = true;
       setImporting(true);
       setImportError(null);
       setRejects([]);
@@ -86,9 +95,11 @@ export function useCaptureImport({
       const accepted: CapturedImage[] = [];
       const rejected: RejectedImport[] = [];
       try {
-        for (const candidate of candidates) {
+        for (const [index, candidate] of candidates.entries()) {
+          if (batch.current !== current) return;
+          setProgress(`Checking photo ${index + 1} of ${candidates.length}…`);
           try {
-            const outcome = await importCalibrationImage(candidate, workspace.targetSpec, frame, engine.client);
+            const outcome = await importCalibrationImage(candidate, demoTarget ?? workspace.targetSpec, frame, engine.client);
             if (outcome.ok) {
               accepted.push(outcome.image);
               frame = outcome.workingFrame;
@@ -103,14 +114,19 @@ export function useCaptureImport({
           }
         }
       } finally {
+        busy.current = false;
+        setProgress('');
         setImporting(false);
       }
+      if (batch.current !== current) return;
       if (accepted.length > 0 && frame) {
+        if (demoTarget) dispatch({ type: 'setTarget', spec: demoTarget, name: isCharuco(demoTarget) ? 'My ChArUco board' : 'My checkerboard' });
         dispatch({ type: 'addImages', images: accepted, frame, mode: 'append' });
+        if (accepted[0]?.source !== 'camera') openReview(accepted[0]!.id);
       }
       setRejects(rejected);
     },
-    [dispatch, engine.client, engine.state.status, workspace.targetSpec, workspace.workingFrame],
+    [dispatch, engine.client, engine.state.status, workspace.targetSpec, workspace.workingFrame, openReview],
   );
 
   const addFiles = useCallback(
@@ -128,6 +144,9 @@ export function useCaptureImport({
   );
 
   const loadDemo = useCallback(async () => {
+    if (busy.current || demoBusy.current || workspace.images.length) return;
+    const current = batch.current;
+    demoBusy.current = true;
     setDemoLoading(true);
     setImportError(null);
     setRejects([]);
@@ -144,28 +163,25 @@ export function useCaptureImport({
         target: TargetSpec;
         images: Array<{ file: string; name: string }>;
       };
-      if (manifest.target && targetDetectionKey(manifest.target) !== targetDetectionKey(spec)) {
-        setImportError(
-          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry in the target planner first, or simply upload your own photos.`,
-        );
-        return;
-      }
       const candidates: ImportCandidate[] = [];
       for (const entry of manifest.images) {
+        if (batch.current !== current) return;
         const blob = await fetch(new URL(entry.file, manifestUrl)).then((response) => {
           if (!response.ok) throw new Error(`Demo photo ${entry.file} could not be loaded.`);
           return response.blob();
         });
         candidates.push({ blob, name: entry.name, source: 'demo', mimeType: 'image/jpeg' });
       }
+      if (batch.current !== current) return;
       clearReview();
-      await addCandidates(candidates);
+      await addCandidates(candidates, manifest.target);
     } catch (error) {
       setImportError(errorMessage(error, 'The demo photos could not be loaded.'));
     } finally {
+      demoBusy.current = false;
       setDemoLoading(false);
     }
-  }, [addCandidates, clearReview, spec]);
+  }, [addCandidates, clearReview, spec, workspace.images.length]);
 
   const dismissMessages = useCallback(() => {
     setImportError(null);
@@ -175,7 +191,9 @@ export function useCaptureImport({
   const clearRejects = useCallback(() => setRejects([]), []);
 
   return {
-    importing,
+    importing: importing || demoLoading,
+    progress: progress || (demoLoading ? 'Loading sample photos…' : ''),
+    cancel: () => { batch.current += 1; },
     rejects,
     importError,
     demoLoading,
@@ -298,7 +316,7 @@ export function useLiveCapture({
     setCapturing(true);
     setImportError(null);
     try {
-      const blob = await captureStillFromVideo(video, controller.getStream());
+      const blob = await captureStillFromVideo(video, controller.getStream(), snapshot.profile?.resolution);
       const active = snapshot.devices.find((device) => device.deviceId === snapshot.activeDeviceId);
       await addCandidates([
         {
@@ -326,6 +344,7 @@ export function useLiveCapture({
     setImportError,
     snapshot.activeDeviceId,
     snapshot.devices,
+    snapshot.profile,
     videoRef,
     viewingLive,
   ]);
@@ -351,7 +370,7 @@ export function useLiveCapture({
       prevDetectionRef.current = null;
       return;
     }
-    if (!live?.found || snapshot.status !== 'connected' || !viewingLive || importing || capturing) return;
+    if (!live?.found || snapshot.status !== 'connected' || !viewingLive || importing || capturing || document.querySelector('dialog[open]')) return;
     const previous = prevDetectionRef.current;
     prevDetectionRef.current = live;
     if (!previous?.found) return;
@@ -387,7 +406,7 @@ export function useLiveCapture({
   // Global Space shortcut for the shutter while the Capture step is live.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || event.repeat) return;
+      if (event.code !== 'Space' || event.repeat || event.defaultPrevented || importing || capturing || document.querySelector('dialog[open]')) return;
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) return;
       if (snapshot.status !== 'connected' || !viewingLive || engine.state.status !== 'ready') return;
@@ -396,7 +415,7 @@ export function useLiveCapture({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [engine.state.status, snapshot.status, viewingLive]);
+  }, [engine.state.status, snapshot.status, viewingLive, importing, capturing]);
 
   return { capturing, autoCapture, setAutoCapture, captureLive };
 }
@@ -421,9 +440,9 @@ export function useCaptureProgress(images: CapturedImage[], spec: TargetSpec) {
   const checks: ShotCheck[] = isCharuco(spec)
     ? [
         {
-          label: 'At least 8 usable views',
-          ok: images.length >= 8,
-          detail: `${images.length} captured · 15+ recommended`,
+          label: 'Enough photos to calibrate',
+          ok: images.length >= 4,
+          detail: '4 minimum · 15–20 recommended',
         },
         {
           label: 'Board seen across the frame',
@@ -431,7 +450,7 @@ export function useCaptureProgress(images: CapturedImage[], spec: TargetSpec) {
           detail: `${coveredCells} of 9 regions used`,
         },
         {
-          label: 'Views rotated in-plane',
+          label: 'Sheet rotated',
           ok: poses.rotated > 0,
           detail: 'Vary the angle of the board between shots',
         },
@@ -448,9 +467,9 @@ export function useCaptureProgress(images: CapturedImage[], spec: TargetSpec) {
       ]
     : [
         {
-          label: 'At least 8 usable views',
-          ok: images.length >= 8,
-          detail: `${images.length} captured · 15+ recommended`,
+          label: 'Enough photos to calibrate',
+          ok: images.length >= 4,
+          detail: '4 minimum · 15–20 recommended',
         },
         {
           label: 'Board seen across the frame',
@@ -463,7 +482,7 @@ export function useCaptureProgress(images: CapturedImage[], spec: TargetSpec) {
           detail: 'Tilt up and down as well as left/right',
         },
         {
-          label: 'Views rotated in-plane',
+          label: 'Sheet rotated',
           ok: poses.rotated > 0,
           detail: 'Rotate the sheet a little between shots',
         },

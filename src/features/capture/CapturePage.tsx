@@ -3,25 +3,25 @@ import {
   AlertTriangle,
   ArrowRight,
   Camera,
-  CameraOff,
   Check,
   ImagePlus,
-  RotateCcw,
   ScanLine,
   Sparkles,
   Trash2,
   Video,
   X,
 } from 'lucide-react';
-import { Alert, Badge, Button, Kbd, Panel, SectionHeading, Spinner, StatusDot } from '@/components/ui/primitives';
-import { Checkbox, SelectField } from '@/components/ui/forms';
+import { Alert, Badge, Button, Kbd, Panel, SectionHeading, Spinner } from '@/components/ui/primitives';
+import { Checkbox } from '@/components/ui/forms';
+import { CameraControls } from './CameraControls';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
-import type { CameraSnapshot } from '@/lib/camera/CameraController';
+import type { CameraController, CameraSnapshot } from '@/lib/camera/CameraController';
 import type { CapturedImage, RejectedImport } from '@/features/capture/capture';
 import type { TargetSpec } from '@/features/targets/target';
-import { isCheckerboard, targetSummary } from '@/features/targets/target';
+import { isCheckerboard } from '@/features/targets/target';
+import { SheetCheck } from './SheetCheck';
 import {
   CornerOverlay,
   CoverageGrid,
@@ -30,6 +30,7 @@ import {
   Thumbnail,
 } from './CaptureParts';
 import { useCamera } from './useCamera';
+import { EngineStatus } from '@/components/app/EngineStatus';
 import type { CoverageCell } from './pose';
 import {
   useCaptureImport,
@@ -55,7 +56,7 @@ function ImportAlert({
     <Alert
       tone={importError ? 'danger' : 'warning'}
       icon={<AlertTriangle className="size-4" />}
-      title={importError ?? `${rejects.length} image${rejects.length === 1 ? '' : 's'} were not added`}
+      title={importError ? 'Could not add photos' : `${rejects.length} ${rejects.length === 1 ? 'image was' : 'images were'} not added`}
       action={
         <Button variant="ghost" size="sm" onClick={onDismiss} aria-label="Dismiss import messages">
           <X className="size-4" aria-hidden />
@@ -100,11 +101,13 @@ function LivePreview({
         style={{ width: `min(100%, calc(58vh * ${videoAspect}))`, aspectRatio: `${videoAspect}` }}
       >
         <video
+          aria-label="Live camera preview"
           ref={videoRef}
           className="absolute inset-0 h-full w-full object-contain"
           muted
           playsInline
           autoPlay
+          onResize={(event) => onVideoDimensions(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
             onVideoDimensions(video.videoWidth, video.videoHeight);
@@ -120,6 +123,7 @@ function LivePreview({
         )}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <span
+            role="status"
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md ${
               live?.found
                 ? 'border-accent-bright/40 bg-surface/90 text-accent'
@@ -153,31 +157,38 @@ function LivePreview({
 
 function CameraOffPrompt({
   error,
+  spec,
+  canUpload,
   onConnect,
   onChoosePhotos,
 }: {
   error: CameraSnapshot['error'];
+  spec: TargetSpec;
+  canUpload: boolean;
   onConnect: () => void;
   onChoosePhotos: () => void;
 }) {
   return (
-    <div className="flex max-w-md flex-col items-center gap-3 px-6 py-14 text-center">
-      <span className="grid size-12 place-items-center rounded-lg bg-paper-deep text-accent">
-        <CameraOff className="size-5" aria-hidden />
-      </span>
+    <div className="flex max-w-md flex-col items-center gap-3 px-3 py-6 text-center sm:gap-4 sm:py-9">
+      <div aria-hidden className="photo-stack relative mb-3 mt-2 aspect-[4/3] w-24 sm:w-44">
+        {['03', '06', '01'].map((id) => (
+          <img key={id} alt="" className="absolute inset-0 size-full rounded-md border-2 border-ink-soft object-cover shadow-lg"
+            src={`${isCheckerboard(spec) ? 'demo' : 'demo-charuco'}/view-${id}.jpg`} />
+        ))}
+      </div>
       <div>
-        <p className="font-semibold text-ink">{error ? error.message : 'Bring your own camera'}</p>
-        <p className="mt-1.5 text-sm leading-6 text-ink-mute">
+        <p className="text-xl font-semibold text-ink">{error ? error.message : 'Take or upload photos'}</p>
+        <p className="mt-1.5 text-sm leading-5 text-ink-mute">
           {error
             ? error.hint
-            : 'Connect a webcam, or add photos you have already taken with your phone or camera.'}
+            : <>{isCheckerboard(spec) ? 'Keep the whole checkerboard in view.' : 'Show at least 6 ChArUco corners.'}<span className="hidden sm:inline"> You can also drop photos here.</span></>}
         </p>
       </div>
       <div className="mt-1 flex flex-wrap justify-center gap-2">
-        <Button variant="primary" icon={<Camera className="size-4" aria-hidden />} onClick={onConnect}>
+        <Button variant="primary" className="max-sm:px-2 max-sm:text-xs" icon={<Camera className="size-4" aria-hidden />} onClick={onConnect}>
           {error ? 'Try camera again' : 'Enable camera'}
         </Button>
-        <Button variant="secondary" icon={<ImagePlus className="size-4" aria-hidden />} onClick={onChoosePhotos}>
+        <Button variant="secondary" className="max-sm:px-2 max-sm:text-xs" disabled={!canUpload} icon={<ImagePlus className="size-4" aria-hidden />} onClick={onChoosePhotos}>
           Add photos
         </Button>
       </div>
@@ -204,7 +215,7 @@ function PermissionPrompt() {
 function StageHeader({
   viewingLive,
   snapshot,
-  activeDeviceLabel,
+  controller,
   importing,
   engineReady,
   fileInputRef,
@@ -215,7 +226,7 @@ function StageHeader({
 }: {
   viewingLive: boolean;
   snapshot: CameraSnapshot;
-  activeDeviceLabel: string;
+  controller: CameraController;
   importing: boolean;
   engineReady: boolean;
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -225,56 +236,30 @@ function StageHeader({
   onFileInput: (files: FileList | null) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
-      <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+    <div className={viewingLive && snapshot.status !== 'connected' && snapshot.status !== 'requesting' ? 'hidden' : 'flex flex-wrap items-center gap-2 border-b border-line/60 px-3 py-2 @min-[46rem]:px-4 @min-[46rem]:py-3'}>
+      <span className={`flex items-center gap-2 text-sm font-semibold text-ink ${viewingLive && snapshot.status === 'connected' ? '@max-[46rem]:sr-only' : ''}`}>
         {viewingLive ? (
           <Video className="size-4 text-accent" aria-hidden />
         ) : (
           <ScanLine className="size-4 text-accent" aria-hidden />
         )}
-        {viewingLive ? 'Live camera' : 'Photo review'}
+        {viewingLive ? (snapshot.status === 'connected' ? 'Live camera' : 'Photo source') : 'Photo review'}
       </span>
       {snapshot.status === 'connected' && viewingLive && (
-        <span className="hidden items-center gap-2 rounded-full border border-line/70 bg-paper/60 px-2.5 py-1 text-xs text-ink-mute sm:inline-flex">
-          <StatusDot tone="signal" pulse /> {activeDeviceLabel}
-        </span>
+        <CameraControls controller={controller} snapshot={snapshot} disabled={importing} onSwitch={onSwitchCamera} onReconnect={onReconnect} />
       )}
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        {snapshot.devices.length > 1 && snapshot.status === 'connected' && (
-          <SelectField
-            aria-label="Choose camera"
-            value={snapshot.activeDeviceId ?? ''}
-            onValueChange={onSwitchCamera}
-            className="h-8 min-w-[8.5rem] max-w-[13rem] rounded-lg py-0 text-xs"
-          >
-            {snapshot.devices.map((device) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        {snapshot.status === 'connected' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RotateCcw className="size-3.5" aria-hidden />}
-            onClick={onReconnect}
-            title="Reconnect the camera"
-          >
-            Reconnect
-          </Button>
-        )}
-        <Button
+      <div className={viewingLive && snapshot.status === 'connected' ? 'shrink-0' : 'ml-auto'}>
+        {(!viewingLive || snapshot.status === 'connected' || snapshot.status === 'requesting') && <Button
           variant="secondary"
           size="sm"
+          className="@max-[46rem]:h-11 @max-[23rem]:px-2"
           icon={<ImagePlus className="size-3.5" aria-hidden />}
           onClick={onChoosePhotos}
           loading={importing}
           disabled={!engineReady}
         >
           Add photos
-        </Button>
+        </Button>}
         <input
           ref={fileInputRef}
           type="file"
@@ -319,12 +304,12 @@ function StageFooter({
       {reviewImage ? (
         <>
           <Button variant="primary" icon={<Video className="size-4" aria-hidden />} onClick={onBackToLive}>
-            Back to live camera
+            {snapshot.status === 'connected' ? 'Back to live camera' : 'Back to capture'}
           </Button>
           <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />} onClick={onRemoveReview}>
             Remove photo
           </Button>
-          <div className="ml-auto text-right">
+          <div className="ml-auto min-w-0 max-w-full text-right">
             <QualityNotes image={reviewImage} />
             <span className="mt-1 block truncate text-xs text-ink-faint">
               {reviewImage.name} · {reviewImage.width}×{reviewImage.height} · {reviewImage.source}
@@ -353,9 +338,7 @@ function StageFooter({
             hint="Steady board + new position"
           />
           <span className="ml-auto text-xs text-ink-faint">
-            {snapshot.status === 'connected'
-              ? 'Still photos at the camera’s highest available resolution'
-              : 'Camera not connected'}
+            {snapshot.profile?.resolution ? 'Capturing at the selected resolution' : 'Automatic photo resolution'}
           </span>
         </>
       )}
@@ -369,7 +352,7 @@ function CaptureStagePanel({
   snapshot,
   engineReady,
   importing,
-  activeDeviceLabel,
+  controller,
   videoRef,
   fileInputRef,
   videoAspect,
@@ -392,7 +375,7 @@ function CaptureStagePanel({
   snapshot: CameraSnapshot;
   engineReady: boolean;
   importing: boolean;
-  activeDeviceLabel: string;
+  controller: CameraController;
   videoRef: RefObject<HTMLVideoElement | null>;
   fileInputRef: RefObject<HTMLInputElement | null>;
   videoAspect: number;
@@ -412,12 +395,12 @@ function CaptureStagePanel({
 }) {
   const viewingLive = !reviewImage;
   return (
-    <Panel padded={false} className="overflow-hidden">
+    <Panel padded={false} className="@container overflow-hidden">
       <StageHeader
         viewingLive={viewingLive}
         snapshot={snapshot}
-        activeDeviceLabel={activeDeviceLabel}
-        importing={importing}
+        controller={controller}
+        importing={importing || capturing}
         engineReady={engineReady}
         fileInputRef={fileInputRef}
         onSwitchCamera={onSwitchCamera}
@@ -426,7 +409,7 @@ function CaptureStagePanel({
         onFileInput={onFileInput}
       />
 
-      <div className="relative flex min-h-[22rem] items-center justify-center preview-well sm:min-h-[30rem]">
+      <div className="relative flex min-h-64 items-center justify-center preview-well sm:min-h-[24rem]">
         {reviewImage ? (
           <ReviewStage image={reviewImage} target={spec} />
         ) : snapshot.status === 'connected' ? (
@@ -443,13 +426,15 @@ function CaptureStagePanel({
         ) : (
           <CameraOffPrompt
             error={snapshot.error}
+            spec={spec}
+            canUpload={engineReady && !importing}
             onConnect={onConnect}
             onChoosePhotos={onChoosePhotos}
           />
         )}
       </div>
 
-      <StageFooter
+      {(reviewImage || snapshot.status === 'connected') && <StageFooter
         reviewImage={reviewImage}
         snapshot={snapshot}
         capturing={capturing}
@@ -460,7 +445,7 @@ function CaptureStagePanel({
         onRemoveReview={onRemoveReview}
         onCapture={onCapture}
         onAutoCaptureChange={onAutoCaptureChange}
-      />
+      />}
     </Panel>
   );
 }
@@ -496,7 +481,7 @@ function CapturedViewsPanel({
         <div className="flex items-center gap-2">
           <p className="eyebrow">Captured views</p>
           <Badge tone={targetReached ? 'signal' : images.length >= 8 ? 'amber' : 'muted'}>
-            {images.length} / 15 target
+            {images.length} {images.length === 1 ? 'photo' : 'photos'}
           </Badge>
           {importing && (
             <span className="inline-flex items-center gap-1.5 text-xs text-ink-mute">
@@ -511,14 +496,7 @@ function CapturedViewsPanel({
         )}
       </div>
       {images.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line bg-paper/50 px-4 py-7 text-center">
-          <p className="text-sm font-medium text-ink-soft">No photos yet</p>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-ink-faint">
-            {isCheckerboard(spec)
-              ? `Capture with the camera or add photos. Each photo is checked for the full ${spec.innerCols} × ${spec.innerRows} inner-corner grid.`
-              : 'Capture with the camera or add photos. Photos need at least 6 detected ChArUco corners.'}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="secondary"
               size="sm"
@@ -529,15 +507,14 @@ function CapturedViewsPanel({
             >
               {isCheckerboard(spec) ? 'Load 18 demo photos' : 'Load ChArUco demo photos'}
             </Button>
-            <span className="text-[0.68rem] text-ink-faint">
+            <span className="text-xs text-ink-mute">
               {isCheckerboard(spec)
-                ? 'Synthetic wide-angle set with known ground truth'
-                : 'Synthetic ChArUco set with known ground truth'}
+                ? 'Uses the 8 × 5 checkerboard with 20 mm squares.'
+                : 'Uses the 6 × 4 ChArUco board with 30 mm squares.'}
             </span>
           </div>
-        </div>
       ) : (
-        <div className="scrollbar-thin -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+        <div role="group" aria-label="Captured photos" className="grid grid-cols-2 gap-3 min-[440px]:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
           {images.map((image, index) => (
             <Thumbnail
               key={image.id}
@@ -554,66 +531,32 @@ function CapturedViewsPanel({
   );
 }
 
-function TargetInUsePanel({
-  targetName,
-  summary,
-  onOpenTarget,
-}: {
-  targetName: string;
-  summary: ReturnType<typeof targetSummary>;
-  onOpenTarget?: () => void;
-}) {
-  return (
-    <Panel className="space-y-3" data-testid="capture-target">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-ink-mute">Target in use</p>
-          <p className="mt-1 truncate font-semibold text-ink">{targetName || 'Checkerboard'}</p>
-          <p className="num mt-1 text-xs text-ink-mute">
-            {summary.primary} · {summary.secondary}
-          </p>
-        </div>
-        <Button variant="secondary" size="sm" onClick={onOpenTarget}>
-          Change
-        </Button>
-      </div>
-      <p className="text-xs leading-5 text-ink-faint">Changing the target geometry clears the captured photos.</p>
-    </Panel>
-  );
-}
-
 function ShotChecksPanel({
   checks,
   imageCount,
-  engineVariant,
 }: {
   checks: ShotCheck[];
   imageCount: number;
-  engineVariant: 'single' | 'threaded' | null;
 }) {
   return (
     <Panel className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-ink">Shot checks</p>
-        {engineVariant && <Badge tone="signal">{engineVariant === 'threaded' ? 'Multi-thread' : 'Single-thread'}</Badge>}
+      <h2 className="text-lg font-semibold text-ink">Capture progress</h2>
+      <p className="text-sm text-ink-mid"><strong className="num mr-2 text-3xl text-accent">{imageCount}</strong>{imageCount >= 15 ? 'captured · goal reached' : 'of 15 recommended'}</p>
+      <div role="progressbar" aria-label="Photos towards the recommended 15" aria-valuemin={0} aria-valuemax={15} aria-valuenow={Math.min(15, imageCount)} className="flex gap-1">
+        {Array.from({ length: 15 }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-sm transition-colors duration-300 ${i < imageCount ? 'bg-accent-bright' : 'bg-line-strong'}`} />)}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-line-strong">
-        <div
-          className="h-full rounded-full bg-accent-bright transition-[width] duration-500"
-          style={{ width: `${Math.min(100, (imageCount / 15) * 100)}%` }}
-        />
-      </div>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {checks.map((check) => (
           <li key={check.label} className="flex items-start gap-2.5 text-sm">
             <span
-              className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border ${
-                check.ok ? 'border-accent-bright/50 bg-accent-soft text-accent' : 'border-line-strong text-transparent'
+              className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
+                check.ok ? 'border-accent-bright bg-accent-bright text-paper' : 'border-line-soft text-transparent'
               }`}
             >
               <Check className="size-2.5" aria-hidden />
             </span>
             <span className="min-w-0">
+              <span className="sr-only">{check.ok ? 'Done: ' : 'Not yet: '}</span>
               <span className={check.ok ? 'text-ink-soft' : 'text-ink-mid'}>{check.label}</span>
               <span className="mt-0.5 block text-xs text-ink-faint">{check.detail}</span>
             </span>
@@ -658,18 +601,18 @@ function DropOverlay() {
   );
 }
 
-export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
+export function CapturePage() {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
   const { controller, snapshot, connect, switchTo } = useCamera();
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
   const spec = workspace.targetSpec;
-  const summary = targetSummary(spec);
   const engineReady = engine.state.status === 'ready';
 
   const stage = useCaptureStage(workspace.images);
@@ -678,6 +621,7 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
     dispatch,
     engine,
     clearReview: stage.clearReview,
+    openReview: stage.openReview,
   });
   const live = useLiveDetection({
     snapshot,
@@ -699,11 +643,6 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
     setImportError: importState.setImportError,
   });
   const progress = useCaptureProgress(workspace.images, spec);
-
-  const activeDeviceLabel =
-    snapshot.devices.find((device) => device.deviceId === snapshot.activeDeviceId)?.label ?? 'Camera';
-  const engineVariant =
-    engine.state.status === 'ready' && engine.state.info ? engine.state.info.variant : null;
 
   const handleFileInput = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -747,6 +686,7 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
   return (
     <div
       className="relative space-y-6"
+      data-engine={engine.state.status === 'ready' ? engine.state.info?.variant : undefined}
       onDragOver={(event) => {
         event.preventDefault();
         setDragActive(true);
@@ -757,23 +697,33 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
       onDrop={onDrop}
     >
       <SectionHeading
-        title="Photograph the board from every angle."
+        title="Photograph the calibration sheet"
         actions={
-          <Button
+          workspace.images.length > 0 && <Button
             variant="primary"
             iconAfter={<ArrowRight className="size-4" aria-hidden />}
             onClick={() => dispatch({ type: 'setStep', step: 'calibrate' })}
             disabled={workspace.images.length < 4}
           >
             {workspace.images.length < 4
-              ? `Add ${4 - workspace.images.length} more to solve`
+              ? `Add ${4 - workspace.images.length} more to calibrate`
               : 'Continue to calibration'}
           </Button>
         }
       >
-        Take 15–20 sharp photos on the same camera and zoom. Tilt the board and move it into the corners of the frame,
-        where distortion is strongest.
+        Keep the camera and zoom the same. Tilt the sheet and move it towards each corner of the frame.
       </SectionHeading>
+
+      <SheetCheck spec={spec} name={workspace.targetName} engine={engine} hasPhotos={workspace.images.length > 0}
+        busy={importState.importing || capture.capturing} onChange={() => dispatch({ type: 'setStep', step: 'sheet' })} />
+
+      <EngineStatus engine={engine} />
+      {snapshot.settingsWarning && <Alert tone="warning">{snapshot.settingsWarning}</Alert>}
+      {importState.progress && (
+        <Alert tone="info" icon={<Spinner className="size-4" />} action={
+          <Button size="sm" variant="secondary" onClick={importState.cancel}>Cancel</Button>
+        }>{importState.progress}</Alert>
+      )}
 
       <ImportAlert
         importError={importState.importError}
@@ -781,15 +731,16 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
         onDismiss={importState.dismissMessages}
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,23.5rem)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,23.5rem)]">
         <div className="min-w-0 space-y-4">
+          <div ref={stageRef} className="scroll-mt-4">
           <CaptureStagePanel
             reviewImage={stage.reviewImage}
             spec={spec}
             snapshot={snapshot}
             engineReady={engineReady}
             importing={importState.importing}
-            activeDeviceLabel={activeDeviceLabel}
+            controller={controller}
             videoRef={videoRef}
             fileInputRef={fileInputRef}
             videoAspect={stage.videoAspect}
@@ -807,6 +758,7 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
             onClearReview={stage.clearReview}
             onRemoveReview={onRemoveReview}
           />
+          </div>
 
           <CapturedViewsPanel
             images={workspace.images}
@@ -817,24 +769,17 @@ export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
             engineReady={engineReady}
             reviewImageId={stage.reviewImage?.id ?? null}
             onLoadDemo={() => void importState.loadDemo()}
-            onOpenReview={stage.openReview}
+            onOpenReview={(id) => {
+              stage.openReview(id);
+              requestAnimationFrame(() => stageRef.current?.scrollIntoView({ block: 'nearest' }));
+            }}
             onRemoveImage={onRemoveImage}
             onClearAll={() => setConfirmClear(true)}
           />
         </div>
 
         <div className="space-y-5">
-          <TargetInUsePanel
-            targetName={workspace.targetName}
-            summary={summary}
-            onOpenTarget={onOpenTarget}
-          />
-
-          <ShotChecksPanel
-            checks={progress.checks}
-            imageCount={workspace.images.length}
-            engineVariant={engineVariant}
-          />
+          <ShotChecksPanel checks={progress.checks} imageCount={workspace.images.length} />
 
           <CoveragePanel coverage={progress.coverage} coveredCells={progress.coveredCells} />
         </div>

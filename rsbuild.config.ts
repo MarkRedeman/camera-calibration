@@ -22,8 +22,11 @@ export default defineConfig({
     },
   },
   html: {
+    template: './src/index.html',
+    favicon: './public/favicon.svg',
     title: 'Camera Calibration Lab',
     meta: {
+      'theme-color': '#061426',
       description: 'Calibrate your camera in the browser with OpenCV WebAssembly. Private, local and open source.',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
     },

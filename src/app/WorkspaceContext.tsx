@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createEmptyWorkspace, type PersistedWorkspace, type WorkspaceAction } from '@/features/workspace';
 import { DEFAULT_TARGET_SPEC, validateTargetSpec } from '@/features/targets/target';
+import { DEFAULT_SHEET_OPTIONS, validSheetOptions } from '@/features/targets/boardSettings';
 import { loadWorkspace, saveWorkspace } from '@/lib/storage/db';
 import { errorMessage } from '@/lib/errors';
 import {
   activeCompareCalibration,
   currentIncludedImages,
   isCurrentResultStale,
+  isStepId,
   workspaceReducer,
 } from './workspaceReducer';
 
@@ -52,12 +54,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         // Drop a persisted target that is no longer valid after a schema update.
         const safeSpec = validateTargetSpec(spec).length === 0 ? spec : DEFAULT_TARGET_SPEC;
         const storedStep = (stored as { step?: string }).step;
-        const step = storedStep === 'capture' || storedStep === 'calibrate' || storedStep === 'compare' ? storedStep : 'capture';
+        const step = storedStep && isStepId(storedStep) ? storedStep : 'sheet';
         dispatch({
           type: 'hydrate',
           workspace: {
             ...stored,
             targetSpec: safeSpec,
+            sheetOptions: validSheetOptions(stored.sheetOptions) ? stored.sheetOptions : DEFAULT_SHEET_OPTIONS,
             step,
           },
         });

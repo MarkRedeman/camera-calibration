@@ -59,7 +59,7 @@
 
   html {
     background: #02152b;
-    scrollbar-color: var(--color-line-strong) #042242;
+    scrollbar-color: #4d7696 #07182c;
   }
 
   body {
@@ -99,25 +99,24 @@
 }
 
 @layer components {
-  /* The welcome cover uses the original deep-navy optical-bench palette while
-     the workbench stays on warm paper. All classes still read the same tokens. */
+  /* Shared palette for the welcome page, workbench and native dialogs. */
   .theme-night {
     color-scheme: dark;
-    --color-paper: #02152b;
-    --color-paper-deep: #042242;
-    --color-surface: #062c52;
+    --color-paper: #061426;
+    --color-paper-deep: #091e35;
+    --color-surface: #102b47;
     --color-surface-2: #0a3a66;
     --color-surface-3: #0e4677;
-    --color-line-strong: #145489;
-    --color-line: #22699e;
-    --color-line-soft: #3f82b3;
+    --color-line-strong: #335674;
+    --color-line: #406384;
+    --color-line-soft: #6991b3;
     --color-ink: #f2fbff;
     --color-ink-soft: #d3ebfb;
-    --color-ink-mid: #a9d6f2;
-    --color-ink-mute: #7fb8dc;
-    --color-ink-faint: #5f9cc4;
-    --color-accent: #8ce8ff;
-    --color-accent-bright: #00c7fd;
+    --color-ink-mid: #bdd3e6;
+    --color-ink-mute: #a2bfd8;
+    --color-ink-faint: #90adca;
+    --color-accent: #80e6ff;
+    --color-accent-bright: #36d4fc;
     --color-accent-deep: #00a6db;
     --color-accent-soft: #05385a;
     --color-teal: #0068b5;
@@ -132,11 +131,10 @@
     --text-soft: var(--color-ink-mid);
     --text-faint: var(--color-ink-mute);
     color: var(--color-ink);
-    background-color: #02152b;
+    background-color: var(--color-paper);
     background-image:
-      radial-gradient(1200px 640px at 8% -12%, rgba(0, 199, 253, 0.18), transparent 62%),
-      radial-gradient(1000px 760px at 96% 4%, rgba(0, 104, 181, 0.58), transparent 64%),
-      linear-gradient(180deg, #02152b 0%, #04264a 46%, #031c38 100%);
+      radial-gradient(1000px 740px at 95% 8%, #113861, transparent 76%),
+      linear-gradient(160deg, #091e35, var(--color-paper) 70%);
     background-attachment: fixed;
   }
 
@@ -147,7 +145,8 @@
       linear-gradient(rgba(140, 232, 255, 0.13) 1px, transparent 1px),
       linear-gradient(90deg, rgba(140, 232, 255, 0.13) 1px, transparent 1px);
     background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
-    mask-image: none;
+    opacity: 0.38;
+    mask-image: linear-gradient(to bottom, black, transparent 95%);
   }
 
   .theme-night .panel {
@@ -237,7 +236,7 @@
     height: 1.125rem;
     flex-shrink: 0;
     cursor: pointer;
-    border: 1.5px solid var(--color-line);
+    border: 1.5px solid var(--color-line-soft);
     border-radius: 4px;
     background-color: var(--color-surface);
     background-position: center;
@@ -252,9 +251,9 @@
   }
 
   .check-field:checked {
-    border-color: var(--color-ink);
-    background-color: var(--color-ink);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fcfaf5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.4 8.3l3 3 6.2-6.6'/%3E%3C/svg%3E");
+    border-color: var(--color-accent-bright);
+    background-color: var(--color-accent-bright);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23061426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.4 8.3l3 3 6.2-6.6'/%3E%3C/svg%3E");
     background-size: 100% 100%;
   }
 
@@ -301,21 +300,38 @@
   }
 }
 
-/* Unlayered so it wins over Tailwind's utility layer inside the night cover. */
-.theme-night [data-variant='primary'] {
-  border-color: var(--color-accent-bright);
-  background-color: var(--color-accent-bright);
-  color: #021a30;
-  box-shadow: 0 10px 30px -16px rgba(0, 199, 253, 0.75);
+.photo-stack img { transition: transform 350ms ease-out; }
+.photo-stack img:first-child { transform: translate(-34%, 5%) rotate(-14deg); }
+.photo-stack img:nth-child(2) { transform: translate(34%, 5%) rotate(14deg); }
+.photo-stack:hover img:first-child { transform: translate(-47%, 5%) rotate(-19deg); }
+.photo-stack:hover img:nth-child(2) { transform: translate(47%, 5%) rotate(19deg); }
+
+@keyframes enter-view {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.theme-night [data-variant='primary']:hover {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent);
+@media (prefers-reduced-motion: no-preference) {
+  .scan-line { animation: scan 1.4s ease-in-out infinite alternate; }
+  .enter-view, dialog[open], details[open] > section {
+    animation: enter-view 280ms cubic-bezier(.2,.75,.25,1);
+  }
+  dialog[open]::backdrop { animation: dim 180ms ease-out; }
+  [data-variant='primary']:enabled:hover .lucide-arrow-right { translate: 2px 0; }
+  [data-variant='primary'] svg { transition: translate 180ms; }
 }
 
-.theme-night [data-variant='primary']:active {
-  background-color: var(--color-accent-deep);
+@keyframes dim { from { opacity: 0; } }
+@keyframes scan { from { top: 0; } to { top: 100%; } }
+
+@media (pointer: coarse) {
+  button { min-height: 2.625rem; }
+  kbd { display: none; }
+  input:not([type='range']), select { font-size: 1rem; }
+}
+
+.theme-night {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 @media (prefers-reduced-motion: reduce) {

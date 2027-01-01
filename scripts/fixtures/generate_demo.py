@@ -161,25 +161,43 @@ def render_test_scene() -> np.ndarray:
     wi, hi = int(round(WIDTH * PAD)), int(round(HEIGHT * PAD))
     pad_x, pad_y = (wi - WIDTH) / 2.0, (hi - HEIGHT) / 2.0
     rng = np.random.default_rng(77)
-    ideal = background(rng, wi, hi)
-    # A light wall panel with straight dark lines and coloured blocks.
-    x0, y0 = int(pad_x), int(pad_y)
-    wall = ideal[y0:y0 + HEIGHT, x0:x0 + WIDTH]
-    wall[:] = (120, 132, 138)
-    cv2.rectangle(wall, (70, 80), (WIDTH - 70, HEIGHT - 80), (198, 204, 204), 6)
-    for x in range(70, WIDTH - 69, 95):
-        cv2.line(wall, (x, 80), (x, HEIGHT - 80), (28, 34, 38), 4)
-    for y in range(80, HEIGHT - 79, 95):
-        cv2.line(wall, (70, y), (WIDTH - 70, y), (28, 34, 38), 4)
-    cv2.rectangle(wall, (170, 190), (430, 390), (72, 120, 190), -1)
-    cv2.rectangle(wall, (820, 520), (1130, 790), (90, 170, 140), -1)
-    cv2.circle(wall, (900, 280), 92, (60, 80, 190), -1)
-    cv2.putText(wall, 'STRAIGHT LINES', (225, 780), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (245, 245, 245), 5, cv2.LINE_AA)
+    # Optical test chart: long reference lines, corner targets and a Siemens star.
+    blue, white, cyan = (182, 74, 13), (255, 250, 235), (255, 225, 83)
+    ideal = np.full((hi, wi, 3), blue, dtype=np.uint8)
+    cx, cy = wi // 2, hi // 2
+    for offset in range(-960, 961, 80):
+        cv2.line(ideal, (cx + offset, 0), (cx + offset, hi), white, 2)
+        cv2.line(ideal, (0, cy + offset), (wi, cy + offset), white, 2)
+    cv2.rectangle(ideal, (cx - 560, cy - 400), (cx + 560, cy + 400), white, 6)
+    for x in (cx - 400, cx + 400):
+        for y in (cy - 240, cy + 240):
+            for r, color in [(80, white), (67, blue), (55, cyan), (28, blue)]:
+                cv2.circle(ideal, (x, y), r, color, -1)
+            for angle in range(0, 360, 90):
+                cv2.ellipse(ideal, (x, y), (28, 28), angle, 0, 45, white, -1)
+    for r, color in [(320, cyan), (314, blue), (278, white), (274, blue)]:
+        cv2.circle(ideal, (cx, cy), r, color, -1)
+    for i in range(180):
+        a = np.pi * i / 90
+        def radial(r):
+            return (round(cx + r * np.cos(a)), round(cy + r * np.sin(a)))
+        cv2.line(ideal, radial(283 if i % 5 == 0 else 302), radial(314), cyan, 3)
+    for angle in range(0, 360, 10):
+        cv2.ellipse(ideal, (cx, cy), (258, 258), angle, 0, 5, white, -1)
+    cv2.circle(ideal, (cx, cy), 62, blue, -1)
+    cv2.circle(ideal, (cx, cy), 46, cyan, 4)
     blurred = cv2.GaussianBlur(ideal, (0, 0), 0.6)
     distorted = distort_ideal(blurred, pad_x, pad_y)
     yy, xx = np.mgrid[0:HEIGHT, 0:WIDTH].astype(np.float32)
     vignette = 1.0 - 0.06 * (((xx - CX) / CX) ** 2 + ((yy - CY) / CY) ** 2)
     return np.clip(distorted.astype(np.float32) * vignette[..., None] + rng.normal(0, 1.5, (HEIGHT, WIDTH, 1)), 0, 255).astype(np.uint8)
+
+
+def write_test_scene() -> None:
+    original = DEMO_DIR / 'test-scene.jpg'
+    cv2.imwrite(str(original), render_test_scene(), [int(cv2.IMWRITE_JPEG_QUALITY), 94])
+    corrected = cv2.undistort(cv2.imread(str(original)), K, DIST, None, K)
+    cv2.imwrite(str(DEMO_DIR / 'test-scene-undistorted.jpg'), corrected, [int(cv2.IMWRITE_JPEG_QUALITY), 94])
 
 
 def main() -> None:
@@ -215,8 +233,7 @@ def main() -> None:
         })
         print(f"pose {index}: {filename} detected, margin {margin:.1f}px")
 
-    test_scene = render_test_scene()
-    cv2.imwrite(str(DEMO_DIR / "test-scene.jpg"), test_scene, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+    write_test_scene()
 
     manifest = {
         "name": "Synthetic wide-angle checkerboard set",

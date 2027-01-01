@@ -16,6 +16,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Disclosure } from '@/components/ui/disclosure';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
+import { EngineStatus } from '@/components/app/EngineStatus';
 import {
   boardHeightMm,
   boardWidthMm,
@@ -26,8 +27,10 @@ import {
   isCheckerboard,
   squareColumns,
   squareRows,
-  targetLabel,
+  targetDetectionKey,
   validateTargetSpec,
+  type SavedTarget,
+  type SheetOptions,
   type CharucoSpec,
   type CheckerboardSpec,
   type TargetSpec,
@@ -36,13 +39,13 @@ import { PRINTER_BEDS, checkBedFit, type SheetGeometry, type StlSheetOptions } f
 import { describePdfFit, type PdfSheetOptions } from '@/lib/sheets/pdf';
 import type { StlPart } from '@/lib/sheets/stl';
 import { PdfPagePreview, StlPlatePreview } from './SheetPreview';
+import { SavedBoards } from './SavedBoards';
 import { CHARUCO_PRESETS, CHECKERBOARD_PRESETS, type Preset } from './targetPresets';
 import {
   useCharucoSheetPreview,
   useTargetChangeRequest,
   useTargetDownloads,
   useTargetGeometry,
-  useTargetSheetOptions,
   type PrintMode,
   type RenderedPreview,
 } from './useTargetPlanner';
@@ -61,20 +64,20 @@ function TargetTypePicker({
   onSwitch: (kind: TargetSpec['kind']) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label="Calibration target type" className="grid gap-3 md:grid-cols-2">
+    <div role="radiogroup" aria-label="Calibration sheet type" className="grid gap-3 sm:grid-cols-2">
       <ChoiceCard
         role="radio"
         selected={!charuco}
         onClick={() => onSwitch('checkerboard')}
         title="Checkerboard"
-        description="Classic squares, simplest to print. The whole board must be visible in every photo."
+        description="Easy to print. Keep the full sheet in every photo."
       />
       <ChoiceCard
         role="radio"
         selected={charuco}
         onClick={() => onSwitch('charuco')}
         title="ChArUco · AprilTag 36h11"
-        description="AprilTag markers tolerate partial views, glare and rotation."
+        description="Markers allow partial views with 6 or more detected corners."
       />
     </div>
   );
@@ -91,8 +94,8 @@ function PresetPicker({
 }) {
   return (
     <div className="space-y-2.5">
-      <p className="text-xs font-medium text-ink-mid">Presets</p>
-      <div className="grid gap-2.5 md:grid-cols-3">
+      <h3 className="font-medium text-ink-soft">Presets</h3>
+      <div className="grid gap-2.5">
         {presets.map((preset) => (
           <ChoiceCard
             key={preset.id}
@@ -125,9 +128,14 @@ function AdvancedTargetOptions({
   onRequestChange: (next: TargetSpec) => void;
 }) {
   return (
-    <Disclosure summary="Advanced options">
+    <Disclosure summary="Custom sheet dimensions">
       <div className="space-y-4">
-        <div className={charuco ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 sm:grid-cols-3'}>
+        <p className="text-sm text-ink-mid">
+          {isCheckerboard(spec)
+            ? `Count the intersections inside the board. A grid of ${spec.innerCols} × ${spec.innerRows} inner corners has ${spec.innerCols + 1} × ${spec.innerRows + 1} squares.`
+            : 'Count all the squares across and down, including those with markers.'}
+        </p>
+        <div className={charuco ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'}>
           {isCheckerboard(spec) ? (
             <>
               <NumberField
@@ -196,9 +204,7 @@ function AdvancedTargetOptions({
         <div className="flex items-start gap-2 rounded-lg border border-line/70 bg-paper/45 px-4 py-3 text-xs leading-5 text-ink-mute">
           <Info className="mt-0.5 size-3.5 shrink-0 text-accent-bright" aria-hidden />
           <p>
-            <strong className="text-ink-soft">Why change these?</strong> More corners strengthen the solve but enlarge
-            the board; keep it inside the paper or bed. Measure the printed squares and enter their true size so poses
-            stay in millimetres.
+            Measure one printed square and enter its width in millimetres for accurate distances.
           </p>
         </div>
       </div>
@@ -260,6 +266,7 @@ function TargetFacts({
 }
 
 function TargetSetupPanel({
+  onApplyBoard,
   charuco,
   spec,
   specErrors,
@@ -279,6 +286,7 @@ function TargetSetupPanel({
   charuco: boolean;
   spec: TargetSpec;
   specErrors: string[];
+  onApplyBoard: (board: SavedTarget) => void;
   presets: readonly Preset[];
   activePresetId: string | null;
   onSwitchKind: (kind: TargetSpec['kind']) => void;
@@ -296,6 +304,7 @@ function TargetSetupPanel({
 }) {
   return (
     <Panel className="space-y-5">
+      <SavedBoards invalid={specErrors.length > 0} onApply={onApplyBoard} />
       <TargetTypePicker charuco={charuco} onSwitch={onSwitchKind} />
 
       <PresetPicker presets={presets} activePresetId={activePresetId} onApply={onApplyPreset} />
@@ -327,7 +336,7 @@ function TargetSetupPanel({
       />
 
       {specErrors.length > 0 && (
-        <Alert tone="warning" icon={<Info className="size-4" />} title="Check the target geometry">
+        <Alert tone="warning" icon={<Info className="size-4" />} title="Check the sheet dimensions">
           <ul className="list-disc space-y-0.5 pl-4">
             {specErrors.map((error) => (
               <li key={error}>{error}</li>
@@ -359,16 +368,16 @@ function PaperOutput({
   onDownload: () => void;
 }) {
   return (
-    <div className="grid gap-0 border-t border-line/60 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-      <div className="flex items-center bg-paper/30 px-5 py-5 sm:px-6">
+    <div className="grid grid-cols-1">
+      <div className="preview-well flex items-center p-4">
         <PdfPagePreview spec={spec} options={pdfOptions} charucoImageUrl={activePreview?.url} />
       </div>
-      <div className="flex flex-col gap-4 border-t border-line/60 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
+      <div className="flex flex-col gap-4 border-t border-line/60 p-5 sm:px-6">
         <p className="text-sm leading-6 text-ink-mute">
           Print at <strong className="text-ink-soft">100% / Actual size</strong> and check the 100 mm ruler before
           calibrating.
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <SelectField
             label="Paper"
             value={pdfOptions.paper}
@@ -385,9 +394,8 @@ function PaperOutput({
             <option value="landscape">Landscape</option>
             <option value="portrait">Portrait</option>
           </SelectField>
-        </div>
         <NumberField
-          label="Quiet border"
+          label="White margin"
           value={pdfOptions.quietBorderMm}
           min={5}
           max={40}
@@ -395,6 +403,7 @@ function PaperOutput({
           suffix="mm"
           onChange={(quietBorderMm) => onPatchPdf({ quietBorderMm })}
         />
+        </div>
         {!pdfFit.fits && <Alert tone="warning">{pdfFit.message}</Alert>}
         <div className="mt-auto">
           <Button
@@ -451,8 +460,8 @@ function PlateOutput({
   displayDepth: number;
 }) {
   return (
-    <div className="grid gap-0 border-t border-line/60 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-      <div className="bg-paper/30 px-5 py-5 sm:px-6">
+    <div className="grid grid-cols-1">
+      <div className="bg-paper/30 px-3 py-5 sm:px-6">
         {geometry ? (
           <StlPlatePreview spec={spec} options={effectiveStlOptions} geometry={geometry} />
         ) : (
@@ -473,7 +482,7 @@ function PlateOutput({
           </span>
         </div>
       </div>
-      <div className="flex flex-col gap-4 border-t border-line/60 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
+      <div className="flex min-w-0 flex-col gap-4 border-t border-line/60 p-4 sm:px-6">
         <p className="text-sm leading-6 text-ink-mute">
           {charuco
             ? 'A flat light plate with the ChArUco pattern raised in a contrasting filament — the same geometry as the PDF.'
@@ -486,9 +495,9 @@ function PlateOutput({
             </option>
           ))}
         </SelectField>
-        <Disclosure summary="Plate dimensions" size="sm" contentClassName="grid grid-cols-2 gap-3">
+        <Disclosure summary="Plate dimensions" size="sm" contentClassName="grid sm:grid-cols-2 gap-3">
           <NumberField
-            label="Quiet border"
+            label="Plate border"
             value={stlOptions.borderMm}
             min={5}
             max={40}
@@ -532,14 +541,14 @@ function PlateOutput({
             <Alert tone={bedFit.fits ? 'info' : 'warning'}>{bedFit.message}</Alert>
           )
         )}
-        <div className="mt-auto flex flex-wrap gap-2">
+        <div className="mt-auto grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Button
             variant="primary"
             icon={<Download className="size-4" aria-hidden />}
             onClick={() => onDownloadStl('combined')}
             loading={busy === 'combined'}
             disabled={!geometry || !bedFit?.fits || specHasErrors}
-            className="flex-1"
+            className="col-span-2 flex-1"
           >
             Download STL
           </Button>
@@ -549,6 +558,7 @@ function PlateOutput({
             loading={busy === '3mf'}
             disabled={!geometry || !bedFit?.fits || specHasErrors}
             title="PrusaSlicer project: base on extruder 1, raised pattern on extruder 2"
+            className="col-span-2"
           >
             PrusaSlicer 3MF
           </Button>
@@ -640,7 +650,7 @@ function SheetOutputPanel({
             <Box className="size-5 shrink-0 text-accent" aria-hidden />
           )}
           <h3 className="text-lg font-semibold tracking-[-0.02em] text-ink">
-            {printMode === 'paper' ? 'Print a PDF sheet' : 'Print an STL plate'}
+            {printMode === 'paper' ? 'Print calibration sheet' : 'Print a 3D plate'}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -648,7 +658,7 @@ function SheetOutputPanel({
             <Badge tone={pdfFit.fits ? 'signal' : 'amber'}>{pdfFit.fits ? 'Fits page' : 'Does not fit'}</Badge>
           ) : (
             <Badge tone={geometry && bedFit?.fits ? 'signal' : 'amber'}>
-              {!geometry ? (charuco ? 'Unavailable' : 'Too large') : bedFit?.fits ? 'Fits bed' : 'Too large'}
+              {!geometry ? (charuco ? 'Unavailable' : 'Too large') : bedFit?.fits ? (bedFit.rotated ? 'Fits when rotated' : 'Fits bed') : 'Too large'}
             </Badge>
           )}
           <SegmentedControl
@@ -715,17 +725,13 @@ function PrintingNotes({ charuco }: { charuco: boolean }) {
         <li>
           <strong className="text-ink-soft">Surface:</strong> matte filament, no ironing, flat with solid infill.
         </li>
-        {charuco ? (
+        {charuco && (
           <li>
             <strong className="text-ink-soft">Markers:</strong> keep markers at 75% of the square so AprilTag modules
             print cleanly.
           </li>
-        ) : (
-          <li>
-            <strong className="text-ink-soft">Scale:</strong> measure ten squares, divide by ten, and enter the true
-            square size.
-          </li>
         )}
+        <li><strong className="text-ink-soft">Scale:</strong> Measure a row of printed squares and divide by the number of squares to get the actual square size.</li>
       </ul>
     </Disclosure>
   );
@@ -735,21 +741,21 @@ export function TargetPlanner() {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
   const spec = workspace.targetSpec;
+  const sheet = workspace.sheetOptions;
   const charuco = isCharuco(spec);
   const specErrors = useMemo(() => validateTargetSpec(spec), [spec]);
 
-  const sheet = useTargetSheetOptions();
   const { activePreview, previewError } = useCharucoSheetPreview(spec, engine);
   const { geometry, effectiveStlOptions, stlUnavailableReason } = useTargetGeometry({
     spec,
-    stlOptions: sheet.stlOptions,
+    stlOptions: sheet.stl,
     activePreview,
     previewError,
     engineStatus: engine.state.status,
   });
   const downloads = useTargetDownloads({
     spec,
-    pdfOptions: sheet.pdfOptions,
+    pdfOptions: sheet.pdf,
     geometry,
     stlUnavailableReason,
     engine,
@@ -757,30 +763,28 @@ export function TargetPlanner() {
   const change = useTargetChangeRequest({
     workspace,
     dispatch,
-    applyChangeOptions: sheet.applyChangeOptions,
     clearDownloadFeedback: downloads.clearDownloadFeedback,
   });
+  const patchSheet = (patch: Partial<SheetOptions>) => {
+    dispatch({ type: 'setSheetOptions', options: { ...sheet, ...patch } });
+    downloads.clearDownloadFeedback();
+  };
 
   const bed = PRINTER_BEDS.find((item) => item.id === sheet.bedId) ?? PRINTER_BEDS[0]!;
-  const pdfFit = useMemo(() => describePdfFit(spec, sheet.pdfOptions), [spec, sheet.pdfOptions]);
+  const pdfFit = useMemo(() => describePdfFit(spec, sheet.pdf), [spec, sheet.pdf]);
   const bedFit = geometry ? checkBedFit(geometry.totalWidthMm, geometry.totalHeightMm, bed) : null;
   const presets = charuco ? CHARUCO_PRESETS : CHECKERBOARD_PRESETS;
-  const activePresetId = presets.find((preset) => targetLabel(preset.spec) === targetLabel(spec))?.id ?? null;
+  const activePresetId = presets.find((preset) => targetDetectionKey(preset.spec) === targetDetectionKey(spec) &&
+    preset.spec.squareSizeMm === spec.squareSizeMm && (!preset.printMode || (sheet.printMode === preset.printMode && sheet.bedId === preset.bedId)))?.id ?? null;
 
   const applyPreset = (preset: Preset) => {
-    change.requestChange(preset.spec, { pdf: preset.pdf, stl: preset.stl, bedId: preset.bedId });
+    change.requestChange(preset.spec, { pdf: preset.pdf, stl: preset.stl, bedId: preset.bedId, printMode: preset.printMode });
   };
 
   const switchKind = (kind: TargetSpec['kind']) => {
     if (spec.kind === kind) return;
     const preset = (kind === 'charuco' ? CHARUCO_PRESETS : CHECKERBOARD_PRESETS)[0]!;
-    const name =
-      workspace.targetName === 'My checkerboard' || workspace.targetName === 'My ChArUco board'
-        ? kind === 'charuco'
-          ? 'My ChArUco board'
-          : 'My checkerboard'
-        : workspace.targetName;
-    change.requestChange(preset.spec, { pdf: preset.pdf, stl: preset.stl, bedId: preset.bedId, name });
+    applyPreset(preset);
   };
 
   const patchCheckerboard = (patch: Partial<Pick<CheckerboardSpec, 'innerCols' | 'innerRows'>>) => {
@@ -800,15 +804,16 @@ export function TargetPlanner() {
   const totalCorners = innerCornerCount(spec);
   const patternWidth = boardWidthMm(spec);
   const patternHeight = boardHeightMm(spec);
-  const displayWidth = geometry?.totalWidthMm ?? patternWidth + Math.max(0, sheet.stlOptions.borderMm) * 2;
-  const displayHeight = geometry?.totalHeightMm ?? patternHeight + Math.max(0, sheet.stlOptions.borderMm) * 2;
-  const displayDepth = sheet.stlOptions.baseThicknessMm + sheet.stlOptions.padReliefMm;
+  const displayWidth = geometry?.totalWidthMm ?? patternWidth + Math.max(0, sheet.stl.borderMm) * 2;
+  const displayHeight = geometry?.totalHeightMm ?? patternHeight + Math.max(0, sheet.stl.borderMm) * 2;
+  const displayDepth = sheet.stl.baseThicknessMm + sheet.stl.padReliefMm;
   const specHasErrors = specErrors.length > 0;
   const canPrintPdf = pdfFit.fits && !specHasErrors && !(charuco && engine.state.status !== 'ready');
 
   return (
-    <div className="space-y-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
       <TargetSetupPanel
+        onApplyBoard={(board) => change.requestChange(board.spec, board)}
         charuco={charuco}
         spec={spec}
         specErrors={specErrors}
@@ -826,21 +831,23 @@ export function TargetPlanner() {
         patternHeight={patternHeight}
       />
 
+      <div id="print-sheet" className="min-w-0 scroll-mt-4 space-y-4">
+      {charuco && <EngineStatus engine={engine} />}
       <SheetOutputPanel
         spec={spec}
         charuco={charuco}
         printMode={sheet.printMode}
-        onPrintModeChange={sheet.setPrintMode}
-        pdfOptions={sheet.pdfOptions}
-        onPatchPdf={sheet.patchPdfOptions}
+        onPrintModeChange={(printMode) => patchSheet({ printMode })}
+        pdfOptions={sheet.pdf}
+        onPatchPdf={(patch) => patchSheet({ pdf: { ...sheet.pdf, ...patch } })}
         pdfFit={pdfFit}
         activePreview={activePreview}
         geometry={geometry}
         effectiveStlOptions={effectiveStlOptions}
-        stlOptions={sheet.stlOptions}
-        onPatchStl={sheet.patchStlOptions}
+        stlOptions={sheet.stl}
+        onPatchStl={(patch) => patchSheet({ stl: { ...sheet.stl, ...patch } })}
         bedId={sheet.bedId}
-        onBedChange={sheet.setBedId}
+        onBedChange={(bedId) => patchSheet({ bedId })}
         bedFit={bedFit}
         stlUnavailableReason={stlUnavailableReason}
         busy={downloads.busy}
@@ -864,12 +871,13 @@ export function TargetPlanner() {
       )}
 
       {sheet.printMode === 'plate' && <PrintingNotes charuco={charuco} />}
+      </div>
 
       <ConfirmDialog
         open={change.pendingChange !== null}
-        title="Change the calibration target?"
-        description={`This replaces the current target and removes the ${workspace.images.length} captured image${workspace.images.length === 1 ? '' : 's'} and the current solve, because their detected points no longer match the new target. Saved calibrations stay in your library.`}
-        confirmLabel="Change target & clear captures"
+        title="Change the calibration sheet?"
+        description={`The new pattern won’t match your photos. Changing it clears ${workspace.images.length} photo${workspace.images.length === 1 ? '' : 's'} and the current result. Saved calibrations stay in your library.`}
+        confirmLabel="Change sheet & clear photos"
         onClose={change.cancelPending}
         onConfirm={change.confirmPending}
       />

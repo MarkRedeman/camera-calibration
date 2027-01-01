@@ -74,7 +74,7 @@ function LibraryItem({
   return (
     <li className={libraryItem({ active: isActive })}>
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[12rem] flex-1">
+        <div className="min-w-0 basis-full sm:min-w-[12rem] sm:flex-1">
           <CalibrationNameField value={item.name} onCommit={onRename} className="h-9 text-sm font-semibold" />
           <p className="mt-1.5 text-xs text-ink-faint">
             {new Date(item.createdAt).toLocaleString()} · {targetLabel(item.target)} · {item.model} model
@@ -104,8 +104,8 @@ function LibraryItem({
         </div>
       </div>
       <LibraryItemStats item={item} referenceLabel={referenceLabel} />
-      <p className="mt-2 text-[0.68rem] text-ink-faint">
-        {isCurrent ? 'Current workspace solve' : 'Saved calibration'}
+      <p className="mt-2 text-xs text-ink-faint">
+        {isCurrent ? 'Current calibration' : 'Saved calibration'}
       </p>
     </li>
   );
@@ -136,7 +136,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
       >
         {calibrations.length === 0 ? (
           <EmptyState icon={<FolderOpen className="size-5" aria-hidden />} title="No saved calibrations yet">
-            Every successful solve is stored here automatically, together with its target, error and extrinsics.
+            Each calibration is saved here automatically with the sheet dimensions, error and board positions.
           </EmptyState>
         ) : (
           <ul className="space-y-3">

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { tv } from 'tailwind-variants';
+import { moveChoice } from './moveChoice';
 
 const segmented = tv({
   slots: {
@@ -72,6 +73,8 @@ export function SegmentedControl<T extends string>({
             aria-selected={role === 'tablist' ? active : undefined}
             aria-checked={role === 'radiogroup' ? active : undefined}
             disabled={option.disabled}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={moveChoice}
             onClick={() => onChange(option.id)}
             className={segmented({ size, active }).item()}
           >

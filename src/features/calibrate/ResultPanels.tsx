@@ -31,13 +31,13 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
         <Badge tone={result.model === 'rational' ? 'amber' : 'signal'}>{result.model}</Badge>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line/70 preview-well p-4">
-        <div className="grid min-w-[15rem] grid-cols-3 gap-x-5 gap-y-1.5 font-mono text-sm text-ink">
+      <div className="overflow-x-auto rounded-xl border border-line/70 preview-well p-2 sm:p-4">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-2 font-mono text-xs text-ink sm:gap-x-5 sm:text-sm">
           {result.cameraMatrixRows.flat().map((value, index) => (
             <span key={index} className={index === 1 || index === 3 || index === 6 || index === 7 ? 'text-ink-faint' : ''}>
               {index === 0 ? 'fx' : index === 2 ? 'cx' : index === 4 ? 'fy' : index === 5 ? 'cy' : index === 8 ? '1' : '0'}
               <span className="ml-2 text-ink-mute">=</span>{' '}
-              <span className="font-semibold">
+              <span className="font-semibold max-sm:block">
                 {index === 1 || index === 3 || index === 6 || index === 7 ? '0' : index === 8 ? '1' : fmt(value, 3)}
               </span>
             </span>
@@ -70,7 +70,7 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-ink-mid">Distortion coefficients</p>
-          <span className="text-[0.68rem] text-ink-faint">
+          <span className="text-xs text-ink-faint">
             {barrel ? 'barrel (k₁ < 0)' : 'pincushion (k₁ > 0)'}
           </span>
         </div>
@@ -237,7 +237,7 @@ function ExtrinsicsTable({
     <div className="scrollbar-thin overflow-x-auto">
       <table className="w-full min-w-[58rem] border-separate border-spacing-0 text-left text-xs">
         <thead>
-          <tr className="text-[0.72rem] font-medium text-ink-faint">
+          <tr className="text-xs font-medium text-ink-faint">
             <th className="px-3 py-2 font-medium">View</th>
             <th className="px-3 py-2 font-medium">rvec (rad)</th>
             <th className="px-3 py-2 font-medium">tvec (mm)</th>
@@ -267,7 +267,7 @@ function ExtrinsicsTable({
                         {String((meta?.index ?? 0) + 1).padStart(2, '0')} · {meta?.image.name ?? 'View'}
                       </span>
                       {isRef && (
-                        <Badge tone="signal" className="mt-1 px-1.5 py-0.5 text-[0.55rem]">
+                        <Badge tone="signal" className="mt-1 px-1.5 py-0.5 text-xs">
                           Reference
                         </Badge>
                       )}

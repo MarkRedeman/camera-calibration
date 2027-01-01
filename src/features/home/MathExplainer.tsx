@@ -167,7 +167,8 @@ function IntrinsicsArticle() {
       </p>
 
       <EquationBlock>
-        <p className={equationCell}>s · [u, v, 1]ᵀ = K · [R | t] · [X, Y, Z, 1]ᵀ</p>
+        <p className={equationCell}>[x_d, y_d] = distort(X/Z, Y/Z)</p>
+        <p className={equationCell}>[u, v, 1]ᵀ = K · [x_d, y_d, 1]ᵀ</p>
         <div className="mt-3 flex items-center gap-3">
           <span className="text-ink-mute">K =</span>
           <span className="grid grid-cols-3 gap-x-4 gap-y-1 border-l-2 border-r-2 border-line-strong px-2">

@@ -1,4 +1,3 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { boardHeightMm, boardWidthMm, isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/features/targets/target';
 import type { TargetSpec } from '@/features/targets/target';
 
@@ -80,6 +79,7 @@ export async function generateSheetPdf(
 ): Promise<Uint8Array> {
   const fit = describePdfFit(spec, options);
   if (!fit.fits) throw new Error(fit.message);
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 
   const page = pageSizeMm(options.paper, options.orientation);
   const pdf = await PDFDocument.create();
@@ -92,7 +92,7 @@ export async function generateSheetPdf(
       : `Checkerboard ${spec.innerCols}x${spec.innerRows} - ${spec.squareSizeMm} mm squares`,
   );
   pdf.setCreator('Camera Calibration Lab');
-  pdf.setSubject(`Printable ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration target`);
+  pdf.setSubject(`Printable ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration sheet`);
 
   const boardW = boardWidthMm(spec);
   const boardH = boardHeightMm(spec);
@@ -210,7 +210,7 @@ export async function generateSheetPdf(
     color: ink,
   });
   pageRef.drawText(
-    `Quiet border on paper: ${quiet} mm. Camera Calibration Lab - ${isCharuco(spec) ? 'ChArUco calibration target' : 'checkerboard calibration target'}`,
+    `Quiet border on paper: ${quiet} mm. Camera Calibration Lab - ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration sheet`,
     {
       x: mm(boardX),
       y: yPdf(footerTop + 21.5),

@@ -41,12 +41,17 @@ test('detects the board in the live preview and captures a usable photo', async 
   await page.goto(url);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await expect(page.getByText('Board found · 40 corners')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Camera settings' }).click();
+  await page.getByLabel('Resolution', { exact: true }).selectOption('640x480');
+  await page.getByRole('button', { name: 'Apply settings' }).click();
+  await expect(page.getByText('Capturing at the selected resolution')).toBeVisible();
   await expect(page.getByRole('button', { name: /Capture photo/ })).toBeEnabled();
   await page.getByRole('button', { name: /Capture photo/ }).click();
-  await expect(page.getByText('1 / 15 target')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('1 photo')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Capture 01')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Captured photos' })).toContainText('640×480');
   expect(pageErrors).toEqual([]);
 });
 
@@ -57,9 +62,9 @@ test('applies live undistortion with cv.remap after calibrating the demo set', a
   await page.goto(url);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
-  await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('18 photos')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
   await page.getByRole('button', { name: /^Run calibration/ }).click();
   await expect(page.getByTestId('metric-rms')).toBeVisible({ timeout: 60_000 });
@@ -68,7 +73,7 @@ test('applies live undistortion with cv.remap after calibrating the demo set', a
   await page.getByRole('tab', { name: 'Live camera' }).click();
   await page.getByRole('button', { name: 'Start camera' }).first().click();
   await expect(page.getByText('Live undistortion running')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('cv.remap · live')).toBeVisible();
+  await expect(page.getByText('Live video', { exact: true })).toBeVisible();
   const canvas = page.locator('canvas[aria-label="Undistorted comparison image"]');
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => [element.width, element.height])).toEqual([640, 480]);
   await expect(page.getByText(/Could not show the corrected image/)).toHaveCount(0);
@@ -86,10 +91,10 @@ isolatedTest('live remapping also works on the multi-threaded engine after servi
   await expect.poll(() => page.evaluate(() => crossOriginIsolated), { timeout: 45_000 }).toBe(true);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
-  await expect(page.getByText('Multi-thread', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await expect(page.locator('[data-engine="threaded"]')).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
-  await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('18 photos')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
   await page.getByRole('button', { name: /^Run calibration/ }).click();
   await expect(page.getByTestId('metric-rms')).toBeVisible({ timeout: 60_000 });

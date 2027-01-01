@@ -1,7 +1,10 @@
-import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { RevealHandle } from '@/components/ui/RevealHandle';
 import {
   AlertTriangle,
-  ArrowRight,
+  ArrowLeft,
+  Columns2,
+  ChevronsLeftRight,
   Camera,
   CameraOff,
   Check,
@@ -16,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Alert, Badge, Button, EmptyState, Panel, SectionHeading, Spinner } from '@/components/ui/primitives';
 import { Checkbox, SelectField, Slider } from '@/components/ui/forms';
+import { EngineStatus } from '@/components/app/EngineStatus';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
@@ -77,13 +81,11 @@ function CalibrationPickerPanel({
 }) {
   if (calibrations.length === 0) return null;
   return (
-    <Panel className="flex flex-wrap items-end gap-4">
-      <div className="min-w-[15rem] flex-1">
+    <div className="w-full min-w-0 sm:w-96">
         <SelectField
           label="Calibration in use"
           value={selectedValue}
           onValueChange={onSelectionChange}
-          hint="Saved calibrations stay available here. Re-calibrate if zoom, focus, resolution or camera changes."
         >
           {calibrations.map((item) => (
             <option key={item.id} value={item.id}>
@@ -91,15 +93,8 @@ function CalibrationPickerPanel({
             </option>
           ))}
         </SelectField>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 pb-0.5 text-xs text-ink-faint">
-        <Badge tone="neutral">{targetLabel(calibration.target)}</Badge>
-        <Badge tone="neutral">{calibration.target.squareSizeMm} mm squares</Badge>
-        <span>
-          {calibration.imageSize.width} × {calibration.imageSize.height} px frame
-        </span>
-      </div>
-    </Panel>
+      <p className="mt-1.5 text-xs text-ink-mute">{targetLabel(calibration.target)} · {calibration.imageSize.width} × {calibration.imageSize.height} px</p>
+    </div>
   );
 }
 
@@ -286,6 +281,7 @@ function BeforeStageContent({
   if (cameraSnapshot.status === 'connected') {
     return (
       <video
+        aria-label="Original live camera frame"
         ref={liveVideoRef}
         className="max-h-full max-w-full object-contain"
         style={frameTransform}
@@ -357,7 +353,7 @@ function renderAfterPlaceholder({
   if (processing) {
     return (
       <span className="flex items-center gap-2 text-sm text-ink-mid">
-        <Spinner className="size-4" /> Undistorting with cv.undistort…
+        <Spinner className="size-4" /> Correcting photo…
       </span>
     );
   }
@@ -382,6 +378,7 @@ function StageFigure({
   interactive,
   dragging,
   bodyProps,
+  split,
   children,
 }: {
   tone: 'before' | 'after';
@@ -391,28 +388,34 @@ function StageFigure({
   interactive: boolean;
   dragging: boolean;
   bodyProps?: HTMLAttributes<HTMLDivElement>;
+  split?: number;
   children: ReactNode;
 }) {
   const isAfter = tone === 'after';
   return (
     <figure
+      style={split !== undefined && isAfter ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined}
       className={cn(
-        'overflow-hidden rounded-xl border bg-surface/60',
+        split !== undefined ? 'col-start-1 row-start-1 min-w-0' : 'min-w-0 overflow-hidden rounded-xl border bg-surface/60',
         isAfter ? 'border-accent-bright/30' : 'border-line/70',
       )}
     >
-      <figcaption className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-2.5">
+      <figcaption className={split !== undefined ? 'sr-only' : 'flex items-center justify-between gap-2 border-b border-line/60 px-4 py-2.5'}>
         <span className={cn('inline-flex items-center gap-2 text-xs font-semibold', isAfter ? 'text-accent' : 'text-ink-mid')}>
           <span className={cn('size-1.5 rounded-full', isAfter ? 'bg-accent-bright' : 'bg-ink-mute')} /> {label}
         </span>
-        <span className={cn('truncate text-[0.68rem] text-ink-faint', metaClassName)}>{meta}</span>
+        <span className={cn('truncate text-xs text-ink-faint', metaClassName)}>{meta}</span>
       </figcaption>
       <div
         className={cn(
-          'relative flex h-[44vh] min-h-[19rem] items-center justify-center overflow-hidden preview-well md:h-[56vh]',
+          'relative flex items-center justify-center overflow-hidden preview-well [&>img]:size-full [&>canvas]:size-full [&>video]:size-full',
+          split !== undefined ? 'h-full' : 'h-[min(62vw,50vh)] min-h-56',
           interactive && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
         style={{ touchAction: interactive ? 'none' : 'auto' }}
+        role={interactive ? 'application' : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-label={interactive ? `${label}: use arrow keys to pan` : undefined}
         {...bodyProps}
       >
         {children}
@@ -435,20 +438,20 @@ function DistortionControls({
   return (
     <div className="space-y-4">
       <Slider
-        label="Field of view ↔ black borders (alpha)"
+        label="Field of view"
         value={alpha}
         min={0}
         max={1}
         step={0.01}
         onChange={onAlphaChange}
         format={(value) => value.toFixed(2)}
-        hint="0 keeps the widest clean frame; 1 keeps every source pixel and allows black borders."
+        hint="0 zooms in to avoid black borders. 1 keeps the full view and may show black borders."
       />
       <Checkbox
         label="Crop to valid pixels"
         checked={crop}
         onChange={onCropChange}
-        hint="Trim to the largest rectangle that contains only real pixels."
+        hint="Trim black borders from the corrected image."
       />
     </div>
   );
@@ -496,7 +499,7 @@ function ViewControls({ view }: { view: ReturnType<typeof useCompareView> }) {
         </Button>
       </div>
       <p className="text-xs leading-5 text-ink-faint">
-        Both panes zoom and pan together. Zoom in to inspect the corners where distortion is strongest.
+        Zoom in, then drag either image or focus it and use the arrow keys. Both images move together.
       </p>
     </div>
   );
@@ -525,7 +528,7 @@ function CompareActions({
       </Button>
       <Button
         variant="secondary"
-        iconAfter={<ArrowRight className="size-4" aria-hidden />}
+        icon={<ArrowLeft className="size-4" aria-hidden />}
         onClick={onBack}
         disabled={!canGoBack}
       >
@@ -557,6 +560,7 @@ function CompareSourceToolbar({
     <div className="flex flex-wrap items-center gap-2">
       <SegmentedControl
         ariaLabel="Comparison image source"
+        className="max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:rounded-xl max-sm:[&>button]:h-14 max-sm:[&>button]:justify-center max-sm:[&>button]:rounded-lg max-sm:[&>button]:px-1 max-sm:[&_svg]:hidden"
         role="tablist"
         value={source}
         onChange={onSourceChange}
@@ -612,6 +616,8 @@ function CompareSourceToolbar({
 }
 
 function CompareStage({
+  reveal,
+  aspect,
   source,
   beforeUrl,
   frameTransform,
@@ -625,6 +631,8 @@ function CompareStage({
   onChooseTestPhoto,
   onStartCamera,
 }: {
+  reveal: boolean;
+  aspect: number;
   source: CompareSource;
   beforeUrl: string | null;
   frameTransform: CSSProperties;
@@ -638,9 +646,13 @@ function CompareStage({
   onChooseTestPhoto: () => void;
   onStartCamera: () => void;
 }) {
+  const [split, setSplit] = useState(50);
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className={reveal ? 'preview-well overflow-hidden rounded-xl border border-line/70' : ''}>
+    <div className={reveal ? 'relative mx-auto grid select-none overflow-hidden' : 'grid gap-4 md:grid-cols-2'}
+      style={reveal ? { aspectRatio: aspect, width: `min(100%, ${aspect * 56}vh)`, gridTemplateRows: 'minmax(0, 1fr)' } : undefined}>
       <StageFigure
+        split={reveal ? split : undefined}
         tone="before"
         label="Before · original"
         meta={beforeMeta}
@@ -661,6 +673,7 @@ function CompareStage({
       </StageFigure>
 
       <StageFigure
+        split={reveal ? split : undefined}
         tone="after"
         label="After · undistorted"
         meta={afterMeta}
@@ -670,6 +683,7 @@ function CompareStage({
         bodyProps={view.stageTransformHandlers}
       >
         <canvas
+          role="img"
           ref={afterCanvasRef}
           aria-label="Undistorted comparison image"
           className={cn('max-h-full max-w-full object-contain', afterPlaceholder && 'hidden')}
@@ -681,19 +695,23 @@ function CompareStage({
           </div>
         )}
       </StageFigure>
+      {reveal && !afterPlaceholder && <RevealHandle label="Reveal original or corrected image" split={split} onChange={setSplit} zoomed={view.zoom > 1} />}
+    </div>
     </div>
   );
 }
 
 export function ComparePage() {
-  const { workspace, dispatch, compareCalibration } = useWorkspace();
+  const { workspace, dispatch, compareCalibration, stale } = useWorkspace();
   const engine = useVisionEngine();
   const availableCalibrations = workspace.savedCalibrations;
   const calibration = compareCalibration;
 
   const sources = useCompareSources({ workspace, calibration });
+  const [layout, setLayout] = useState<'slider' | 'pair'>('slider');
   const distortion = useDistortionSettings();
-  const engineReady = engine.state.status === 'ready';
+  const outdated = stale && calibration?.id === workspace.currentResult?.id;
+  const engineReady = engine.state.status === 'ready' && !outdated;
   const client = engine.client;
   const afterCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -778,25 +796,25 @@ export function ComparePage() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="The same photo, straightened by OpenCV."
-        actions={
-          <Badge tone={engineReady ? 'signal' : 'amber'}>
-            {engineReady ? (source === 'live' ? 'cv.remap · live' : 'cv.undistort · still') : 'Engine starting'}
-          </Badge>
-        }
-      >
-        Left is the original; right is the same image corrected with your calibration. Straight edges near the corners
-        show the difference best.
-      </SectionHeading>
-
-      <CalibrationPickerPanel
+        title="Compare the correction"
+        actions={<CalibrationPickerPanel
         calibration={calibration}
         calibrations={availableCalibrations}
         selectedValue={selectedCalibrationValue}
         onSelectionChange={setCompareSelection}
-      />
+      />}
+      >
+        Check straight lines near the edges. Use the same camera, zoom and focus as your calibration photos.
+      </SectionHeading>
 
-      <Panel className="space-y-4">
+      <EngineStatus engine={engine} />
+      {outdated ? (
+        <Alert tone="warning" title="This calibration is out of date" action={
+          <Button onClick={() => dispatch({ type: 'setStep', step: 'calibrate' })}>Go to Calibrate</Button>
+        }>
+          Your photos or settings changed. Update the calibration or select a different saved result.
+        </Alert>
+      ) : <Panel className="min-w-0 space-y-4 max-sm:p-3">
         <CompareSourceToolbar
           source={source}
           onSourceChange={(next) => {
@@ -815,6 +833,7 @@ export function ComparePage() {
             {errorMessage}
           </Alert>
         )}
+        {source === 'live' && live.cameraSnapshot.settingsWarning && <Alert tone="warning">{live.cameraSnapshot.settingsWarning}</Alert>}
         {source === 'test' && (
           <p className="flex items-start gap-2 text-xs leading-5 text-ink-faint">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -822,7 +841,16 @@ export function ComparePage() {
           </p>
         )}
 
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge tone="signal">{source === 'live' ? 'Live video' : 'Still image'}</Badge>
+          <SegmentedControl<'slider' | 'pair'> ariaLabel="Comparison layout" size="sm" value={layout} onChange={setLayout} options={[
+            { id: 'slider', label: 'Slider', icon: ChevronsLeftRight },
+            { id: 'pair', label: 'Side by side', icon: Columns2 },
+          ]} />
+        </div>
         <CompareStage
+          reveal={layout === 'slider' && !errorMessage && (source === 'live' ? liveRectifierActive : !!sources.beforeUrl)}
+          aspect={calibration.imageSize.width / calibration.imageSize.height}
           source={source}
           beforeUrl={sources.beforeUrl}
           frameTransform={frameTransform}
@@ -857,7 +885,7 @@ export function ComparePage() {
             {download.downloadNote}
           </Alert>
         )}
-      </Panel>
+      </Panel>}
     </div>
   );
 }
