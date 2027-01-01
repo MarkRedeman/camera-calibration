@@ -22,8 +22,7 @@ export function AgentLinkField() {
   };
 
   return (
-    <div className="mt-4 flex max-w-[29rem] flex-wrap items-center gap-2">
-      <span className="shrink-0 text-xs text-ink-faint">For AI agents</span>
+    <div className="mt-4 flex max-w-[30rem] flex-wrap items-center gap-2">
       <div className="preview-well flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border border-line/50">
         <a
           href={skillUrl}
@@ -48,6 +47,7 @@ export function AgentLinkField() {
           {status === 'copied' ? 'Copied' : 'Copy'}
         </button>
       </div>
+      <span className="shrink-0 text-xs text-ink-faint">For AI agents</span>
       <span
         role="status"
         aria-live="polite"

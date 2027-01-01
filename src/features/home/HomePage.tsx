@@ -24,9 +24,6 @@ export function HomePage({ onEnter }: HomeProps) {
     <div className="enter-view">
       <div className="flex items-center justify-between gap-3">
         <AppLogo />
-        <span className="hidden items-center gap-2 text-sm text-ink-mute sm:flex">
-          <LockKeyhole className="size-4" aria-hidden /> Your photos stay on this device
-        </span>
       </div>
       <section className="grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1fr_1.08fr] lg:gap-12 xl:gap-16 xl:py-20">
         <div>
@@ -43,9 +40,6 @@ export function HomePage({ onEnter }: HomeProps) {
               Start camera calibration
             </Button>
           </div>
-          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-mute sm:hidden">
-            <LockKeyhole className="size-4" aria-hidden /> Your photos stay on this device
-          </p>
         </div>
         <StraightenSlider />
       </section>
@@ -58,6 +52,11 @@ export function HomePage({ onEnter }: HomeProps) {
               <div>
                 <h3 className="text-lg font-semibold leading-tight tracking-tight">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-ink-mid">{body}</p>
+                {title === 'Capture photos' && (
+                  <span className="my-2 -ml-5 items-center gap-2 text-xs text-ink-mute sm:flex">
+                    <LockKeyhole className="size-3" aria-hidden /> Your photos stay on this device
+                  </span>
+                )}
               </div>
             </li>
           ))}
