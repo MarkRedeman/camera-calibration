@@ -45,9 +45,9 @@ export default defineConfig([
   },
   {
     // React Three Fiber renders Three.js elements, whose JSX props (position,
-    // intensity, args, ...) are not DOM attributes. The 3D plate preview is a
-    // drag surface that also supports arrow-key rotation.
-    files: ['src/features/targets/SheetPreview.tsx'],
+    // intensity, args, ...) are not DOM attributes. Both 3D views are drag
+    // surfaces that also support arrow-key rotation.
+    files: ['src/features/targets/SheetPreview.tsx', 'src/features/home/ProjectionScene.tsx'],
     rules: {
       'react/no-unknown-property': 'off',
       'jsx-a11y/no-noninteractive-element-interactions': 'off',

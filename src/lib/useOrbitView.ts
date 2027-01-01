@@ -12,28 +12,30 @@ function clampPitch(value: number): number {
 function detectWebGL(): boolean {
   try {
     const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    return Boolean(canvas.getContext('webgl2'));
   } catch {
     return false;
   }
 }
 
-/** Pointer/keyboard orbit state for the STL plate preview. */
-export function useOrbitView() {
-  const [pitch, setPitch] = useState(INITIAL_PITCH);
-  const [yaw, setYaw] = useState(INITIAL_YAW);
+/** Pointer/keyboard orbit shared by the plate preview and the calibration explainer. */
+export function useOrbitView(initialPitch = INITIAL_PITCH, initialYaw = INITIAL_YAW) {
+  const [pitch, setPitch] = useState(initialPitch);
+  const [yaw, setYaw] = useState(initialYaw);
   const [dragging, setDragging] = useState(false);
   const [webglAvailable] = useState(detectWebGL);
   const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
 
   const resetView = () => {
-    setPitch(INITIAL_PITCH);
-    setYaw(INITIAL_YAW);
+    setPitch(initialPitch);
+    setYaw(initialYaw);
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    // Keep clicks on the canvas so Three.js can pick objects after pointerup.
+    const surface = event.target instanceof HTMLCanvasElement ? event.target : event.currentTarget;
+    surface.setPointerCapture(event.pointerId);
     dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     setDragging(true);
   };

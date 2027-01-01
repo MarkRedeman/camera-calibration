@@ -1,298 +1,51 @@
-import type { ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { Slider } from '@/components/ui/forms';
+import { Button, Panel } from '@/components/ui/primitives';
+import { useOrbitView } from '@/lib/useOrbitView';
+import { ProjectionScene } from './ProjectionScene';
+import { CameraView } from './CameraView';
+import { ProjectionMath } from './ProjectionMath';
+import { columns, initialModel, innerCorners } from './projection';
 
-function PinholeDiagram() {
+const startingCorner = columns - 2;
+
+export default function MathExplainer() {
+  const [model, setModel] = useState(initialModel);
+  const [selected, setSelected] = useState(startingCorner);
+  const view = useOrbitView(0.36, 0.78);
+  const section = useRef<HTMLElement>(null);
+  const corners = useMemo(() => innerCorners(model), [model]);
+  const corner = corners[selected]!;
+  useEffect(() => {
+    const heading = section.current?.previousElementSibling;
+    if (heading && heading.getBoundingClientRect().top > window.innerHeight / 3) {
+      heading.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  }, []);
   return (
-    <svg
-      viewBox="0 0 420 170"
-      className="h-auto w-full"
-      role="img"
-      aria-label="A 3D point on the board travels through the camera centre and lands on the image plane at pixel u, v."
-    >
-      <g className="text-accent/35">
-        <line x1="30" y1="96" x2="392" y2="96" stroke="currentColor" strokeDasharray="3 7" />
-      </g>
-
-      <g className="text-ink-mute">
-        <line x1="150" y1="26" x2="150" y2="166" stroke="currentColor" strokeWidth="1.5" />
-        <text x="150" y="17" textAnchor="middle" className="fill-current font-mono text-[9px]">
-          image plane
-        </text>
-      </g>
-
-      <g className="text-accent/80">
-        <line x1="40" y1="96" x2="370" y2="48" stroke="currentColor" strokeWidth="1.5" />
-      </g>
-      <g className="text-warn">
-        <line x1="40" y1="96" x2="370" y2="144" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" opacity="0.55" />
-      </g>
-
-      <g className="text-ink-soft">
-        <rect x="360" y="34" width="18" height="124" rx="1.5" fill="currentColor" opacity="0.1" stroke="currentColor" strokeWidth="1.2" />
-      </g>
-      <g className="text-ink-mid">
-        <circle cx="40" cy="96" r="4.5" fill="currentColor" />
-        <circle cx="369" cy="48" r="4" fill="currentColor" />
-      </g>
-      <g className="text-accent">
-        <circle cx="150" cy="89" r="5" fill="currentColor" stroke="var(--color-paper)" strokeWidth="2" />
-      </g>
-
-      <g className="fill-ink-mute font-mono text-[9px]">
-        <text x="26" y="120">camera centre</text>
-        <text x="160" y="106">pixel (u, v)</text>
-        <text x="344" y="26" textAnchor="end">
-          board point (X, Y, Z)
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-function PoseDiagram() {
-  return (
-    <svg
-      viewBox="0 0 420 150"
-      className="h-auto w-full"
-      role="img"
-      aria-label="A board coordinate frame is rotated and translated by R and t into the camera coordinate frame."
-    >
-      <g className="text-accent/45">
-        <path d="M150 82 H268" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
-        <path d="M262 77 L269 82 L262 87" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </g>
-      <g className="fill-accent font-mono text-[9px]">
-        <text x="208" y="72" textAnchor="middle">
-          R, t
-        </text>
-      </g>
-
-      <g className="text-ink-mid" strokeWidth="1.4" fill="none">
-        <line x1="76" y1="112" x2="76" y2="58" stroke="currentColor" />
-        <line x1="76" y1="112" x2="130" y2="112" stroke="currentColor" />
-        <line x1="76" y1="112" x2="54" y2="130" stroke="currentColor" opacity="0.55" />
-      </g>
-      <g className="text-accent">
-        <line x1="76" y1="112" x2="76" y2="54" stroke="currentColor" strokeWidth="2" />
-        <line x1="76" y1="112" x2="136" y2="112" stroke="currentColor" strokeWidth="2" />
-        <line x1="76" y1="112" x2="48" y2="134" stroke="currentColor" strokeWidth="2" opacity="0.55" />
-        <circle cx="76" cy="112" r="4" fill="currentColor" />
-      </g>
-      <g className="fill-ink-mute font-mono text-[9px]">
-        <text x="76" y="30" textAnchor="middle">
-          board frame (mm)
-        </text>
-      </g>
-
-      <g className="text-accent">
-        <line x1="330" y1="112" x2="330" y2="54" stroke="currentColor" strokeWidth="2" />
-        <line x1="330" y1="112" x2="390" y2="112" stroke="currentColor" strokeWidth="2" />
-        <line x1="330" y1="112" x2="302" y2="134" stroke="currentColor" strokeWidth="2" opacity="0.55" />
-        <circle cx="330" cy="112" r="4" fill="currentColor" />
-      </g>
-      <g className="fill-ink-mute font-mono text-[9px]">
-        <text x="330" y="30" textAnchor="middle">
-          camera frame
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-const equationBlock = tv({
-  base: 'overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono leading-6 text-ink-soft',
-  variants: {
-    density: {
-      normal: 'text-xs sm:text-[0.8rem]',
-      compact: 'text-[0.7rem] sm:text-xs',
-    },
-  },
-  defaultVariants: {
-    density: 'normal',
-  },
-});
-
-const equationCell = 'whitespace-normal';
-
-function EquationBlock({
-  children,
-  density = 'normal',
-  className,
-}: {
-  children: ReactNode;
-  density?: 'normal' | 'compact';
-  className?: string;
-}) {
-  return <div className={equationBlock({ density, class: className })}>{children}</div>;
-}
-
-function MathVar({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-xs text-ink-soft">{children}</span>;
-}
-
-function MathArticle({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <article className="panel min-w-0 space-y-5 p-5 sm:p-7">
-      <div>
-        <p className="eyebrow text-accent">{eyebrow}</p>
-        <h3 className="mt-1 text-lg font-semibold tracking-[-0.01em] text-ink">{title}</h3>
-      </div>
-      {children}
-    </article>
-  );
-}
-
-function DiagramWell({ children }: { children: ReactNode }) {
-  return <div className="preview-well rounded-xl border border-line/70 p-4 sm:p-5">{children}</div>;
-}
-
-function IntrinsicsArticle() {
-  return (
-    <MathArticle eyebrow="Intrinsics" title="How the lens maps light to pixels">
-      <DiagramWell>
-        <PinholeDiagram />
-      </DiagramWell>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        A point in camera coordinates <MathVar>(X, Y, Z)</MathVar> is scaled by depth, distorted by the lens, then
-        shifted into pixel coordinates by the camera matrix <MathVar>K</MathVar>:
-      </p>
-
-      <EquationBlock>
-        <p className={equationCell}>[x_d, y_d] = distort(X/Z, Y/Z)</p>
-        <p className={equationCell}>[u, v, 1]ᵀ = K · [x_d, y_d, 1]ᵀ</p>
-        <div className="mt-3 flex items-center gap-3">
-          <span className="text-ink-mute">K =</span>
-          <span className="grid grid-cols-3 gap-x-4 gap-y-1 border-l-2 border-r-2 border-line-strong px-2">
-            <span>fx</span>
-            <span className="text-ink-faint">0</span>
-            <span>cx</span>
-            <span className="text-ink-faint">0</span>
-            <span>fy</span>
-            <span>cy</span>
-            <span className="text-ink-faint">0</span>
-            <span className="text-ink-faint">0</span>
-            <span>1</span>
-          </span>
-        </div>
-      </EquationBlock>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        <strong className="font-medium text-ink-soft">fx, fy</strong> are the focal length in pixels,{' '}
-        <strong className="font-medium text-ink-soft">cx, cy</strong> the principal point where the optical axis meets
-        the sensor. For a normalized point <MathVar>x = X/Z</MathVar> and <MathVar>y = Y/Z</MathVar>, with{' '}
-        <MathVar>r² = x² + y²</MathVar>, OpenCV applies:
-      </p>
-
-      <EquationBlock density="compact">
-        <p className={equationCell}>x_d = x(1 + k₁r² + k₂r⁴ + k₃r⁶) + 2p₁xy + p₂(r² + 2x²)</p>
-        <p className={equationCell}>y_d = y(1 + k₁r² + k₂r⁴ + k₃r⁶) + p₁(r² + 2y²) + 2p₂xy</p>
-        <p className="mt-2 text-ink-mute">u = fx · x_d + cx &nbsp;&nbsp; v = fy · y_d + cy</p>
-      </EquationBlock>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        The <MathVar>k</MathVar> terms bend a straight line into a barrel or pincushion; the <MathVar>p</MathVar> terms
-        account for a lens that is slightly tilted against the sensor. The standard model fits five coefficients{' '}
-        <MathVar>(k₁, k₂, p₁, p₂, k₃)</MathVar>; the rational model adds <MathVar>k₄, k₅, k₆</MathVar> for very wide
-        lenses.
-      </p>
-    </MathArticle>
-  );
-}
-
-function ExtrinsicsArticle() {
-  return (
-    <MathArticle eyebrow="Extrinsics" title="Where the board was in each photo">
-      <DiagramWell>
-        <PoseDiagram />
-      </DiagramWell>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        Each photo gets one rigid pose: a rotation <MathVar>R</MathVar> and a translation <MathVar>t</MathVar> that
-        move a board point into the camera frame.
-      </p>
-
-      <EquationBlock>
-        <p className={equationCell}>X_cam = R · X_board + t</p>
-      </EquationBlock>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        The board is flat, so its points live on a plane with <MathVar>Z = 0</MathVar>: a corner at column{' '}
-        <MathVar>c</MathVar>, row <MathVar>r</MathVar> is <MathVar>(c·s, r·s, 0)</MathVar>, where <MathVar>s</MathVar>{' '}
-        is the square size in millimetres. That is why <MathVar>t</MathVar> comes out in millimetres, and why entering
-        the true printed square size matters.
-      </p>
-
-      <p className="text-sm leading-6 text-ink-mute">
-        OpenCV reports the rotation as a compact vector <MathVar>rvec</MathVar> and converts it to <MathVar>R</MathVar>{' '}
-        with Rodrigues&apos; formula. The board pose in the camera is <MathVar>[R | t]</MathVar>; its inverse is the
-        camera pose in the board frame, with camera centre <MathVar>C = −Rᵀt</MathVar>. A single camera has no absolute
-        world pose until you pin one view as the reference frame.
-      </p>
-    </MathArticle>
-  );
-}
-
-function SolverSection() {
-  return (
-    <div className="mt-5 grid gap-5 rounded-2xl border border-line/70 bg-surface/60 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
-      <div className="min-w-0">
-        <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">How the solver finds them</h3>
-        <p className="mt-2 text-sm leading-6 text-ink-mute">
-          Every detected corner gives a known 3D point on the board and its observed 2D pixel. The solver adjusts the
-          camera parameters and every view pose together to make the reprojected corners land as close as possible to
-          the detected ones.
-        </p>
-      </div>
-      <EquationBlock className="min-w-0 text-xs sm:text-xs">
-        <p className={equationCell}>
-          min<sub className="text-ink-mute">K, D, Rᵢ, tᵢ</sub> &nbsp;Σᵢ Σⱼ ‖ pᵢⱼ − π(K, D, Rᵢ, tᵢ, Xⱼ) ‖²
-        </p>
-        <p className="mt-3 text-ink-mute">RMS = √( mean squared pixel error )</p>
-      </EquationBlock>
-    </div>
-  );
-}
-
-export function MathExplainer() {
-  return (
-    <section aria-labelledby="math-heading" className="border-t border-line/70 pt-12 sm:pt-16">
+    <section ref={section} aria-labelledby="math-heading" className="min-w-0 space-y-6 pt-5 sm:pt-9">
       <div className="max-w-3xl">
-        <h2
-          id="math-heading"
-          className="text-balance text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.35rem]"
-        >
-          The math behind the solve
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-ink-mute sm:text-base sm:leading-7">
-          A camera calibration separates two questions. How does this lens map light onto pixels? That is the set of{' '}
-          <strong className="font-medium text-ink-soft">intrinsics</strong>. And where was the board relative to the
-          camera in each photo? Those are the <strong className="font-medium text-ink-soft">extrinsics</strong>. Both
-          come from the same pinhole model.
+        <h2 id="math-heading" className="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">From a corner to a pixel</h2>
+        <p className="mt-3 leading-7 text-ink-mid">
+          Pick a corner on the checkerboard. Tilt the sheet or change the focal length and watch the yellow point move in the simulated photo.
         </p>
       </div>
-
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <IntrinsicsArticle />
-        <ExtrinsicsArticle />
-      </div>
-
-      <SolverSection />
-
-      <p className="mt-6 max-w-4xl text-sm leading-6 text-ink-faint">
-        OpenCV solves this nonlinear least-squares problem with Levenberg–Marquardt refinement. One view cannot separate
-        focal length from a flat board, so the app asks for many differently tilted and positioned views; more spread
-        views make <span className="font-mono text-xs text-ink-mute">fx, fy</span> and the distortion terms better
-        constrained.
-      </p>
+      <Panel padded={false} className="overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(21rem,1fr)]">
+          <ProjectionScene model={model} corner={corner} onSelect={setSelected} view={view} />
+          <CameraView model={model} corners={corners} selected={selected} onSelect={setSelected} />
+        </div>
+        <div className="grid grid-cols-2 items-center gap-x-5 gap-y-4 border-t border-line/70 bg-paper/50 px-4 py-5 sm:px-6 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:gap-8 [&_label]:whitespace-nowrap max-sm:[&_.num]:text-[0.72rem] max-sm:[&_.items-baseline]:flex-wrap max-sm:[&_.items-baseline]:gap-x-1">
+          <Slider label="Sheet tilt" min={-35} max={35} step={1} value={model.tilt} format={(v) => `${v}°`} onChange={(tilt) => setModel({ ...model, tilt })} />
+          <Slider label="Distance" min={220} max={380} step={5} value={model.distance} format={(v) => `${v} mm`} onChange={(distance) => setModel({ ...model, distance })} />
+          <Slider label="Focal length" min={360} max={580} step={5} value={model.focal} format={(v) => `${v} px`} onChange={(focal) => setModel({ ...model, focal })} />
+          <Slider label="Distortion" min={-0.65} max={0.45} step={0.01} value={model.distortion} onChange={(distortion) => setModel({ ...model, distortion })} />
+          <Button variant="secondary" className="max-lg:col-span-2" icon={<RotateCcw className="size-4" aria-hidden />}
+            onClick={() => { setModel(initialModel); setSelected(startingCorner); view.resetView(); }}>Reset example</Button>
+        </div>
+      </Panel>
+      <ProjectionMath model={model} corner={corner} />
     </section>
   );
 }

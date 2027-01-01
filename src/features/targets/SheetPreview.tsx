@@ -9,7 +9,7 @@ import type { PdfSheetOptions } from '@/lib/sheets/pdf';
 import { PAPER_SIZES_MM, pageSizeMm } from '@/lib/sheets/pdf';
 import { boardHeightMm, boardWidthMm } from '@/features/targets/target';
 import { cn } from '@/lib/cn';
-import { useOrbitView } from './useOrbitView';
+import { useOrbitView } from '@/lib/useOrbitView';
 
 function PatternSquares({ spec }: { spec: CheckerboardSpec }) {
   const cols = squareColumns(spec);

@@ -1,8 +1,10 @@
+import { lazy, Suspense, useState } from 'react';
 import { ArrowRight, Camera, ChevronDown, FlipHorizontal2, LockKeyhole, Printer, ScanLine } from 'lucide-react';
 import { AppLogo } from '@/components/app/AppLogo';
 import { Button } from '@/components/ui/primitives';
 import { StraightenSlider } from './StraightenSlider';
-import { MathExplainer } from './MathExplainer';
+
+const MathExplainer = lazy(() => import('./MathExplainer'));
 
 const STEPS = [
   { icon: Printer, title: 'Choose a sheet', body: 'Print a calibration sheet at actual size or enter the dimensions of one you have.' },
@@ -16,6 +18,7 @@ interface HomeProps {
 }
 
 export function HomePage({ onEnter }: HomeProps) {
+  const [exploring, setExploring] = useState(false);
   return (
     <div className="enter-view">
       <div className="flex items-center justify-between gap-3">
@@ -58,12 +61,16 @@ export function HomePage({ onEnter }: HomeProps) {
           ))}
         </ol>
       </section>
-      <details className="group border-t border-line/60">
-        <summary className="flex cursor-pointer list-none items-center justify-between py-5 font-medium text-accent">
+      <details className="group border-t border-line/60" onToggle={(event) => setExploring(event.currentTarget.open)}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-5 font-medium text-accent">
           How calibration works under the hood
-          <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden />
+          <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <MathExplainer />
+        {exploring && (
+          <Suspense fallback={<p role="status" className="py-10 text-ink-mute">Preparing the camera model…</p>}>
+            <MathExplainer />
+          </Suspense>
+        )}
       </details>
     </div>
   );

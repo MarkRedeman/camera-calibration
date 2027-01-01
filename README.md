@@ -51,6 +51,12 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 
 ## The workflow
 
+### Explore the camera model
+
+On the welcome page, expand **How calibration works under the hood**. Pick a corner on the 3D checkerboard or in the simulated photo. Drag the scene or use the arrow keys to orbit. With the photo focused, arrow keys select neighbouring corners. Adjust sheet tilt, distance, focal length and distortion to see how the selected pixel moves. **Reset view** restores the viewing angle; **Reset example** also restores the model and corner selection.
+
+The example uses a centred sheet with 20 mm squares, a 640 × 480 image, square pixels and one radial distortion coefficient. The equations below the scene follow the selected point. Expand the last section for the full standard distortion model, camera matrix and RMS error. This simulation is independent of your calibration workspace and uses no camera access. The 3D view requires WebGL 2; the simulated photo and calculations work without it. The explainer and its locally served KaTeX fonts load on demand.
+
 ### 1. Sheet
 
 Choose a pattern and preset. **Print calibration sheet** on this page offers a PDF or 3D plate. If you have a sheet already, check that its pattern matches and use **Custom sheet dimensions** if needed. Choose **Continue to capture** without downloading anything. Dimensions and print settings are saved with the workspace.
@@ -189,7 +195,7 @@ src/
   features/
     engine.ts          Shared worker RPC/result types
     workspace.ts       Persisted workspace and reducer action types
-    home/              Welcome page, four-step overview, slider and math explainer
+    home/              Welcome page, slider, 3D projection scene, simulated camera and KaTeX equations
     targets/           Sheet step, pattern geometry, presets, PDF/STL options and previews
     capture/           Capture types, camera hook, live detection, pose/coverage helpers, Capture step
     calibrate/         Calibration types, solve UI, intrinsics, per-view errors, extrinsics, warnings

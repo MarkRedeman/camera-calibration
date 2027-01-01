@@ -70,7 +70,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Hero page shown on every fresh load/refresh; CTA enters the workbench with the saved workspace restored.
 - [x] Draggable/keyboard-accessible before/after slider using the synthetic stock scene (`test-scene.jpg` partially clipped over the undistorted `test-scene-undistorted.jpg` rendered from the demo ground-truth camera model).
 - [x] **Start camera calibration**, four-step overview, animated comparison chart with reduced-motion support and optional math details.
-- [x] Welcome page refined around a concise goal, before/after demo and below-the-fold math explainer (pinhole projection, camera matrix, distortion, extrinsics, reprojection-error solve) with pinhole/pose diagrams.
+- [x] On-demand interactive 3D camera and sheet with selectable corners, synchronised simulated image, four projection controls and live KaTeX calculations. The camera view and math work without WebGL 2.
 - [x] Workbench noise pass: simplified step bar labels, target print card header, capture guidance/checks, calibration setup/copy, result panels, compare controls and library metadata; removed duplicate technical explainer panels and fingerprint jargon.
 - [x] Camera access on request for new visitors, import progress and cancellation, visible photo removal, automatic review of uploads, shared loading/retry UI and outdated calibration guard in Compare.
 - [x] Load print tools on demand, retain print settings between dialog opens, commit numeric edits on blur/Enter and support keyboard selection and panning.
@@ -83,8 +83,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Added page-level `ErrorBoundary` fallbacks and consolidated duplicated number formatting, frame scaling and error-message helpers into `src/lib/format.ts`, `src/lib/images.ts` and `src/lib/errors.ts`.
 
 ### Verification
-- [x] 61 Rstest unit/component tests (math, valid crops, quality, workspace, checkerboard + ChArUco validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
-- [x] 11 E2E browser tests: board presets, landing page, full checkerboard demo flow + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
+- [x] 64 Rstest unit/component tests (projection example, math, valid crops, quality, workspace, checkerboard + ChArUco validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
+- [x] 12 E2E browser tests: interactive explainer, board presets, landing page, full checkerboard demo flow + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
 
 ## Next / backlog
