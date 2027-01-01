@@ -12,6 +12,7 @@ export default defineConfig({
     contextOptions: { viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' },
   }),
   testEnvironment: 'node',
+  setupFiles: ['./tests/e2e/setup.ts'],
   include: ['tests/e2e/**/*.test.ts'],
   testTimeout: 120_000,
   hookTimeout: 60_000,
