@@ -21,7 +21,11 @@ const launchOptions = {
 const test = base.extend({
   playwright: {
     launchOptions,
-    contextOptions: { viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' },
+    contextOptions: {
+      viewport: { width: 1440, height: 1000 },
+      serviceWorkers: 'block',
+      permissions: ['camera'],
+    },
   } satisfies PlaywrightOptions,
 });
 
@@ -30,7 +34,11 @@ const test = base.extend({
 const isolatedTest = base.extend({
   playwright: {
     launchOptions,
-    contextOptions: { viewport: { width: 1440, height: 1000 }, serviceWorkers: 'allow' },
+    contextOptions: {
+      viewport: { width: 1440, height: 1000 },
+      serviceWorkers: 'allow',
+      permissions: ['camera'],
+    },
   } satisfies PlaywrightOptions,
 });
 

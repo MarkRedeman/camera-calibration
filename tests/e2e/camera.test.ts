@@ -18,7 +18,13 @@ const test = base.extend({
         '--use-fake-device-for-media-stream=device-count=2',
       ],
     },
-    contextOptions: { viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' },
+    contextOptions: {
+      viewport: { width: 1440, height: 1000 },
+      serviceWorkers: 'block',
+      // Chromium no longer reflects --use-fake-ui-for-media-stream in the
+      // Permissions API, and the app auto-connects when camera access is granted.
+      permissions: ['camera'],
+    },
   } satisfies PlaywrightOptions,
 });
 
