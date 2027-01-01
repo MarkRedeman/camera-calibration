@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createEmptyWorkspace, type PersistedWorkspace, type WorkspaceAction } from '@/domain/workspace';
+import { DEFAULT_TARGET_SPEC, validateTargetSpec } from '@/domain/target';
 import { loadWorkspace, saveWorkspace } from '@/lib/storage/db';
 import {
   activeCompareCalibration,
@@ -30,7 +31,8 @@ function isPersistedWorkspace(value: unknown): value is PersistedWorkspace {
     Array.isArray(candidate.savedCalibrations) &&
     Array.isArray(candidate.excludedIds) &&
     !!candidate.targetSpec &&
-    typeof candidate.targetSpec.innerCols === 'number'
+    typeof candidate.targetSpec === 'object' &&
+    typeof (candidate.targetSpec as { kind?: unknown }).kind === 'string'
   );
 }
 
@@ -45,7 +47,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     void loadWorkspace().then((stored) => {
       if (cancelled) return;
       if (stored && isPersistedWorkspace(stored)) {
-        dispatch({ type: 'hydrate', workspace: { ...stored } });
+        const spec = stored.targetSpec ?? DEFAULT_TARGET_SPEC;
+        // Drop a persisted target that is no longer valid after a schema update.
+        const safeSpec = validateTargetSpec(spec).length === 0 ? spec : DEFAULT_TARGET_SPEC;
+        dispatch({
+          type: 'hydrate',
+          workspace: {
+            ...stored,
+            targetSpec: safeSpec,
+          },
+        });
       }
       setHydrated(true);
     });

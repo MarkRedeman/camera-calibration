@@ -22,7 +22,15 @@ import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
 import { captureStillFromVideo } from '@/lib/camera/CameraController';
 import { fileToCandidate, importCalibrationImage, type ImportCandidate } from '@/lib/capturePipeline';
 import type { RejectedImport } from '@/domain/capture';
-import { innerCornerCount } from '@/domain/target';
+import {
+  innerCornerCount,
+  isCharuco,
+  isCheckerboard,
+  targetDetectionKey,
+  targetLabel,
+  targetSummary,
+  type TargetSpec,
+} from '@/domain/target';
 import {
   CornerOverlay,
   CoverageGrid,
@@ -36,6 +44,7 @@ import { coverageCounts, meanCornerDistance, summarizePoses } from './pose';
 interface LiveDetection {
   found: boolean;
   corners: number[];
+  count: number;
   width: number;
   height: number;
 }
@@ -71,11 +80,16 @@ export function CapturePage() {
   const prevDetectionRef = useRef<LiveDetection | null>(null);
   const captureLiveRef = useRef<() => Promise<void>>(async () => {});
 
-  const spec = workspace.targetSpec;
+  const spec: TargetSpec = workspace.targetSpec;
+  const boardOnly = isCheckerboard(spec);
+  const summary = targetSummary(spec);
+  const totalCorners = innerCornerCount(spec);
   const reviewImage = reviewId ? (workspace.images.find((image) => image.id === reviewId) ?? null) : null;
   const viewingLive = !reviewImage;
-  const expectedCorners = innerCornerCount(spec);
   const targetReached = workspace.images.length >= 15;
+  const averageCorners = workspace.images.length
+    ? workspace.images.reduce((sum, image) => sum + image.detection.cornerCount, 0) / workspace.images.length
+    : 0;
 
   const coverage = useMemo(() => coverageCounts(workspace.images), [workspace.images]);
   const coveredCells = coverage.filter((cell) => cell.count > 0).length;
@@ -135,23 +149,26 @@ export function CapturePage() {
   );
 
   const loadDemo = useCallback(async () => {
-    if (spec.innerCols !== 8 || spec.innerRows !== 5 || spec.squareSizeMm !== 20) {
-      setImportError('The demo set uses 8 × 5 inner corners and 20 mm squares. Apply the “A4 paper starter” preset on the Target step first.');
-      return;
-    }
     setDemoLoading(true);
     setImportError(null);
     setRejects([]);
     try {
-      const manifestUrl = new URL('demo/manifest.json', document.baseURI);
+      const manifestUrl = new URL(spec.kind === 'charuco' ? 'demo-charuco/manifest.json' : 'demo/manifest.json', document.baseURI);
       const manifestResponse = await fetch(manifestUrl);
       if (!manifestResponse.ok) throw new Error(`Demo manifest could not be loaded (${manifestResponse.status}).`);
       const manifest = (await manifestResponse.json()) as {
+        target: TargetSpec;
         images: Array<{ file: string; name: string }>;
       };
+      if (manifest.target && targetDetectionKey(manifest.target) !== targetDetectionKey(spec)) {
+        setImportError(
+          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry on the Target step first, or simply upload your own photos.`,
+        );
+        return;
+      }
       const candidates: ImportCandidate[] = [];
       for (const entry of manifest.images) {
-        const blob = await fetch(new URL(`demo/${entry.file}`, document.baseURI)).then((response) => {
+        const blob = await fetch(new URL(entry.file, manifestUrl)).then((response) => {
           if (!response.ok) throw new Error(`Demo photo ${entry.file} could not be loaded.`);
           return response.blob();
         });
@@ -164,7 +181,7 @@ export function CapturePage() {
     } finally {
       setDemoLoading(false);
     }
-  }, [addCandidates, spec.innerCols, spec.innerRows, spec.squareSizeMm]);
+  }, [addCandidates, spec]);
 
   const captureLive = useCallback(async () => {
     if (capturingRef.current) return;
@@ -237,13 +254,14 @@ export function CapturePage() {
           resizeQuality: 'low',
         });
         const result = await engine.client.detectBoard(bitmap, {
-          target: { innerCols: spec.innerCols, innerRows: spec.innerRows },
+          target: spec,
           analyze: false,
         });
         if (!cancelled) {
           setLive({
             found: result.found,
             corners: Array.from(result.corners),
+            count: result.ids?.length ?? result.corners.length / 2,
             width: frame.width,
             height: frame.height,
           });
@@ -262,7 +280,7 @@ export function CapturePage() {
       if (timer !== undefined) window.clearTimeout(timer);
       setLive(null);
     };
-  }, [engine.client, engine.state.status, snapshot.status, snapshot.activeDeviceId, spec.innerCols, spec.innerRows, viewingLive]);
+  }, [engine.client, engine.state.status, snapshot.status, snapshot.activeDeviceId, spec, viewingLive]);
 
   // Hands-free capture: two consecutive detections must be stable, the pose
   // must differ from everything already captured, and a cooldown must pass.
@@ -276,6 +294,7 @@ export function CapturePage() {
     prevDetectionRef.current = live;
     if (!previous?.found) return;
     if (previous.width !== live.width || previous.height !== live.height) return;
+    if (previous.count !== live.count) return;
 
     const movement = meanCornerDistance(
       previous.corners,
@@ -338,13 +357,25 @@ export function CapturePage() {
 
   const cameraError = snapshot.error;
 
-  const checks = [
-    { label: 'At least 8 usable views', ok: workspace.images.length >= 8, detail: `${workspace.images.length} captured · 15+ recommended` },
-    { label: 'Board seen across the frame', ok: coveredCells >= 7, detail: `${coveredCells} of 9 regions used` },
-    { label: 'Tilted toward the camera', ok: poses.tiltedUp + poses.tiltedDown > 0, detail: 'Tilt up and down as well as left/right' },
-    { label: 'Views rotated in-plane', ok: poses.rotated > 0, detail: 'Rotate the sheet a little between shots' },
-    { label: 'Close and distant views', ok: poses.closeUp > 0 && poses.distant > 0, detail: `${poses.closeUp} close · ${poses.distant} far` },
-  ];
+  const checks = isCharuco(spec)
+    ? [
+        { label: 'At least 8 usable views', ok: workspace.images.length >= 8, detail: `${workspace.images.length} captured · 15+ recommended` },
+        { label: 'Board seen across the frame', ok: coveredCells >= 6, detail: `${coveredCells} of 9 regions used` },
+        { label: 'Views rotated in-plane', ok: poses.rotated > 0, detail: 'Vary the angle of the board between shots' },
+        { label: 'Close and distant views', ok: poses.closeUp > 0 && poses.distant > 0, detail: `${poses.closeUp} close · ${poses.distant} far` },
+        {
+          label: 'Corners detected on most views',
+          ok: averageCorners >= Math.max(8, totalCorners * 0.5),
+          detail: `Average ${averageCorners.toFixed(0)} of up to ${totalCorners} ChArUco corners`,
+        },
+      ]
+    : [
+        { label: 'At least 8 usable views', ok: workspace.images.length >= 8, detail: `${workspace.images.length} captured · 15+ recommended` },
+        { label: 'Board seen across the frame', ok: coveredCells >= 7, detail: `${coveredCells} of 9 regions used` },
+        { label: 'Tilted toward the camera', ok: poses.tiltedUp + poses.tiltedDown > 0, detail: 'Tilt up and down as well as left/right' },
+        { label: 'Views rotated in-plane', ok: poses.rotated > 0, detail: 'Rotate the sheet a little between shots' },
+        { label: 'Close and distant views', ok: poses.closeUp > 0 && poses.distant > 0, detail: `${poses.closeUp} close · ${poses.distant} far` },
+      ];
 
   return (
     <div
@@ -360,7 +391,7 @@ export function CapturePage() {
     >
       <SectionHeading
         eyebrow="Step 2 · Capture"
-        title="Show the checkerboard to the camera in every direction."
+        title="Show the calibration board to the camera in every direction."
         actions={
           <Button
             variant="primary"
@@ -372,9 +403,8 @@ export function CapturePage() {
           </Button>
         }
       >
-        Take 15–20 sharp photos. Tilt the sheet in different directions, rotate it and move it into the corners of the
-        frame — the distortion is strongest there. Keep the whole board visible, and stay on the same camera and
-        orientation for every photo.
+        Take 15–20 sharp photos. Tilt the board in different directions, rotate it and move it into the corners of the
+        frame — the distortion is strongest there. Stay on the same camera and orientation for every photo.
       </SectionHeading>
 
       {(importError || rejects.length > 0) && (
@@ -474,7 +504,7 @@ export function CapturePage() {
 
             <div className="relative flex min-h-[22rem] items-center justify-center blueprint-well sm:min-h-[30rem]">
               {reviewImage ? (
-                <ReviewStage image={reviewImage} spec={spec} />
+                <ReviewStage image={reviewImage} target={spec} />
               ) : snapshot.status === 'connected' ? (
                 <div className="flex w-full items-center justify-center p-3 sm:p-5">
                   <div
@@ -495,10 +525,9 @@ export function CapturePage() {
                     {live?.found && (
                       <CornerOverlay
                         corners={live.corners}
-                        cols={spec.innerCols}
-                        rows={spec.innerRows}
                         width={live.width}
                         height={live.height}
+                        grid={boardOnly ? { cols: spec.innerCols, rows: spec.innerRows } : undefined}
                       />
                     )}
                     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
@@ -510,7 +539,11 @@ export function CapturePage() {
                         }`}
                       >
                         {live?.found ? <Check className="size-3.5" aria-hidden /> : <ScanLine className="size-3.5" aria-hidden />}
-                        {live?.found ? `Board found · ${expectedCorners} corners` : 'Looking for the checkerboard…'}
+                        {live?.found
+                          ? `Board found · ${live.count} corner${live.count === 1 ? '' : 's'}`
+                          : boardOnly
+                            ? 'Looking for the checkerboard…'
+                            : 'Looking for ChArUco markers…'}
                       </span>
                       {autoCapture && (
                         <span className="inline-flex items-center gap-2 rounded-[3px] border border-amber-glow/35 bg-ink-950/75 px-3 py-1.5 font-mono text-[0.64rem] font-medium uppercase tracking-[0.08em] text-amber-glow backdrop-blur-md">
@@ -637,8 +670,9 @@ export function CapturePage() {
               <div className="rounded-lg border border-dashed border-signal-300/25 bg-ink-950/30 px-4 py-7 text-center">
                 <p className="text-sm font-medium text-mist-200">No photos yet</p>
                 <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-mist-500">
-                  Capture with the camera or add existing photos. Every photo is checked for the full {spec.innerCols} ×{' '}
-                  {spec.innerRows} inner-corner grid before it is accepted.
+                  {boardOnly
+                    ? `Capture with the camera or add existing photos. Every photo is checked for the full ${spec.innerCols} × ${spec.innerRows} inner-corner grid before it is accepted.`
+                    : 'Capture with the camera or add existing photos. Photos need at least 6 detected ChArUco corners — part of the board may be hidden behind the frame edge.'}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <Button
@@ -649,9 +683,13 @@ export function CapturePage() {
                     disabled={importing || engine.state.status !== 'ready'}
                     onClick={() => void loadDemo()}
                   >
-                    Load 18 demo photos
+                    {boardOnly ? 'Load 18 demo photos' : 'Load ChArUco demo photos'}
                   </Button>
-                  <span className="text-[0.68rem] text-mist-500">Synthetic wide-angle set with known ground truth · 8 × 5, 20 mm</span>
+                  <span className="text-[0.68rem] text-mist-500">
+                    {boardOnly
+                      ? 'Synthetic wide-angle set with known ground truth · 8 × 5, 20 mm'
+                      : 'Synthetic wide-angle ChArUco set · AprilTag 36h11 · known ground truth'}
+                  </span>
                 </div>
               </div>
             ) : (
@@ -681,7 +719,7 @@ export function CapturePage() {
                 <p className="eyebrow">Target in use</p>
                 <p className="mt-1 truncate font-semibold text-mist-100">{workspace.targetName || 'Checkerboard'}</p>
                 <p className="num mt-1 text-xs text-mist-400">
-                  {spec.innerCols} × {spec.innerRows} inner corners · {spec.squareSizeMm} mm squares
+                  {summary.primary} · {summary.secondary}
                 </p>
               </div>
               <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'setStep', step: 'target' })}>
@@ -689,8 +727,9 @@ export function CapturePage() {
               </Button>
             </div>
             <p className="text-xs leading-5 text-mist-500">
-              Detection checks every photo for this inner-corner grid; calibration uses the square size for millimetre
-              poses. Changing the grid clears the captured photos.
+              {boardOnly
+                ? 'Detection checks every photo for this inner-corner grid; calibration uses the square size for millimetre poses. Changing the grid clears the captured photos.'
+                : 'Detection looks for AprilTag 36h11 markers and interpolates the ChArUco corners between them; calibration uses the square size for millimetre poses. Changing the board geometry clears the captured photos.'}
             </p>
           </Panel>
 
@@ -749,17 +788,25 @@ export function CapturePage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5 border-t border-signal-300/15 pt-3 text-[0.68rem]">
-              {[
-                { label: `Left tilt ${poses.tiltedLeft}`, ok: poses.tiltedLeft > 0 },
-                { label: `Right tilt ${poses.tiltedRight}`, ok: poses.tiltedRight > 0 },
-                { label: `Up tilt ${poses.tiltedUp}`, ok: poses.tiltedUp > 0 },
-                { label: `Down tilt ${poses.tiltedDown}`, ok: poses.tiltedDown > 0 },
-                { label: `Rotated ${poses.rotated}`, ok: poses.rotated > 0 },
-              ].map((chip) => (
+              {(boardOnly
+                ? [
+                    { label: `Left tilt ${poses.tiltedLeft}`, ok: poses.tiltedLeft > 0 },
+                    { label: `Right tilt ${poses.tiltedRight}`, ok: poses.tiltedRight > 0 },
+                    { label: `Up tilt ${poses.tiltedUp}`, ok: poses.tiltedUp > 0 },
+                    { label: `Down tilt ${poses.tiltedDown}`, ok: poses.tiltedDown > 0 },
+                    { label: `Rotated ${poses.rotated}`, ok: poses.rotated > 0 },
+                  ]
+                : [
+                    { label: `Rotated ${poses.rotated}`, ok: poses.rotated > 0 },
+                    { label: `Close ${poses.closeUp}`, ok: poses.closeUp > 0 },
+                    { label: `Far ${poses.distant}`, ok: poses.distant > 0 },
+                    { label: `Avg corners ${averageCorners.toFixed(0)}/${totalCorners}`, ok: averageCorners >= Math.max(8, totalCorners * 0.5) },
+                  ]
+              ).map((chip) => (
                 <span
                   key={chip.label}
                   className={`rounded-[3px] border px-2 py-1 font-mono text-[0.62rem] uppercase tracking-[0.06em] ${
-                    chip.ok ? 'border-signal-400/25 bg-signal-950/45 text-signal-300' : 'border-signal-300/15 bg-ink-950/35 text-mist-500'
+                    chip.ok ? 'border-signal-400/25 bg-signal-950/45 text-signal-300' : 'border-white/8 bg-black/20 text-mist-500'
                   }`}
                 >
                   {chip.label}
@@ -771,11 +818,20 @@ export function CapturePage() {
           <Panel className="space-y-3 text-sm leading-6 text-mist-400">
             <div className="flex items-center gap-2">
               <Info className="size-4 text-signal-300" aria-hidden />
-              <h3 className="font-semibold text-mist-100">Getting clean corners</h3>
+              <h3 className="font-semibold text-mist-100">Getting clean {boardOnly ? 'corners' : 'detections'}</h3>
             </div>
             <ul className="list-disc space-y-1.5 pl-4 marker:text-mist-600">
-              <li>Keep the whole board in view and avoid glare on glossy sheets.</li>
-              <li>Tilt it forward, back, left and right by roughly 20–45°.</li>
+              {boardOnly ? (
+                <>
+                  <li>Keep the whole checkerboard in view and avoid glare on glossy sheets.</li>
+                  <li>Tilt it forward, back, left and right by roughly 20–45°.</li>
+                </>
+              ) : (
+                <>
+                  <li>The whole board no longer needs to fit: partial views still give usable ChArUco corners.</li>
+                  <li>Keep AprilTag markers sharp and well lit; motion blur or glare breaks marker decoding.</li>
+                </>
+              )}
               <li>Don’t change zoom, focus mode, camera or orientation mid-set.</li>
               <li>Phone cameras may pre-correct distortion; use the raw or pro mode if available.</li>
             </ul>

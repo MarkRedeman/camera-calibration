@@ -12,6 +12,8 @@ export interface CameraInfo {
 export interface DetectedImage {
   /** x, y pairs in canonical working pixels. */
   corners: number[];
+  /** ChArUco corner identifiers (one per corner), absent for checkerboard detections. */
+  ids?: number[];
   cornerCount: number;
   metrics?: ImageMetrics;
 }

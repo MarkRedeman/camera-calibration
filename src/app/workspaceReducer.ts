@@ -7,6 +7,7 @@ import {
   type WorkspaceAction,
 } from '@/domain/workspace';
 import { computeSolveFingerprint } from '@/lib/calibration/fingerprint';
+import { targetsShareDetections } from '@/domain/target';
 
 export function currentIncludedImages(workspace: PersistedWorkspace): CapturedImage[] {
   const excluded = new Set(workspace.excludedIds);
@@ -44,21 +45,17 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
       return action.workspace;
     case 'setStep':
       return { ...state, step: action.step };
-    case 'setTargetMeta': {
-      const targetSpec = { ...state.targetSpec };
-      if (action.squareSizeMm !== undefined && Number.isFinite(action.squareSizeMm)) {
-        targetSpec.squareSizeMm = action.squareSizeMm;
-      }
-      return {
+    case 'setTarget': {
+      const targetChanged = action.spec !== state.targetSpec;
+      const geometryChanged = targetChanged && !targetsShareDetections(state.targetSpec, action.spec);
+      const next: PersistedWorkspace = {
         ...state,
-        targetSpec,
+        targetSpec: action.spec,
         targetName: action.name !== undefined ? action.name : state.targetName,
       };
-    }
-    case 'setTargetGeometry':
+      if (!geometryChanged) return next;
       return {
-        ...state,
-        targetSpec: { ...state.targetSpec, innerCols: action.innerCols, innerRows: action.innerRows },
+        ...next,
         images: [],
         workingFrame: null,
         excludedIds: [],
@@ -66,6 +63,7 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
         currentResultFingerprint: null,
         referenceViewId: null,
       };
+    }
     case 'setModel':
       return { ...state, model: action.model };
     case 'addImages': {

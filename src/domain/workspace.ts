@@ -1,7 +1,7 @@
 import type { CalibrationResult } from './calibration';
 import type { CapturedImage, WorkingFrame } from './capture';
 import type { CalibrationModel } from './engine';
-import type { CheckerboardSpec } from './target';
+import type { TargetSpec } from './target';
 
 export type StepId = 'target' | 'capture' | 'calibrate' | 'compare';
 
@@ -9,7 +9,7 @@ export interface PersistedWorkspace {
   version: 1;
   step: StepId;
   targetName: string;
-  targetSpec: CheckerboardSpec;
+  targetSpec: TargetSpec;
   workingFrame: WorkingFrame | null;
   images: CapturedImage[];
   model: CalibrationModel;
@@ -42,8 +42,7 @@ export function createEmptyWorkspace(): PersistedWorkspace {
 export type WorkspaceAction =
   | { type: 'hydrate'; workspace: PersistedWorkspace }
   | { type: 'setStep'; step: StepId }
-  | { type: 'setTargetMeta'; name?: string; squareSizeMm?: number }
-  | { type: 'setTargetGeometry'; innerCols: number; innerRows: number }
+  | { type: 'setTarget'; spec: TargetSpec; name?: string }
   | { type: 'setModel'; model: CalibrationModel }
   | { type: 'addImages'; images: CapturedImage[]; frame: WorkingFrame; mode: 'append' | 'replace' }
   | { type: 'removeImage'; imageId: string }

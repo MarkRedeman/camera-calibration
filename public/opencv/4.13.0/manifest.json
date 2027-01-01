@@ -1,25 +1,25 @@
 {
   "opencvVersion": "4.13.0",
   "emsdkImage": "docker.io/emscripten/emsdk:4.0.7",
-  "configSha256": "9038dc713523ba44de36ea56c2c31e55017d33d8892d93543f60c1bae9235fc2",
-  "builtAt": "2026-12-31T23:17:47.545Z",
+  "configSha256": "21d4140222956718f63e15e6fd5246f8ab95bddd331ab38da2ba98574a229117",
+  "builtAt": "2027-01-01T00:08:44.170Z",
   "variants": {
     "single": {
       "files": [
         {
           "name": "opencv.js",
           "bytes": 130127,
-          "sha256": "f7254467ff79e0762aeb5a3e2885efbb60ab2a3a77948a95e6779bccbdb781a7"
+          "sha256": "901be5a6cd7f6c0b9bd45d2142fb3d6ce2e8d52e5f6dd5ae01b69ff771cebb72"
         },
         {
           "name": "opencv_js.js",
           "bytes": 129333,
-          "sha256": "d1cf29b7a4ed456bf91e6151acafe90eccb6329ed3b5c31afa5881567e72db1e"
+          "sha256": "21bec40ccaa15d7c1e4dac87bcb44252eb51f474aae523a7c34ad30289f8b390"
         },
         {
           "name": "opencv_js.wasm",
-          "bytes": 2630146,
-          "sha256": "c2e2fe1671b4f81ba7dba826c386c2be203112b67b218e6a2d6b948e01886a31"
+          "bytes": 2983283,
+          "sha256": "fee0923077562e8f6272f174825d524d3ef64dff2967724bfa81bd856dfc41c7"
         }
       ]
     },
@@ -28,17 +28,17 @@
         {
           "name": "opencv.js",
           "bytes": 145184,
-          "sha256": "c34c098b4ff7a68757ef455404ed6ec0af0d81c492bfee0a02c09f8559c0c5f4"
+          "sha256": "07538e662b08dc946e6f23d86d0bc1c54e313f2fe6fa7724bb7d6e51ea40a199"
         },
         {
           "name": "opencv_js.js",
           "bytes": 144390,
-          "sha256": "3c5a205ecf56572faa91a7a1d25d3c18eba4f9ad261f23aceec604fbcd9a6caf"
+          "sha256": "73007ec616ee098f0146215fd0ef0de011b67256a0fc438a64fef4f9cbfc34fb"
         },
         {
           "name": "opencv_js.wasm",
-          "bytes": 2662111,
-          "sha256": "68a5f2017bcd7f12c6ecd8973ccc1abd79bb6807f81a261df80894a06b40d491"
+          "bytes": 3016474,
+          "sha256": "b5565ea7a7d0b5771733f1b48704cd51512eb7b4a6137457dfa00954f1f58136"
         }
       ]
     }

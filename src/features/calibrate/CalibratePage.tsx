@@ -17,7 +17,7 @@ import { solveWorkspace } from '@/lib/calibration/service';
 import { computeSolveFingerprint } from '@/lib/calibration/fingerprint';
 import { copyText, formatNumber } from '@/lib/images';
 import { downloadText } from '@/lib/download';
-import { targetLabel } from '@/domain/target';
+import { innerCornerCount, isCharuco, targetLabel } from '@/domain/target';
 import { calibrationFileName, calibrationJson } from '@/lib/calibration/export';
 import type { CalibrationModel } from '@/domain/engine';
 import {
@@ -173,7 +173,9 @@ export function CalibratePage() {
           <div className="flex flex-wrap items-center gap-2 text-xs text-mist-400">
             <Badge tone={enoughViews ? 'signal' : 'amber'}>{includedImages.length} views included</Badge>
             {excludedImages.length > 0 && <Badge tone="muted">{excludedImages.length} excluded</Badge>}
-            <Badge tone="neutral">{workspace.targetSpec.innerCols * workspace.targetSpec.innerRows} corners / view</Badge>
+            <Badge tone="neutral">
+              {isCharuco(workspace.targetSpec) ? `up to ${innerCornerCount(workspace.targetSpec)}` : innerCornerCount(workspace.targetSpec)} corners / view
+            </Badge>
           </div>
         </div>
 
@@ -330,7 +332,7 @@ export function CalibratePage() {
                 hint="Around 1 px or less is a healthy fit."
               />
               <Metric label="Views in solve" value={result.quality.viewsIncluded} unit={result.quality.viewsExcluded > 0 ? `· ${result.quality.viewsExcluded} excluded` : 'views'} hint="15–20 well-spread views recommended." />
-              <Metric label="Corners fitted" value={result.quality.totalCorners} unit="points" hint={`${result.quality.viewsIncluded} views × ${result.target.innerCols * result.target.innerRows} corners.`} />
+              <Metric label="Corners fitted" value={result.quality.totalCorners} unit="points" hint={isCharuco(result.target) ? `${result.quality.viewsIncluded} views; partial boards contribute fewer corners.` : `${result.quality.viewsIncluded} views × ${innerCornerCount(result.target)} corners.`} />
               <Metric label="Distortion model" value={result.model === 'rational' ? '8' : '5'} unit="coefficients" hint={result.model === 'rational' ? 'Rational model (k1…k6, p1, p2).' : 'Standard model (k1, k2, p1, p2, k3).'} />
             </div>
           </Panel>

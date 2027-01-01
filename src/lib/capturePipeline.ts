@@ -1,16 +1,10 @@
-import type { CapturedImage, ImageSource } from '@/domain/capture';
-import type { CameraInfo, WorkingFrame } from '@/domain/capture';
+import type { CapturedImage, WorkingFrame } from '@/domain/capture';
+import type { CameraInfo } from '@/domain/capture';
 import type { DetectBoardResult } from '@/domain/engine';
-import type { CheckerboardSpec } from '@/domain/target';
-import { innerCornerCount } from '@/domain/target';
+import type { TargetSpec } from '@/domain/target';
+import { innerCornerCount, isCheckerboard, MIN_CHARUCO_CORNERS } from '@/domain/target';
 import type { DetectBoardRequest } from '@/domain/engine';
-import {
-  decodeImageBlob,
-  makeWorkingBitmap,
-  newId,
-  workingFrameForSize,
-  frameMatchesBitmap,
-} from './images';
+import { decodeImageBlob, makeWorkingBitmap, newId, workingFrameForSize, frameMatchesBitmap } from './images';
 
 export interface EngineDetector {
   detectBoard(image: ImageBitmap, request: DetectBoardRequest): Promise<DetectBoardResult>;
@@ -19,7 +13,7 @@ export interface EngineDetector {
 export interface ImportCandidate {
   blob: Blob;
   name: string;
-  source: ImageSource;
+  source: 'camera' | 'upload' | 'demo';
   mimeType?: string;
   camera?: CameraInfo;
 }
@@ -30,7 +24,7 @@ export type ImportOutcome =
 
 export async function importCalibrationImage(
   candidate: ImportCandidate,
-  target: CheckerboardSpec,
+  target: TargetSpec,
   existingFrame: WorkingFrame | null,
   engine: EngineDetector,
 ): Promise<ImportOutcome> {
@@ -60,23 +54,36 @@ export async function importCalibrationImage(
     const working = await makeWorkingBitmap(bitmap, native, frame);
     let detection: DetectBoardResult;
     try {
-      detection = await engine.detectBoard(working, {
-        target: { innerCols: target.innerCols, innerRows: target.innerRows },
-        analyze: true,
-      });
+      detection = await engine.detectBoard(working, { target, analyze: true });
     } catch (error) {
       working.close();
       throw error;
     }
 
-    const expected = innerCornerCount(target);
-    if (!detection.found || detection.corners.length !== expected * 2) {
-      return {
-        ok: false,
-        reason: `No complete ${target.innerCols} × ${target.innerRows} inner-corner grid found. Check the target geometry, lighting and that the whole board is visible.`,
-      };
+    if (isCheckerboard(target)) {
+      const expected = innerCornerCount(target);
+      if (!detection.found || detection.corners.length !== expected * 2) {
+        return {
+          ok: false,
+          reason: `No complete ${target.innerCols} × ${target.innerRows} inner-corner grid found. Check the target geometry, lighting and that the whole board is visible.`,
+        };
+      }
+    } else {
+      const count = detection.ids?.length ?? 0;
+      if (
+        !detection.found ||
+        !detection.ids ||
+        count < MIN_CHARUCO_CORNERS ||
+        detection.corners.length !== count * 2
+      ) {
+        return {
+          ok: false,
+          reason: `No usable ChArUco corners found (need at least ${MIN_CHARUCO_CORNERS}). Check that AprilTag 36h11 markers are sharp and bright, the marker size matches the target, and more of the board is visible.`,
+        };
+      }
     }
 
+    const cornerCount = detection.ids?.length ?? innerCornerCount(target);
     const image: CapturedImage = {
       id: newId('img'),
       name: candidate.name,
@@ -92,7 +99,8 @@ export async function importCalibrationImage(
       scaleY: frame.height / native.height,
       detection: {
         corners: Array.from(detection.corners),
-        cornerCount: expected,
+        ...(detection.ids ? { ids: Array.from(detection.ids) } : {}),
+        cornerCount,
         metrics: detection.metrics,
       },
       camera: candidate.camera ? { ...candidate.camera, width: native.width, height: native.height } : undefined,

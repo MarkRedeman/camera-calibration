@@ -1,4 +1,4 @@
-import type { CheckerboardSpec } from './target';
+import type { CharucoSpec, TargetSpec } from './target';
 
 export type EngineVariant = 'single' | 'threaded';
 
@@ -22,24 +22,26 @@ export interface ImageMetrics {
 }
 
 export interface DetectBoardRequest {
-  target: Pick<CheckerboardSpec, 'innerCols' | 'innerRows'>;
+  target: TargetSpec;
   analyze: boolean;
 }
 
 export interface DetectBoardResult {
   found: boolean;
-  /** x, y pairs in working-image pixels, row-major. Empty when not found. */
+  /** x, y pairs in working-image pixels. Row-major for checkerboards; point order matches ids for ChArUco. */
   corners: Float32Array;
+  /** ChArUco corner identifiers, one per detected point. Absent for checkerboards. */
+  ids?: Int32Array;
   metrics?: ImageMetrics;
 }
 
 export type CalibrationModel = 'standard' | 'rational';
 
 export interface CalibrationRequest {
-  target: CheckerboardSpec;
+  target: TargetSpec;
   imageSize: { width: number; height: number };
   model: CalibrationModel;
-  views: Array<{ imageId: string; corners: Float32Array }>;
+  views: Array<{ imageId: string; corners: Float32Array; ids?: Int32Array }>;
 }
 
 export interface RawCalibrationSolution {
@@ -74,6 +76,28 @@ export interface RectifierInfo extends UndistortOutputInfo {
   sessionId: string;
 }
 
+export interface CharucoPattern {
+  /** Sampling resolution per chessboard square (32 cells). */
+  cellsPerSquare: number;
+  columns: number;
+  rows: number;
+  /** Row-major bitmap, 1 = dark/raised cell, 0 = light substrate. */
+  data: Uint8Array;
+}
+
+export interface RenderCharucoRequest {
+  target: CharucoSpec;
+  /** Rendered image resolution per chessboard square, in pixels (multiple of 32 recommended). */
+  pixelsPerSquare: number;
+}
+
+export interface RenderedCharucoSheet {
+  blob: Blob;
+  width: number;
+  height: number;
+  pattern: CharucoPattern;
+}
+
 export interface InitEngineOptions {
   engineBaseUrl: string;
   preferThreaded: boolean;
@@ -83,6 +107,7 @@ export interface InitEngineOptions {
 export interface VisionWorkerApi {
   init(options: InitEngineOptions): Promise<EngineInfo>;
   detectBoard(image: ImageBitmap, request: DetectBoardRequest): Promise<DetectBoardResult>;
+  renderCharucoSheet(request: RenderCharucoRequest): Promise<RenderedCharucoSheet>;
   calibrate(request: CalibrationRequest): Promise<RawCalibrationSolution>;
   undistortStill(image: ImageBitmap, settings: UndistortSettings): Promise<{ image: ImageBitmap; info: UndistortOutputInfo }>;
   createRectifier(settings: UndistortSettings & { width: number; height: number }): Promise<RectifierInfo>;

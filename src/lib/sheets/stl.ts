@@ -1,5 +1,6 @@
-import type { CheckerboardSpec } from '@/domain/target';
-import type { SheetGeometry, SheetSquare, StlSheetOptions } from './geometry';
+import type { TargetSpec } from '@/domain/target';
+import { isCharuco } from '@/domain/target';
+import type { SheetGeometry, StlRaisedRect, StlSheetOptions } from './geometry';
 
 export type StlPart = 'combined' | 'base' | 'pads';
 
@@ -61,13 +62,13 @@ function boxTriangles(minX: number, minY: number, minZ: number, maxX: number, ma
   ];
 }
 
-function padTriangles(square: SheetSquare, geometry: SheetGeometry): Triangle[] {
+function padTriangles(rect: StlRaisedRect, geometry: SheetGeometry): Triangle[] {
   // Flip y so the STL origin is the bottom-left of the plate (standard slicer
   // orientation), while the 2D sheet uses top-left origin.
-  const x0 = square.xMm;
-  const x1 = square.xMm + square.sizeMm;
-  const y0 = geometry.totalHeightMm - (square.yMm + square.sizeMm);
-  const y1 = geometry.totalHeightMm - square.yMm;
+  const x0 = rect.xMm;
+  const x1 = rect.xMm + rect.widthMm;
+  const y0 = geometry.totalHeightMm - (rect.yMm + rect.heightMm);
+  const y1 = geometry.totalHeightMm - rect.yMm;
   const z0 = geometry.baseThicknessMm;
   const z1 = geometry.baseThicknessMm + geometry.padReliefMm;
   return boxTriangles(x0, y0, z0, x1, y1, z1);
@@ -81,11 +82,11 @@ export function buildStlTriangles(geometry: SheetGeometry, part: StlPart = 'comb
   const pads =
     part === 'base'
       ? []
-      : geometry.raisedSquares.flatMap((square) => padTriangles(square, geometry));
+      : geometry.raisedRects.flatMap((rect) => padTriangles(rect, geometry));
   return [...base, ...pads];
 }
 
-export function encodeBinaryStl(triangles: readonly Triangle[], headerText = 'Camera Calibration Lab - checkerboard sheet'): Uint8Array {
+export function encodeBinaryStl(triangles: readonly Triangle[], headerText = 'Camera Calibration Lab - calibration plate'): Uint8Array {
   const buffer = new ArrayBuffer(84 + triangles.length * 50);
   const view = new DataView(buffer);
   const header = new TextEncoder().encode(headerText).slice(0, 79);
@@ -119,8 +120,11 @@ export function generateSheetStl(
   return encodeBinaryStl(buildStlTriangles(geometry, part));
 }
 
-export function stlFileName(spec: CheckerboardSpec, part: StlPart): string {
+export function stlFileName(spec: TargetSpec, part: StlPart): string {
   const suffix = part === 'combined' ? '' : `_${part}`;
+  if (isCharuco(spec)) {
+    return `charuco_${spec.squaresX}x${spec.squaresY}_${spec.squareSizeMm}mm_${spec.markerSizeMm}mm${suffix}.stl`;
+  }
   return `checkerboard_${spec.innerCols}x${spec.innerRows}_${spec.squareSizeMm}mm${suffix}.stl`;
 }
 

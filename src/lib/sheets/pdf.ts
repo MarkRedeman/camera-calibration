@@ -1,7 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { boardHeightMm, boardWidthMm, squareColumns, squareRows } from '@/domain/target';
-import type { CheckerboardSpec } from '@/domain/target';
-import { isCheckerboardCellDark } from '@/domain/target';
+import { boardHeightMm, boardWidthMm, isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/domain/target';
+import type { TargetSpec } from '@/domain/target';
 
 export type PaperId = 'a4' | 'letter';
 export type PaperOrientation = 'portrait' | 'landscape';
@@ -38,7 +37,7 @@ export function pageSizeMm(paper: PaperId, orientation: PaperOrientation): { wid
 const FOOTER_MM = 28;
 const PAGE_EDGE_MM = 9;
 
-export function describePdfFit(spec: CheckerboardSpec, options: PdfSheetOptions): { fits: boolean; message: string } {
+export function describePdfFit(spec: TargetSpec, options: PdfSheetOptions): { fits: boolean; message: string } {
   const page = pageSizeMm(options.paper, options.orientation);
   const boardW = boardWidthMm(spec);
   const boardH = boardHeightMm(spec);
@@ -58,11 +57,14 @@ export function describePdfFit(spec: CheckerboardSpec, options: PdfSheetOptions)
   );
   return {
     fits: false,
-    message: `Does not fit on ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} as configured (short by ${Math.max(1, Math.ceil(shortfall))} mm). Try landscape, a smaller square size, or fewer corners.`,
+    message: `Does not fit on ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} as configured (short by ${Math.max(1, Math.ceil(shortfall))} mm). Try landscape, a smaller square size, or fewer squares.`,
   };
 }
 
-export function pdfFileName(spec: CheckerboardSpec, options: PdfSheetOptions): string {
+export function pdfFileName(spec: TargetSpec, options: PdfSheetOptions): string {
+  if (isCharuco(spec)) {
+    return `charuco_${spec.squaresX}x${spec.squaresY}_${spec.squareSizeMm}mm_${options.paper}_${options.orientation}.pdf`;
+  }
   return `checkerboard_${spec.innerCols}x${spec.innerRows}_${spec.squareSizeMm}mm_${options.paper}_${options.orientation}.pdf`;
 }
 
@@ -71,7 +73,11 @@ export function pdfFileName(spec: CheckerboardSpec, options: PdfSheetOptions): s
  * at its true physical size (100% / actual size), with a 100 mm ruler so the
  * print can be verified before calibration.
  */
-export async function generateSheetPdf(spec: CheckerboardSpec, options: PdfSheetOptions): Promise<Uint8Array> {
+export async function generateSheetPdf(
+  spec: TargetSpec,
+  options: PdfSheetOptions,
+  charucoPngBytes?: Uint8Array,
+): Promise<Uint8Array> {
   const fit = describePdfFit(spec, options);
   if (!fit.fits) throw new Error(fit.message);
 
@@ -80,9 +86,13 @@ export async function generateSheetPdf(spec: CheckerboardSpec, options: PdfSheet
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const pageRef = pdf.addPage([mm(page.width), mm(page.height)]);
-  pdf.setTitle(`Checkerboard ${spec.innerCols}x${spec.innerRows} - ${spec.squareSizeMm} mm squares`);
+  pdf.setTitle(
+    isCharuco(spec)
+      ? `ChArUco ${spec.squaresX}x${spec.squaresY} - ${spec.squareSizeMm} mm squares - AprilTag 36h11`
+      : `Checkerboard ${spec.innerCols}x${spec.innerRows} - ${spec.squareSizeMm} mm squares`,
+  );
   pdf.setCreator('Camera Calibration Lab');
-  pdf.setSubject('Printable checkerboard calibration target');
+  pdf.setSubject(`Printable ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration target`);
 
   const boardW = boardWidthMm(spec);
   const boardH = boardHeightMm(spec);
@@ -103,21 +113,35 @@ export async function generateSheetPdf(spec: CheckerboardSpec, options: PdfSheet
   // viewer renders pages with a grey backdrop.
   pageRef.drawRectangle({ x: 0, y: 0, width: mm(page.width), height: mm(page.height), color: paper });
 
-  // Pattern. Only dark squares need to be drawn; the page is the light square.
+  // Pattern. Checkerboards are vector squares; ChArUco boards use the PNG
+  // rasterised by OpenCV so every AprilTag marker has the exact dictionary bits.
   const cols = squareColumns(spec);
   const rows = squareRows(spec);
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      if (!isCheckerboardCellDark(col, row)) continue;
-      const x = boardX + col * spec.squareSizeMm;
-      const top = boardTop + row * spec.squareSizeMm;
-      pageRef.drawRectangle({
-        x: mm(x),
-        y: yPdf(top + spec.squareSizeMm),
-        width: mm(spec.squareSizeMm),
-        height: mm(spec.squareSizeMm),
-        color: ink,
-      });
+  if (isCharuco(spec)) {
+    if (!charucoPngBytes) {
+      throw new Error('A ChArUco PDF needs the rendered board image from the OpenCV worker.');
+    }
+    const patternImage = await pdf.embedPng(charucoPngBytes);
+    pageRef.drawImage(patternImage, {
+      x: mm(boardX),
+      y: yPdf(boardBottom),
+      width: mm(boardW),
+      height: mm(boardH),
+    });
+  } else {
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        if (!isCheckerboardCellDark(col, row)) continue;
+        const x = boardX + col * spec.squareSizeMm;
+        const top = boardTop + row * spec.squareSizeMm;
+        pageRef.drawRectangle({
+          x: mm(x),
+          y: yPdf(top + spec.squareSizeMm),
+          width: mm(spec.squareSizeMm),
+          height: mm(spec.squareSizeMm),
+          color: ink,
+        });
+      }
     }
   }
 
@@ -175,18 +199,18 @@ export async function generateSheetPdf(spec: CheckerboardSpec, options: PdfSheet
     color: muted,
   });
 
+  const caption = isCharuco(spec)
+    ? `${spec.squaresX} x ${spec.squaresY} squares  |  ${spec.squareSizeMm} mm squares  |  ${spec.markerSizeMm} mm markers  |  AprilTag 36h11  |  pattern ${boardW} x ${boardH} mm`
+    : `${spec.innerCols} x ${spec.innerRows} inner corners  |  ${spec.squareSizeMm} mm squares  |  ${cols} x ${rows} squares  |  pattern ${boardW} x ${boardH} mm`;
+  pageRef.drawText(caption, {
+    x: mm(boardX),
+    y: yPdf(footerTop + 16.5),
+    size: 8.5,
+    font: bold,
+    color: ink,
+  });
   pageRef.drawText(
-    `${spec.innerCols} x ${spec.innerRows} inner corners  |  ${spec.squareSizeMm} mm squares  |  ${cols} x ${rows} squares  |  pattern ${boardW} x ${boardH} mm`,
-    {
-      x: mm(boardX),
-      y: yPdf(footerTop + 16.5),
-      size: 8.5,
-      font: bold,
-      color: ink,
-    },
-  );
-  pageRef.drawText(
-    `Quiet border on paper: ${quiet} mm. Camera Calibration Lab - checkerboard calibration target`,
+    `Quiet border on paper: ${quiet} mm. Camera Calibration Lab - ${isCharuco(spec) ? 'ChArUco calibration target' : 'checkerboard calibration target'}`,
     {
       x: mm(boardX),
       y: yPdf(footerTop + 21.5),
@@ -197,8 +221,12 @@ export async function generateSheetPdf(spec: CheckerboardSpec, options: PdfSheet
   );
 
   // Add a bottom-right corner registration mark to make orientation obvious.
-  pageRef.drawText(`${PAPER_SIZES_MM[options.paper].label} ${options.orientation} · ${spec.innerCols}×${spec.innerRows}`, {
-    x: mm(page.width - PAGE_EDGE_MM) - font.widthOfTextAtSize(`${PAPER_SIZES_MM[options.paper].label} ${options.orientation} · ${spec.innerCols}×${spec.innerRows}`, 7),
+  const cornerLabel = isCharuco(spec)
+    ? `${spec.squaresX}×${spec.squaresY} ChArUco`
+    : `${spec.innerCols}×${spec.innerRows}`;
+  const cornerText = `${PAPER_SIZES_MM[options.paper].label} ${options.orientation} · ${cornerLabel}`;
+  pageRef.drawText(cornerText, {
+    x: mm(page.width - PAGE_EDGE_MM) - font.widthOfTextAtSize(cornerText, 7),
     y: mm(PAGE_EDGE_MM - 3),
     size: 7,
     font,

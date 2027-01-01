@@ -1,20 +1,15 @@
 import type { CapturedImage } from '@/domain/capture';
 import type { CalibrationModel } from '@/domain/engine';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { TargetSpec } from '@/domain/target';
 
 /** FNV-1a over the inputs that determine a calibration fit. */
 export function computeSolveFingerprint(
-  target: CheckerboardSpec,
+  target: TargetSpec,
   model: CalibrationModel,
   includedImages: readonly CapturedImage[],
 ): string {
   const payload = JSON.stringify({
-    target: {
-      kind: target.kind,
-      innerCols: target.innerCols,
-      innerRows: target.innerRows,
-      squareSizeMm: target.squareSizeMm,
-    },
+    target,
     model,
     views: includedImages.map((image) => ({
       id: image.id,

@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, Trash2 } from 'lucide-react';
 import type { CapturedImage } from '@/domain/capture';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { TargetSpec } from '@/domain/target';
+import { isCheckerboard } from '@/domain/target';
 import type { CoverageCell } from './pose';
 import { useObjectUrl } from '@/lib/useObjectUrl';
 import { cn } from '@/lib/cn';
@@ -9,30 +10,38 @@ import { formatNumber } from '@/lib/images';
 
 export function CornerOverlay({
   corners,
-  cols,
-  rows,
   width,
   height,
+  grid,
   className,
 }: {
   corners: readonly number[];
-  cols: number;
-  rows: number;
   width: number;
   height: number;
+  /** Present for checkerboards: corners are a full row-major grid and get connecting lines. */
+  grid?: { cols: number; rows: number };
   className?: string;
 }) {
-  if (corners.length < cols * rows * 2 || corners.length === 0) return null;
+  const pointCount = corners.length / 2;
+  if (pointCount === 0) return null;
+  const hasGrid = !!grid && corners.length >= grid.cols * grid.rows * 2;
   const point = (col: number, row: number): [number, number] => {
-    const index = (row * cols + col) * 2;
+    if (!grid) return [0, 0];
+    const index = (row * grid.cols + col) * 2;
     return [corners[index] ?? 0, corners[index + 1] ?? 0];
   };
-  const rowLines = Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: cols }, (_, col) => point(col, row).join(',')).join(' '),
-  );
-  const colLines = Array.from({ length: cols }, (_, col) =>
-    Array.from({ length: rows }, (_, row) => point(col, row).join(',')).join(' '),
-  );
+  const rowLines =
+    hasGrid && grid
+      ? Array.from({ length: grid.rows }, (_, row) =>
+          Array.from({ length: grid.cols }, (_, col) => point(col, row).join(',')).join(' '),
+        )
+      : [];
+  const colLines =
+    hasGrid && grid
+      ? Array.from({ length: grid.cols }, (_, col) =>
+          Array.from({ length: grid.rows }, (_, row) => point(col, row).join(',')).join(' '),
+        )
+      : [];
   const dotRadius = Math.max(width, height) * 0.0055;
   return (
     <svg
@@ -41,38 +50,51 @@ export function CornerOverlay({
       className={cn('pointer-events-none absolute inset-0 h-full w-full', className)}
       aria-hidden
     >
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {rowLines.map((points, index) => (
-          <polyline key={`r-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
-        ))}
-        {colLines.map((points, index) => (
-          <polyline key={`c-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
-        ))}
-        {rowLines.map((points, index) => (
-          <polyline key={`rf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
-        ))}
-        {colLines.map((points, index) => (
-          <polyline key={`cf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
-        ))}
-      </g>
+      {hasGrid && (
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {rowLines.map((points, index) => (
+            <polyline key={`r-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
+          ))}
+          {colLines.map((points, index) => (
+            <polyline key={`c-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
+          ))}
+          {rowLines.map((points, index) => (
+            <polyline key={`rf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
+          ))}
+          {colLines.map((points, index) => (
+            <polyline key={`cf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
+          ))}
+        </g>
+      )}
       <g>
-        {Array.from({ length: cols * rows }, (_, index) => {
-          const col = index % cols;
-          const row = Math.floor(index / cols);
-          const [x, y] = point(col, row);
-          const isCorner = (col === 0 || col === cols - 1) && (row === 0 || row === rows - 1);
-          return (
-            <circle
-              key={index}
-              cx={x}
-              cy={y}
-              r={isCorner ? dotRadius * 1.65 : dotRadius}
-              fill={isCorner ? '#ffc857' : '#f2f6f7'}
-              stroke="rgba(0,0,0,0.7)"
-              strokeWidth={dotRadius * 0.55}
-            />
-          );
-        })}
+        {hasGrid && grid
+          ? Array.from({ length: grid.cols * grid.rows }, (_, index) => {
+              const col = index % grid.cols;
+              const row = Math.floor(index / grid.cols);
+              const [x, y] = point(col, row);
+              const isCorner = (col === 0 || col === grid.cols - 1) && (row === 0 || row === grid.rows - 1);
+              return (
+                <circle
+                  key={index}
+                  cx={x}
+                  cy={y}
+                  r={isCorner ? dotRadius * 1.65 : dotRadius}
+                  fill={isCorner ? '#ffc857' : '#f2f6f7'}
+                  stroke="rgba(0,0,0,0.7)"
+                  strokeWidth={dotRadius * 0.55}
+                />
+              );
+            })
+          : Array.from({ length: pointCount }, (_, index) => {
+              const x = corners[index * 2] ?? 0;
+              const y = corners[index * 2 + 1] ?? 0;
+              return (
+                <g key={index}>
+                  <circle cx={x} cy={y} r={dotRadius * 1.75} fill="rgba(0,0,0,0.65)" />
+                  <circle cx={x} cy={y} r={dotRadius * 1.25} fill="#00c7fd" stroke="#f2f6f7" strokeWidth={dotRadius * 0.4} />
+                </g>
+              );
+            })}
       </g>
     </svg>
   );
@@ -179,7 +201,7 @@ export function QualityNotes({ image }: { image: CapturedImage }) {
   );
 }
 
-export function ReviewStage({ image, spec }: { image: CapturedImage; spec: CheckerboardSpec }) {
+export function ReviewStage({ image, target }: { image: CapturedImage; target: TargetSpec }) {
   const url = useObjectUrl(image.blob);
   const aspect = image.width / image.height;
   return (
@@ -191,10 +213,9 @@ export function ReviewStage({ image, spec }: { image: CapturedImage; spec: Check
         {url && <img src={url} alt={image.name} className="absolute inset-0 h-full w-full object-contain" draggable={false} />}
         <CornerOverlay
           corners={image.detection.corners}
-          cols={spec.innerCols}
-          rows={spec.innerRows}
           width={image.workingWidth}
           height={image.workingHeight}
+          grid={isCheckerboard(target) ? { cols: target.innerCols, rows: target.innerRows } : undefined}
         />
       </div>
     </div>

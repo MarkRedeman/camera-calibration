@@ -7,6 +7,8 @@ import type {
   InitEngineOptions,
   RawCalibrationSolution,
   RectifierInfo,
+  RenderCharucoRequest,
+  RenderedCharucoSheet,
   UndistortOutputInfo,
   UndistortSettings,
   VisionWorkerApi,
@@ -152,6 +154,10 @@ export class VisionClient {
 
   async detectBoard(image: ImageBitmap, request: DetectBoardRequest): Promise<DetectBoardResult> {
     return this.requireApi().detectBoard(Comlink.transfer(image, [image]), request);
+  }
+
+  async renderCharucoSheet(request: RenderCharucoRequest): Promise<RenderedCharucoSheet> {
+    return this.requireApi().renderCharucoSheet(request);
   }
 
   async calibrate(request: CalibrationRequest): Promise<RawCalibrationSolution> {

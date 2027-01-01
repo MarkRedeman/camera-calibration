@@ -22,6 +22,7 @@ import { CameraController, type CameraSnapshot } from '@/lib/camera/CameraContro
 import { decodeImageBlob, formatNumber } from '@/lib/images';
 import { downloadBlob } from '@/lib/download';
 import { aspectMatches, scaleCameraMatrix } from '@/lib/calibration/math';
+import { targetLabel } from '@/domain/target';
 import { useObjectUrl } from '@/lib/useObjectUrl';
 import { cn } from '@/lib/cn';
 import type { CalibrationResult } from '@/domain/calibration';
@@ -549,7 +550,7 @@ export function ComparePage() {
             </SelectField>
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-0.5 text-xs text-mist-500">
-            <Badge tone="neutral">{calibration.target.innerCols} × {calibration.target.innerRows} corners</Badge>
+            <Badge tone="neutral">{targetLabel(calibration.target)}</Badge>
             <Badge tone="neutral">{calibration.target.squareSizeMm} mm squares</Badge>
             <Badge tone="neutral">{formatNumber(calibration.rmsReprojectionError, 3)} px RMS</Badge>
             <span>Calibration frame {calibration.imageSize.width} × {calibration.imageSize.height} px</span>

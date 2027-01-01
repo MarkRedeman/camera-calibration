@@ -5,7 +5,7 @@ import { StraightenSlider } from './StraightenSlider';
 const STEPS = [
   {
     title: 'Print the target',
-    body: 'Download a PDF checkerboard with a 100 mm ruler, or 3D-print an STL plate with raised squares.',
+    body: 'Download a PDF checkerboard or ChArUco sheet with a 100 mm ruler, or 3D-print an STL plate.',
     icon: Printer,
   },
   {
@@ -38,7 +38,7 @@ export function HomePage({ onEnter }: { onEnter: () => void }) {
             <span className="text-signal-300">Straighten</span> your world.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-mist-300 sm:text-[1.05rem]">
-            Calibrate any webcam or phone camera with a printed checkerboard. Solve focal length, lens distortion and
+            Calibrate any webcam or phone camera with a printed checkerboard or ChArUco target. Solve focal length, lens distortion and
             camera pose in seconds — entirely in your browser with OpenCV WebAssembly.
           </p>
 

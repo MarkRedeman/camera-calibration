@@ -2,14 +2,14 @@
 
 An interactive, browser-only camera calibration workbench built with **React 19, Rsbuild 2, Tailwind CSS v4, Comlink and OpenCV 4.13.0 compiled to WebAssembly**.
 
-Photograph a printed checkerboard (or load the bundled synthetic data set), solve the camera matrix, lens distortion and a rigid pose for every view, then watch barrel distortion straighten in a side-by-side **before / after** comparison. Everything runs locally: photos never leave the browser.
+Photograph a printed checkerboard or ChArUco board (or load a bundled synthetic data set), solve the camera matrix, lens distortion and a rigid pose for every view, then watch barrel distortion straighten in a side-by-side **before / after** comparison. Everything runs locally: photos never leave the browser.
 
 The interface is styled as an **Intel-coloured blueprint**: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` on deep navy drafting surfaces, a two-scale engineering grid, registration brackets on panels, ruled preview wells and a chromeless shell with no header or footer. Space Grotesk carries headings and UI copy; JetBrains Mono is used for technical labels, buttons and measurements.
 
 ## What it does
 
-- **Printable and printable-in-3D targets** — one geometry model drives both a vector **PDF sheet** (with a 100 mm scale ruler) and binary **STL** plates for FDM printers (combined plate, or separate substrate and raised squares for multi-material workflows).
-- **Guided capture** — camera permission and device detection, automatic connection to the preferred camera, live checkerboard detection overlay, frame-coverage and pose-variety feedback, measured sharpness/exposure hints, Space-bar shutter, optional hands-free capture, multi-file upload and drag-and-drop.
+- **Checkerboard and ChArUco targets** — classic checkerboards for simplicity, or ChArUco boards with **AprilTag 36h11** markers for partial views, glare tolerance and unambiguous corner IDs. One geometry model drives both a **PDF sheet** (with a 100 mm scale ruler) and binary **STL** plates for FDM printers (combined plate, or separate substrate and raised pads for multi-material workflows).
+- **Guided capture** — camera permission and device detection, automatic connection to the preferred camera, live board-detection overlay, frame-coverage and pose-variety feedback, measured sharpness/exposure hints, Space-bar shutter, optional hands-free capture, multi-file upload and drag-and-drop. ChArUco photos only need at least six detected corners, so part of the board may sit outside the frame.
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
 - **Comparison** — `cv.undistort` for stills and cached undistortion maps with `cv.remap` for live video, side by side with synchronised zoom/pan, alpha, valid-pixel crop and PNG download.
@@ -25,9 +25,9 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. Rsbuild sends the cross-origin isolation headers on every dev and preview response, so the page is isolated and selects the multi-threaded OpenCV engine by default. Camera capture works on `localhost` and `127.0.0.1` without HTTPS. To try the full workflow without a camera, open **Capture → Load 18 demo photos**. The set uses **8 × 5 inner corners and 20 mm squares**, which is also the default target.
+Open <http://127.0.0.1:3000>. Rsbuild sends the cross-origin isolation headers on every dev and preview response, so the page is isolated and selects the multi-threaded OpenCV engine by default. Camera capture works on `localhost` and `127.0.0.1` without HTTPS. To try the full workflow without a camera, open **Capture → Load 18 demo photos** (checkerboard, the default target: **8 × 5 inner corners and 20 mm squares**). For ChArUco, choose that target type in step 1 and use **Load ChArUco demo photos**: 16 views of a **6 × 4 square** board with **30 mm squares and 22.5 mm AprilTag 36h11 markers**.
 
-> The 18 demo photos are synthetic, forward-distorted renders with known ground truth: `fx = fy = 1000 px`, `cx = 640`, `cy = 480` on a 1280 × 960 frame, with `k1 = -0.24, k2 = 0.07, p1 = 0.0012, p2 = -0.0008, k3 = -0.01`. The WASM solver recovers roughly `fx = 999.1`, `fy = 999.3`, `cx = 639.4`, `cy = 483.0` and an RMS error of about **0.15 px**.
+> The demo photos are synthetic, forward-distorted renders with known ground truth: `fx = fy = 1000 px`, `cx = 640`, `cy = 480` on a 1280 × 960 frame, with `k1 = -0.24, k2 = 0.07, p1 = 0.0012, p2 = -0.0008, k3 = -0.01`. The WASM solver recovers roughly `fx = 999.1`, `fy = 999.3`, `cx = 639.4`, `cy = 483.0` and an RMS error of about **0.15 px** on the checkerboard set, and about **0.21 px** on the ChArUco set.
 
 Useful scripts:
 
@@ -36,8 +36,8 @@ Useful scripts:
 | `npm run dev` | Dev server on port 3000 with COOP/COEP/CORP headers (threaded engine active) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally with the same isolation headers |
-| `npm run test` | 48 unit and component tests with Rstest |
-| `npm run test:e2e` | Builds and runs 9 browser end-to-end tests |
+| `npm run test` | 57 unit and component tests with Rstest |
+| `npm run test:e2e` | Builds and runs 10 browser end-to-end tests |
 | `npm run test:all` | Unit + end-to-end tests |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Rslint |
@@ -53,29 +53,35 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 
 ### 1. Target
 
-Choose the geometry that is actually printed on the board: **inner corner columns and rows**, and the physical **square size**. OpenCV counts inner corners, not squares — an `8 × 5` corner board has `9 × 6` squares.
+Pick a target type, then the geometry that is actually printed on the board:
 
-- **PDF** — A4 or US Letter, portrait or landscape, with quiet border, captions and a 100 mm ruler. Print at *100% / Actual size* (turn off “Fit to page”) and check the ruler with a real ruler. The generator refuses boards that do not fit rather than silently shrinking them.
-- **STL** — a flat substrate with the dark squares raised by a small relief so two printed colours form the checkerboard. Use the combined STL with a filament swap at the substrate height, or print the separate base/pads parts on a multi-material printer. Use matte filaments, no ironing, and as much solid infill as practical so the plate stays flat.
-- The 2D paper and 3D printer options are visually distinct, and the 3D plate preview is interactive (drag or arrow keys to rotate) using React Three Fiber. STL output validates fit against common printer beds and suggests rotation when that helps.
+- **Checkerboard** — give **inner corner columns and rows** and the physical **square size**. OpenCV counts inner corners, not squares: an `8 × 5` corner board has `9 × 6` squares. The whole board must be visible in every photo.
+- **ChArUco · AprilTag 36h11** — give the number of chessboard **square columns and rows**, the **square size** and the **marker size**. Markers sit inside the white squares and are numbered automatically from the AprilTag 36h11 dictionary. The Capture step only needs at least six interpolated ChArUco corners, so partially visible boards, rotation and some glare are tolerated. Keep markers between 20% and 95% of the square; 75% (for example 22.5 mm markers on 30 mm squares) is the default and the ratio required for STL output.
+
+Both target types share the same print pipeline:
+
+- **PDF** — A4 or US Letter, portrait or landscape, with quiet border, captions and a 100 mm ruler. Print at *100% / Actual size* (turn off “Fit to page”) and check the ruler with a real ruler. Checkerboards are drawn as vector squares; ChArUco boards are rendered by OpenCV at 512 px per square (including the exact AprilTag bits) and embedded as a high-resolution PNG. The generator refuses boards that do not fit rather than silently shrinking them. ChArUco PDFs work at any valid marker size.
+- **STL** — a flat light substrate with the dark regions raised by a small relief. For checkerboards that means the dark squares (optionally inverted); for ChArUco it is the complete black pattern: dark squares, marker borders and marker bits. ChArUco STL output requires markers at **75% of the square size** so each AprilTag module lands exactly on the 32-cells-per-square printable grid; the UI offers a one-click “Use 75%” fix when the ratio differs. Use the combined STL with a filament swap at the substrate height, or print the separate base/pads parts on a multi-material printer. Use matte filaments, no ironing, and as much solid infill as practical so the plate stays flat.
+- The 3D plate preview is interactive (drag or arrow keys to rotate) using React Three Fiber, and the 2D sheet preview shows the actual ChArUco pattern. STL output validates fit against common printer beds and suggests rotation when that helps.
 - After printing in 3D, measure ten squares and enter the measured effective square size if you want metric extrinsics to account for filament shrinkage. Square size scales translations; it does not change the lens fit.
 
-Quick presets: **A4 paper starter** (default `8 × 5`, 20 mm), **Large print** (`10 × 7`, 20 mm) and **Compact plate** (`6 × 4`, 16 mm).
+Quick presets: for checkerboards **A4 paper starter** (`8 × 5`, 20 mm), **Large print** (`10 × 7`, 20 mm) and **Compact plate** (`6 × 4`, 16 mm); for ChArUco **A4 ChArUco starter** (`6 × 4` squares, 30 mm, 22.5 mm markers), **Large ChArUco** (`8 × 5`, 25 mm, 18.75 mm) and **Compact ChArUco** (`5 × 4`, 20 mm, 15 mm). Switching target type or changing detection geometry with photos present asks for confirmation and clears the captures, because the detected points no longer match.
 
 ### 2. Capture
 
-The Capture step shows a **Target in use** card with the active sheet’s name, inner-corner grid and square size, plus a shortcut back to the Target step. Detection uses that grid and calibration uses that physical square size, so every captured photo is implicitly tied to the current target; changing the grid clears captures after confirmation.
+The Capture step shows a **Target in use** card with the active target’s name, type and geometry, plus a shortcut back to the Target step. Detection uses that geometry and calibration uses the physical square size, so every captured photo is implicitly tied to the current target; changing target type or detection geometry clears captures after confirmation.
 
 Opening the Capture step asks for camera permission. After permission is granted, the browser lists cameras, picks the last-used one (or the rear camera on phones when available) and connects automatically. Further visits auto-connect if permission persists. The camera picker switches devices; `devicechange` and stream errors are handled.
 
-- 15–20 sharp photos with the whole board visible work best. Tilt the board forward/back/left/right, rotate it and place it near every edge and corner of the frame, where distortion is strongest.
+- 15–20 sharp photos work best. Tilt the board forward/back/left/right, rotate it and place it near every edge and corner of the frame, where distortion is strongest. Keep the whole checkerboard visible; ChArUco boards may run partly outside the frame.
 - Live **hands-free capture** (optional) fires when two detections agree (steady board), the pose differs from existing views and a cool-down has elapsed.
 - Files from disk can be added with **Add photos** or dropped onto the page. EXIF orientation is applied by `createImageBitmap`.
 - All accepted views are normalised to one canonical working frame (long edge at most 1600 px, never upscaled) and must share the same aspect ratio. Images with a different aspect ratio are rejected with an explanation instead of being cropped silently. Originals are kept for comparison.
-- Quality checks estimate mean luminance, clipped highlights/shadows and Laplacian variance. Detection uses grayscale conversion, `findChessboardCorners` with adaptive thresholding and image normalisation, then `cornerSubPix`.
+- Quality checks estimate mean luminance, clipped highlights/shadows and Laplacian variance. Checkerboard detection uses grayscale conversion, `findChessboardCorners` with adaptive thresholding and image normalisation, then `cornerSubPix`. ChArUco detection uses OpenCV's `CharucoDetector` with the AprilTag 36h11 dictionary; captures need at least six interpolated corners. For ChArUco the pose-variety chips fall back to generic close/distant/rotated hints because detected corner subsets are unordered; coverage still follows the detected points’ centroid.
 
 ### 3. Calibrate
 
+- Object points come from the checkerboard grid, or from OpenCV's `CharucoBoard.matchImagePoints` using the detected corner IDs, so partial ChArUco views contribute only their detected corners.
 - **Standard model:** `k1, k2, p1, p2, k3` — default for webcams, phones and C-mount lenses.
 - **Rational model:** `k1, k2, p1, p2, k3, k4, k5, k6` — for wide/action lenses that still bend straight lines after the standard fit.
 - Object points are `(col × squareSizeMm, row × squareSizeMm, 0)` in row-major order matching OpenCV's corner order. `calibrateCameraExtended` (OpenCV's Levenberg–Marquardt bundle adjustment) returns K, distortion, `rvecs`, `tvecs`, standard deviations and per-view RMS errors.
@@ -102,13 +108,13 @@ The binaries are custom builds of **OpenCV 4.13.0** made with the pinned Emscrip
 ```text
 public/opencv/4.13.0/
   manifest.json
-  single/    opencv.js  opencv_js.js  opencv_js.wasm   (≈ 2.6 MB wasm)
-  threaded/  opencv.js  opencv_js.js  opencv_js.wasm   (≈ 2.7 MB wasm, pthreads)
+  single/    opencv.js  opencv_js.js  opencv_js.wasm   (≈ 2.9 MB wasm)
+  threaded/  opencv.js  opencv_js.js  opencv_js.wasm   (≈ 3.0 MB wasm, pthreads)
 ```
 
 The build is defined by `scripts/opencv/`:
 
-- `opencv_js.config.py` — the export whitelist. Only what the app needs is exposed: `cvtColor`, `Laplacian`, `cornerSubPix`, `findChessboardCorners`, `calibrateCameraExtended`, `getOptimalNewCameraMatrix`, `initUndistortRectifyMap`, `remap`, `undistort`, etc.
+- `opencv_js.config.py` — the export whitelist. Only what the app needs is exposed: `cvtColor`, `Laplacian`, `cornerSubPix`, `findChessboardCorners`, `calibrateCameraExtended`, `getOptimalNewCameraMatrix`, `initUndistortRectifyMap`, `remap`, `undistort`, plus `getPredefinedDictionary` and the ChArUco/AprilTag classes (`CharucoBoard`, `CharucoDetector`, `CharucoParameters`, `DetectorParameters`, `RefineParameters`).
 - `Dockerfile` — clones OpenCV 4.13.0, patches the removed `DEMANGLE_SUPPORT` flag, builds with `build_js.py --build_wasm --disable_single_file --build_flags="-s ENVIRONMENT=web,worker"`, adding `--threads` for the threaded variant.
 - `build.sh` — builds one or both variants and writes `manifest.json` with hashes. It uses Docker when available, otherwise Podman; override the auto-detection with `CONTAINER_RUNTIME=podman` or `CONTAINER_RUNTIME=docker`.
 
@@ -160,10 +166,11 @@ For iPhone/LAN testing over a non-localhost origin, serve over HTTPS.
 ```text
 scripts/
   opencv/              Dockerfile, whitelist, build + manifest scripts
-  fixtures/            Synthetic demo set and fake-camera Y4M generators
+  fixtures/            Synthetic checkerboard + ChArUco demo sets and fake-camera Y4M generators
 public/
   opencv/4.13.0/       Compiled WASM engines + manifest
-  demo/                18 demo photos, original + undistorted test scene, manifest
+  demo/                18 checkerboard demo photos, original + undistorted test scene, manifest
+  demo-charuco/        16 ChArUco (AprilTag 36h11) demo photos + manifest
   sw.js                Optional COOP/COEP service worker
 src/
   domain/              Pure domain types (target, capture, engine, calibration, workspace)
@@ -199,13 +206,14 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
 
 - **Unit tests (47)** cover rotation/pose math, camera-matrix scaling, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
-- **Browser tests (9)** drive the production build in Chromium: landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full demo workflow; threaded-engine selection with explicit headers; the service-worker isolation path; target PDF/STL downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
-- Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py`, Python 3 with `numpy` + `opencv-python-headless`). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
+- **Browser tests (10)** drive the production build in Chromium: landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full checkerboard demo workflow; **ChArUco target rendering, PDF/STL downloads, AprilTag demo capture, calibration and compare**; threaded-engine selection with explicit headers; the service-worker isolation path; target downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
+- Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` and `tests/fixtures/demo-charuco/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py` and `generate_charuco_demo.py`; Python 3 with `numpy` + `opencv-python-headless` including aruco). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
 
 ## Known limitations and roadmap
 
 - **Monocular only.** Stereo calibration (relative `R, t` between two cameras with synchronised capture) is not implemented. True fisheye lenses need OpenCV's fisheye model and are out of scope.
-- **Checkerboards only.** ChArUco boards, circle grids and AprilGrids are not implemented yet. The target/detector boundary is the extension point for the office **metal calibration sheet** once its geometry and pattern are known.
+- **Target patterns.** Checkerboards and ChArUco boards with AprilTag 36h11 markers are supported. Other marker families, circle grids and AprilGrids are not implemented yet. The target/detector boundary is the extension point for the office **metal calibration sheet** once its geometry and pattern are known.
+- **ChArUco STL coverage.** 3D-printed ChArUco plates require the 75% marker ratio; printed PDF ChArUco sheets work at any valid marker size.
 - **3D-printed colour.** STL has no colour. The combined file is designed for a filament change at the substrate height (instructions are shown in the Target step); multi-material users can print the separate base and pads files.
 - **Calibration applies to one optical setup.** Re-calibrate after changing camera, lens, zoom, focus mode, stabilisation, aspect ratio or resolution class. Some phone browsers deliver pre-corrected frames.
 - **Live thread performance** depends on cores and device thermals; frames are intentionally dropped when the worker is busy.

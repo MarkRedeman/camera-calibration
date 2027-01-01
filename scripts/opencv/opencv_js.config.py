@@ -41,4 +41,51 @@ calib3d = {
     ],
 }
 
-white_list = makeWhiteList([core, imgproc, calib3d])  # noqa: F821
+
+objdetect = {
+    '': [
+        'getPredefinedDictionary',
+    ],
+    'aruco_PredefinedDictionaryType': [],
+    'aruco_Dictionary': [
+        'Dictionary',
+        'getDistanceToId',
+        'generateImageMarker',
+        'getByteListFromBits',
+        'getBitsFromByteList',
+    ],
+    'aruco_Board': [
+        'Board',
+        'matchImagePoints',
+        'generateImage',
+    ],
+    'aruco_CharucoParameters': [
+        'CharucoParameters',
+    ],
+    'aruco_CharucoBoard': [
+        'CharucoBoard',
+        'generateImage',
+        'getChessboardCorners',
+        'getNearestMarkerCorners',
+        'checkCharucoCornersCollinear',
+        'matchImagePoints',
+        'getLegacyPattern',
+        'setLegacyPattern',
+    ],
+    'aruco_DetectorParameters': [
+        'DetectorParameters',
+    ],
+    'aruco_RefineParameters': [
+        'RefineParameters',
+    ],
+    'aruco_CharucoDetector': [
+        'CharucoDetector',
+        'setBoard',
+        'setCharucoParameters',
+        'setDetectorParameters',
+        'setRefineParameters',
+        'detectBoard',
+    ],
+}
+
+white_list = makeWhiteList([core, imgproc, calib3d, objdetect])  # noqa: F821

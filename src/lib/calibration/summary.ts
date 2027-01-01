@@ -2,17 +2,16 @@ import type { CalibrationResult } from '@/domain/calibration';
 import { computeExtrinsicPose, boardTiltDeg, vectorNorm } from './math';
 import type { CapturedImage } from '@/domain/capture';
 import type { EngineInfo, CalibrationModel } from '@/domain/engine';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { TargetSpec } from '@/domain/target';
 import type { RawCalibrationSolution } from '@/domain/engine';
 import { evaluateCalibration } from './quality';
-import { innerCornerCount } from '@/domain/target';
 
 export interface BuildResultInput {
   id: string;
   name: string;
   createdAt: number;
   engine: EngineInfo;
-  target: CheckerboardSpec;
+  target: TargetSpec;
   model: CalibrationModel;
   imageSize: { width: number; height: number };
   raw: RawCalibrationSolution;
@@ -96,7 +95,7 @@ export function buildCalibrationResult(input: BuildResultInput): CalibrationResu
     quality: {
       viewsIncluded: views.length,
       viewsExcluded: input.excludedImageIds.length,
-      totalCorners: views.length * innerCornerCount(target) || views.reduce((n, v) => n + v.cornersUsed, 0),
+      totalCorners: views.reduce((sum, view) => sum + view.cornersUsed, 0),
       warnings,
     },
   };

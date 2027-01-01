@@ -82,7 +82,7 @@ describe('workspace reducer', () => {
 
   test('changing square size keeps captures but marks the solve stale', () => {
     const { state } = solved(addTwo(createEmptyWorkspace()));
-    const resized = reduce(state, { type: 'setTargetMeta', squareSizeMm: 25 });
+    const resized = reduce(state, { type: 'setTarget', spec: { ...state.targetSpec, squareSizeMm: 25 } });
     expect(resized.images).toHaveLength(2);
     expect(resized.currentResult).not.toBeNull();
     expect(isCurrentResultStale(resized)).toBe(true);
@@ -90,12 +90,55 @@ describe('workspace reducer', () => {
 
   test('changing geometry clears captures, frame and current result but keeps the library', () => {
     const { state } = solved(addTwo(createEmptyWorkspace()));
-    const changed = reduce(state, { type: 'setTargetGeometry', innerCols: 9, innerRows: 6 });
-    expect(changed.targetSpec.innerCols).toBe(9);
+    const changed = reduce(state, {
+      type: 'setTarget',
+      spec: { kind: 'checkerboard', innerCols: 9, innerRows: 6, squareSizeMm: 20 },
+    });
+    expect(changed.targetSpec).toMatchObject({ kind: 'checkerboard', innerCols: 9, innerRows: 6 });
     expect(changed.images).toEqual([]);
     expect(changed.workingFrame).toBeNull();
     expect(changed.currentResult).toBeNull();
     expect(changed.savedCalibrations).toHaveLength(1);
+  });
+
+  test('switching to ChArUco or changing its marker size clears captures, while renaming does not', () => {
+    const { state } = solved(addTwo(createEmptyWorkspace()));
+    const renamed = reduce(state, { type: 'setTarget', spec: state.targetSpec, name: 'Desk camera target' });
+    expect(renamed.images).toHaveLength(2);
+    expect(renamed.targetName).toBe('Desk camera target');
+    expect(renamed.currentResult?.id).toBe('cal-1');
+
+    const charuco = {
+      kind: 'charuco' as const,
+      squaresX: 6,
+      squaresY: 4,
+      squareSizeMm: 30,
+      markerSizeMm: 22.5,
+      dictionary: 'APRILTAG_36H11' as const,
+      legacyPattern: false,
+    };
+    const switched = reduce(renamed, { type: 'setTarget', spec: charuco });
+    expect(switched.targetSpec).toEqual(charuco);
+    expect(switched.images).toEqual([]);
+    expect(switched.workingFrame).toBeNull();
+    expect(switched.currentResult).toBeNull();
+    // Library entries survive target changes.
+    expect(switched.savedCalibrations).toHaveLength(1);
+
+    const withCharucoCaptures = reduce(switched, {
+      type: 'addImages',
+      images: [makeImage({ id: 'c1', detection: { corners: [1, 2], ids: [0], cornerCount: 1 } })],
+      frame: { width: 1280, height: 960, aspect: 4 / 3 },
+      mode: 'append',
+    });
+    const renamedCharuco = reduce(withCharucoCaptures, {
+      type: 'setTarget',
+      spec: { ...charuco, markerSizeMm: 20 },
+      name: 'Smaller markers',
+    });
+    // Marker size changes the board image, so captures no longer match.
+    expect(renamedCharuco.images).toEqual([]);
+    expect(renamedCharuco.targetName).toBe('Smaller markers');
   });
 
   test('removing the last image clears the frame and current result', () => {
@@ -155,7 +198,7 @@ describe('workspace reducer', () => {
 
   test('reset keeps the current step, target and library, clears photos and solve', () => {
     const { state } = solved(addTwo(createEmptyWorkspace()));
-    const renamed = reduce(state, { type: 'setTargetMeta', name: 'Kitchen lens' });
+    const renamed = reduce(state, { type: 'setTarget', spec: state.targetSpec, name: 'Kitchen lens' });
     const reset = reduce(renamed, { type: 'resetWorkspace' });
     expect(reset.images).toEqual([]);
     expect(reset.currentResult).toBeNull();

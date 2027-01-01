@@ -1,5 +1,6 @@
 import type { CapturedImage } from '@/domain/capture';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { CheckerboardSpec, TargetSpec } from '@/domain/target';
+import { isCheckerboard } from '@/domain/target';
 
 export interface CoverageCell {
   col: number;
@@ -68,7 +69,7 @@ function distance(a: readonly number[], b: readonly number[]): number {
   return Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0));
 }
 
-export function summarizePoses(images: readonly CapturedImage[], spec: CheckerboardSpec): PoseSummary {
+export function summarizePoses(images: readonly CapturedImage[], spec: TargetSpec): PoseSummary {
   const summary: PoseSummary = {
     tiltedLeft: 0,
     tiltedRight: 0,
@@ -79,6 +80,48 @@ export function summarizePoses(images: readonly CapturedImage[], spec: Checkerbo
     distant: 0,
     frontal: 0,
   };
+  if (!isCheckerboard(spec)) {
+    // ChArUco views expose an unordered subset of corners. Use their spread
+    // and principal axis for the generic close-up / rotated / distant hints;
+    // the directional tilt chips are only shown for checkerboards.
+    for (const image of images) {
+      const { corners, cornerCount } = image.detection;
+      const n = Math.max(1, cornerCount);
+      let sumX = 0;
+      let sumY = 0;
+      for (let i = 0; i < cornerCount; i += 1) {
+        sumX += corners[i * 2] ?? 0;
+        sumY += corners[i * 2 + 1] ?? 0;
+      }
+      const meanX = sumX / n;
+      const meanY = sumY / n;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let sxx = 0;
+      let syy = 0;
+      let sxy = 0;
+      for (let i = 0; i < cornerCount; i += 1) {
+        const x = corners[i * 2] ?? 0;
+        const y = corners[i * 2 + 1] ?? 0;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        sxx += (x - meanX) ** 2;
+        syy += (y - meanY) ** 2;
+        sxy += (x - meanX) * (y - meanY);
+      }
+      const fraction = ((maxX - minX) * (maxY - minY)) / (image.workingWidth * image.workingHeight);
+      if (fraction > 0.14) summary.closeUp += 1;
+      else if (fraction < 0.045) summary.distant += 1;
+      const angle = (0.5 * Math.atan2(2 * sxy, sxx - syy) * 180) / Math.PI;
+      if (Math.abs(angle) > 8) summary.rotated += 1;
+    }
+    return summary;
+  }
+
   for (const image of images) {
     const q = cornerQuad(image, spec);
     const topWidth = distance(q.tl, q.tr);

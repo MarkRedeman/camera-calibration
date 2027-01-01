@@ -2,10 +2,12 @@ import {
   boardHeightMm,
   boardWidthMm,
   isCheckerboardCellDark,
+  isCharucoStlAligned,
   squareColumns,
   squareRows,
 } from '@/domain/target';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { CharucoSpec, CheckerboardSpec, TargetSpec } from '@/domain/target';
+import type { CharucoPattern } from '@/domain/engine';
 
 export interface StlSheetOptions {
   /** Width of the border around the patterned squares, in millimetres. */
@@ -37,8 +39,16 @@ export interface SheetSquare {
   dark: boolean;
 }
 
+/** A solid raised rectangle in top-left millimetre coordinates. */
+export interface StlRaisedRect {
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm: number;
+}
+
 export interface SheetGeometry {
-  spec: CheckerboardSpec;
+  spec: TargetSpec;
   squareCols: number;
   squareRows: number;
   patternWidthMm: number;
@@ -52,6 +62,8 @@ export interface SheetGeometry {
   invertParity: boolean;
   squares: SheetSquare[];
   raisedSquares: SheetSquare[];
+  /** Rectangles extruded as raised pads. Populated for both target kinds. */
+  raisedRects: StlRaisedRect[];
 }
 
 export function buildSheetGeometry(spec: CheckerboardSpec, options: StlSheetOptions): SheetGeometry {
@@ -60,13 +72,14 @@ export function buildSheetGeometry(spec: CheckerboardSpec, options: StlSheetOpti
   const patternWidthMm = boardWidthMm(spec);
   const patternHeightMm = boardHeightMm(spec);
   const squares: SheetSquare[] = [];
+  const raisedSquares: SheetSquare[] = [];
   const border = Math.max(0, options.borderMm);
 
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < cols; col += 1) {
       const dark = isCheckerboardCellDark(col, row);
       const raised = options.invertParity ? !dark : dark;
-      squares.push({
+      const square: SheetSquare = {
         col,
         row,
         xMm: border + col * spec.squareSizeMm,
@@ -74,7 +87,9 @@ export function buildSheetGeometry(spec: CheckerboardSpec, options: StlSheetOpti
         sizeMm: spec.squareSizeMm,
         dark,
         raised,
-      });
+      };
+      squares.push(square);
+      if (raised) raisedSquares.push(square);
     }
   }
 
@@ -92,7 +107,111 @@ export function buildSheetGeometry(spec: CheckerboardSpec, options: StlSheetOpti
     totalHeightWithPadsMm: options.baseThicknessMm + options.padReliefMm,
     invertParity: options.invertParity,
     squares,
-    raisedSquares: squares.filter((square) => square.raised),
+    raisedSquares: raisedSquares,
+    raisedRects: raisedSquares.map((square) => ({
+      xMm: square.xMm,
+      yMm: square.yMm,
+      widthMm: square.sizeMm,
+      heightMm: square.sizeMm,
+    })),
+  };
+}
+
+
+function mergeRectangles(pattern: CharucoPattern, xMm: number, yMm: number, cellMm: number): StlRaisedRect[] {
+  const { columns, rows, data } = pattern;
+  let active = new Map<string, { startCol: number; endCol: number; startRow: number; endRow: number }>();
+  const finished: Array<{ startCol: number; endCol: number; startRow: number; endRow: number }> = [];
+
+  const runKey = (start: number, end: number) => `${start}:${end}`;
+
+  for (let row = 0; row < rows; row += 1) {
+    const runs: Array<[number, number]> = [];
+    let col = 0;
+    while (col < columns) {
+      if (data[row * columns + col] === 0) {
+        col += 1;
+        continue;
+      }
+      let end = col + 1;
+      while (end < columns && data[row * columns + end] === 1) end += 1;
+      runs.push([col, end]);
+      col = end;
+    }
+
+    const next = new Map<string, { startCol: number; endCol: number; startRow: number; endRow: number }>();
+    for (const [start, end] of runs) {
+      const key = runKey(start, end);
+      const previous = active.get(key);
+      if (previous) {
+        next.set(key, { ...previous, endRow: row + 1 });
+        active.delete(key);
+      } else {
+        next.set(key, { startCol: start, endCol: end, startRow: row, endRow: row + 1 });
+      }
+    }
+    for (const leftover of active.values()) finished.push(leftover);
+    active = next;
+  }
+  for (const leftover of active.values()) finished.push(leftover);
+
+  return finished
+    .sort((a, b) => a.startRow - b.startRow || a.startCol - b.startCol)
+    .map((rect) => ({
+      xMm: xMm + rect.startCol * cellMm,
+      yMm: yMm + rect.startRow * cellMm,
+      widthMm: (rect.endCol - rect.startCol) * cellMm,
+      heightMm: (rect.endRow - rect.startRow) * cellMm,
+    }));
+}
+
+/**
+ * Build STL geometry for a ChArUco target from the binary pattern rendered by
+ * OpenCV. This requires markers at 75% of the square size so each AprilTag
+ * module lines up exactly with the 32-cells-per-square sampling grid.
+ */
+export function buildCharucoSheetGeometry(
+  spec: CharucoSpec,
+  options: StlSheetOptions,
+  pattern: CharucoPattern,
+): SheetGeometry {
+  if (!isCharucoStlAligned(spec)) {
+    throw new Error(
+      '3D printing a ChArUco plate requires markers at 75% of the square size (for example 22.5 mm markers on 30 mm squares).',
+    );
+  }
+  const expectedColumns = spec.squaresX * pattern.cellsPerSquare;
+  const expectedRows = spec.squaresY * pattern.cellsPerSquare;
+  if (
+    pattern.columns !== expectedColumns ||
+    pattern.rows !== expectedRows ||
+    pattern.data.length !== expectedColumns * expectedRows
+  ) {
+    throw new Error('The ChArUco pattern does not match the board geometry. Re-render the target and try again.');
+  }
+
+  const border = Math.max(0, options.borderMm);
+  const patternWidthMm = spec.squaresX * spec.squareSizeMm;
+  const patternHeightMm = spec.squaresY * spec.squareSizeMm;
+  const cellMm = spec.squareSizeMm / pattern.cellsPerSquare;
+  const raisedRects = mergeRectangles(pattern, border, border, cellMm);
+
+  return {
+    spec,
+    squareCols: spec.squaresX,
+    squareRows: spec.squaresY,
+    patternWidthMm,
+    patternHeightMm,
+    borderMm: border,
+    totalWidthMm: patternWidthMm + border * 2,
+    totalHeightMm: patternHeightMm + border * 2,
+    baseThicknessMm: options.baseThicknessMm,
+    padReliefMm: options.padReliefMm,
+    totalHeightWithPadsMm: options.baseThicknessMm + options.padReliefMm,
+    invertParity: false,
+    squares: [],
+    raisedSquares: [],
+    raisedRects,
   };
 }
 
@@ -137,6 +256,6 @@ export function checkBedFit(widthMm: number, heightMm: number, bed: { widthMm: n
   return {
     fits: false,
     rotated: false,
-    message: `Too large for ${bed.widthMm} × ${bed.heightMm} mm — reduce the square size, corners or border by at least ${Math.ceil(need)} mm.`,
+    message: `Too large for ${bed.widthMm} × ${bed.heightMm} mm — reduce the square size, rows/columns or border by at least ${Math.ceil(need)} mm.`,
   };
 }

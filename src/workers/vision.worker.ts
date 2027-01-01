@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as Comlink from 'comlink';
+import { MIN_CHARUCO_CORNERS, type CharucoSpec } from '@/domain/target';
 import type {
   CalibrationRequest,
+  CharucoPattern,
   DetectBoardRequest,
   DetectBoardResult,
   EngineInfo,
@@ -9,6 +11,8 @@ import type {
   InitEngineOptions,
   RawCalibrationSolution,
   RectifierInfo,
+  RenderCharucoRequest,
+  RenderedCharucoSheet,
   UndistortOutputInfo,
   UndistortSettings,
   VisionWorkerApi,
@@ -50,6 +54,139 @@ class RectifierStore {
 }
 
 const rectifiers = new RectifierStore();
+
+/** Sampling resolution for the binary pattern used by the STL generator. */
+const CHARUCO_PATTERN_CELLS_PER_SQUARE = 32;
+
+let charucoCache: {
+  key: string;
+  dictionary: any;
+  board: any;
+  detector: any;
+  charucoParams: any;
+  detectorParams: any;
+  refineParams: any;
+} | null = null;
+
+function disposeCharucoContext(): void {
+  if (!charucoCache) return;
+  const context = charucoCache;
+  charucoCache = null;
+  for (const resource of [
+    context.detector,
+    context.refineParams,
+    context.detectorParams,
+    context.charucoParams,
+    context.board,
+    context.dictionary,
+  ]) {
+    try {
+      resource?.delete?.();
+    } catch {
+      // Already released by an earlier failure.
+    }
+  }
+}
+
+function getCharucoContext(cvModule: any, target: CharucoSpec) {
+  const key = JSON.stringify([
+    target.squaresX,
+    target.squaresY,
+    target.squareSizeMm,
+    target.markerSizeMm,
+    target.dictionary,
+    Boolean(target.legacyPattern),
+  ]);
+  if (charucoCache?.key === key) return charucoCache;
+
+  disposeCharucoContext();
+  const dictionary = cvModule.getPredefinedDictionary(cvModule.DICT_APRILTAG_36h11);
+  // The JS binding requires the optional ids argument explicitly; an empty
+  // Mat asks the board to use the first markers in the dictionary.
+  const emptyIds = new cvModule.Mat();
+  let board: any;
+  try {
+    board = new cvModule.aruco_CharucoBoard(
+      new cvModule.Size(target.squaresX, target.squaresY),
+      target.squareSizeMm,
+      target.markerSizeMm,
+      dictionary,
+      emptyIds,
+    );
+  } finally {
+    emptyIds.delete();
+  }
+  board.setLegacyPattern(Boolean(target.legacyPattern));
+  const charucoParams = new cvModule.aruco_CharucoParameters();
+  const detectorParams = new cvModule.aruco_DetectorParameters();
+  const refineParams = new cvModule.aruco_RefineParameters(10, 3, true);
+  const detector = new cvModule.aruco_CharucoDetector(board, charucoParams, detectorParams, refineParams);
+  charucoCache = { key, dictionary, board, detector, charucoParams, detectorParams, refineParams };
+  return charucoCache;
+}
+
+function detectCheckerboardCorners(
+  cvModule: any,
+  gray: any,
+  innerCols: number,
+  innerRows: number,
+): { found: boolean; corners: Float32Array } {
+  const corners = new cvModule.Mat();
+  try {
+    const pattern = new cvModule.Size(innerCols, innerRows);
+    const flags = cvModule.CALIB_CB_ADAPTIVE_THRESH | cvModule.CALIB_CB_NORMALIZE_IMAGE;
+    const found = cvModule.findChessboardCorners(gray, pattern, corners, flags);
+    if (!found) return { found: false, corners: new Float32Array(0) };
+    try {
+      cvModule.cornerSubPix(
+        gray,
+        corners,
+        new cvModule.Size(11, 11),
+        new cvModule.Size(-1, -1),
+        new cvModule.TermCriteria(
+          cvModule.TermCriteria_COUNT | cvModule.TermCriteria_EPS,
+          30,
+          0.001,
+        ),
+      );
+    } catch {
+      // findChessboardCorners already refines corners on recent OpenCV
+      // releases. Keep those if the extra refinement is unavailable.
+    }
+    const cornerData = new Float32Array(corners.data32F);
+    return { found: cornerData.length > 0, corners: cornerData };
+  } finally {
+    corners.delete();
+  }
+}
+
+function detectCharucoBoard(
+  cvModule: any,
+  gray: any,
+  target: CharucoSpec,
+): { found: boolean; corners: Float32Array; ids?: Int32Array } {
+  const context = getCharucoContext(cvModule, target);
+  const charucoCorners = new cvModule.Mat();
+  const charucoIds = new cvModule.Mat();
+  const markerCorners = new cvModule.MatVector();
+  const markerIds = new cvModule.Mat();
+  try {
+    context.detector.detectBoard(gray, charucoCorners, charucoIds, markerCorners, markerIds);
+    const count = charucoCorners.rows;
+    const cornerData = new Float32Array(charucoCorners.data32F ?? []);
+    const ids = new Int32Array(charucoIds.data32S ?? []);
+    if (count < MIN_CHARUCO_CORNERS || cornerData.length !== count * 2 || ids.length !== count) {
+      return { found: false, corners: new Float32Array(0) };
+    }
+    return { found: true, corners: cornerData, ids };
+  } finally {
+    markerIds.delete();
+    markerCorners.delete();
+    charucoIds.delete();
+    charucoCorners.delete();
+  }
+}
+
 
 async function init(options: InitEngineOptions): Promise<EngineInfo> {
   if (cv && info) return info;
@@ -162,44 +299,38 @@ async function detectBoard(image: ImageBitmap, request: DetectBoardRequest): Pro
 
   let src: any = null;
   let gray: any = null;
-  let corners: any = null;
   try {
     src = cvModule.matFromImageData(imageData);
     gray = new cvModule.Mat();
     cvModule.cvtColor(src, gray, cvModule.COLOR_RGBA2GRAY);
-    corners = new cvModule.Mat();
-    const pattern = new cvModule.Size(request.target.innerCols, request.target.innerRows);
-    const flags = cvModule.CALIB_CB_ADAPTIVE_THRESH | cvModule.CALIB_CB_NORMALIZE_IMAGE;
-    const found = cvModule.findChessboardCorners(gray, pattern, corners, flags);
 
-    let cornerData = new Float32Array(0);
-    if (found) {
-      try {
-        cvModule.cornerSubPix(
-          gray,
-          corners,
-          new cvModule.Size(11, 11),
-          new cvModule.Size(-1, -1),
-          new cvModule.TermCriteria(
-            cvModule.TermCriteria_COUNT | cvModule.TermCriteria_EPS,
-            30,
-            0.001,
-          ),
-        );
-      } catch {
-        // findChessboardCorners already refines corners on recent OpenCV
-        // releases. Keep those if the extra refinement is unavailable.
-      }
-      cornerData = new Float32Array(corners.data32F);
+    let corners: Float32Array = new Float32Array(0);
+    let ids: Int32Array | undefined;
+    let found = false;
+
+    if (request.target.kind === 'checkerboard') {
+      const result = detectCheckerboardCorners(
+        cvModule,
+        gray,
+        request.target.innerCols,
+        request.target.innerRows,
+      );
+      found = result.found;
+      corners = result.corners;
+    } else {
+      const result = detectCharucoBoard(cvModule, gray, request.target);
+      found = result.found;
+      corners = result.corners;
+      ids = result.ids;
     }
 
     return {
-      found: Boolean(found) && cornerData.length > 0,
-      corners: cornerData,
+      found,
+      corners,
+      ...(ids ? { ids } : {}),
       metrics: request.analyze ? computeMetrics(cvModule, gray) : undefined,
     };
   } finally {
-    corners?.delete();
     gray?.delete();
     src?.delete();
   }
@@ -207,24 +338,11 @@ async function detectBoard(image: ImageBitmap, request: DetectBoardRequest): Pro
 
 async function calibrate(request: CalibrationRequest): Promise<RawCalibrationSolution> {
   const cvModule = requireCv();
-  const cols = request.target.innerCols;
-  const rows = request.target.innerRows;
-  const count = cols * rows;
-  const square = request.target.squareSizeMm;
   const flags = request.model === 'rational' ? cvModule.CALIB_RATIONAL_MODEL : 0;
-
-  const objectPoints = new cvModule.Mat(count, 1, cvModule.CV_32FC3);
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const index = (row * cols + col) * 3;
-      objectPoints.data32F[index] = col * square;
-      objectPoints.data32F[index + 1] = row * square;
-      objectPoints.data32F[index + 2] = 0;
-    }
-  }
 
   const objectVector = new cvModule.MatVector();
   const imageVector = new cvModule.MatVector();
+  let checkerboardObjectPoints: any = null;
   const cameraMatrix = new cvModule.Mat();
   const distCoeffs = new cvModule.Mat();
   const rvecs = new cvModule.MatVector();
@@ -234,15 +352,70 @@ async function calibrate(request: CalibrationRequest): Promise<RawCalibrationSol
   const perViewErrors = new cvModule.Mat();
 
   try {
-    for (const view of request.views) {
-      if (view.corners.length !== count * 2) {
-        throw new Error(`A view has ${view.corners.length / 2} corners; expected ${count}.`);
+    if (request.target.kind === 'checkerboard') {
+      const cols = request.target.innerCols;
+      const rows = request.target.innerRows;
+      const count = cols * rows;
+      const square = request.target.squareSizeMm;
+      checkerboardObjectPoints = new cvModule.Mat(count, 1, cvModule.CV_32FC3);
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          const index = (row * cols + col) * 3;
+          checkerboardObjectPoints.data32F[index] = col * square;
+          checkerboardObjectPoints.data32F[index + 1] = row * square;
+          checkerboardObjectPoints.data32F[index + 2] = 0;
+        }
       }
-      objectVector.push_back(objectPoints);
-      const imagePoints = new cvModule.Mat(count, 1, cvModule.CV_32FC2);
-      imagePoints.data32F.set(view.corners);
-      imageVector.push_back(imagePoints);
-      imagePoints.delete();
+
+      for (const view of request.views) {
+        if (view.corners.length !== count * 2) {
+          throw new Error(`A view has ${view.corners.length / 2} corners; expected ${count}.`);
+        }
+        objectVector.push_back(checkerboardObjectPoints);
+        const imagePoints = new cvModule.Mat(count, 1, cvModule.CV_32FC2);
+        imagePoints.data32F.set(view.corners);
+        imageVector.push_back(imagePoints);
+        imagePoints.delete();
+      }
+    } else {
+      const context = getCharucoContext(cvModule, request.target);
+      for (const view of request.views) {
+        if (!view.ids || view.ids.length * 2 !== view.corners.length) {
+          throw new Error('A ChArUco view is missing its corner identifiers.');
+        }
+        if (view.ids.length < 4) {
+          throw new Error(
+            `A ChArUco view only has ${view.ids.length} detected corners; at least 4 are needed.`,
+          );
+        }
+        // The generated binding maps InputArrayOfArrays to vector<Mat>. For
+        // ChArUco matching OpenCV expects one single-point Mat per corner.
+        const cornersVector = new cvModule.MatVector();
+        const idsMat = new cvModule.Mat(view.ids.length, 1, cvModule.CV_32SC1);
+        idsMat.data32S.set(view.ids);
+        const objectPoints = new cvModule.Mat();
+        const imagePoints = new cvModule.Mat();
+        try {
+          for (let i = 0; i < view.ids.length; i += 1) {
+            const point = new cvModule.Mat(1, 1, cvModule.CV_32FC2);
+            point.data32F[0] = view.corners[i * 2] ?? 0;
+            point.data32F[1] = view.corners[i * 2 + 1] ?? 0;
+            cornersVector.push_back(point);
+            point.delete();
+          }
+          context.board.matchImagePoints(cornersVector, idsMat, objectPoints, imagePoints);
+          if (objectPoints.rows !== view.ids.length || imagePoints.rows !== view.ids.length) {
+            throw new Error('OpenCV could not match ChArUco corners to board points.');
+          }
+          objectVector.push_back(objectPoints);
+          imageVector.push_back(imagePoints);
+        } finally {
+          imagePoints.delete();
+          objectPoints.delete();
+          idsMat.delete();
+          cornersVector.delete();
+        }
+      }
     }
 
     const rms = cvModule.calibrateCameraExtended(
@@ -285,7 +458,7 @@ async function calibrate(request: CalibrationRequest): Promise<RawCalibrationSol
       flags,
     };
   } finally {
-    objectPoints.delete();
+    checkerboardObjectPoints?.delete();
     objectVector.delete();
     imageVector.delete();
     cameraMatrix.delete();
@@ -295,6 +468,53 @@ async function calibrate(request: CalibrationRequest): Promise<RawCalibrationSol
     stdIntrinsics.delete();
     stdExtrinsics.delete();
     perViewErrors.delete();
+  }
+}
+
+async function renderCharucoSheet(request: RenderCharucoRequest): Promise<RenderedCharucoSheet> {
+  const cvModule = requireCv();
+  const target = request.target;
+  const context = getCharucoContext(cvModule, target);
+  const cellsPerSquare = CHARUCO_PATTERN_CELLS_PER_SQUARE;
+  const pixelsPerSquare = Math.max(cellsPerSquare, Math.round(request.pixelsPerSquare));
+  const width = pixelsPerSquare * target.squaresX;
+  const height = pixelsPerSquare * target.squaresY;
+  const image = new cvModule.Mat();
+  try {
+    context.board.generateImage(new cvModule.Size(width, height), image, 0, 1);
+    if (image.cols !== width || image.rows !== height || image.channels() !== 1) {
+      throw new Error('OpenCV returned an unexpected ChArUco board image.');
+    }
+    const gray: Uint8Array = image.data;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i += 1) {
+      const value = gray[i] ?? 255;
+      const o = i * 4;
+      rgba[o] = value;
+      rgba[o + 1] = value;
+      rgba[o + 2] = value;
+      rgba[o + 3] = 255;
+    }
+    const canvas = new OffscreenCanvas(width, height);
+    const renderContext = canvas.getContext('2d');
+    if (!renderContext) throw new Error('OffscreenCanvas 2D is not available in this browser.');
+    renderContext.putImageData(new ImageData(rgba, width, height), 0, 0);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+
+    const columns = target.squaresX * cellsPerSquare;
+    const rows = target.squaresY * cellsPerSquare;
+    const data = new Uint8Array(columns * rows);
+    for (let row = 0; row < rows; row += 1) {
+      const sourceY = Math.min(height - 1, Math.floor(((row + 0.5) * pixelsPerSquare) / cellsPerSquare));
+      for (let col = 0; col < columns; col += 1) {
+        const sourceX = Math.min(width - 1, Math.floor(((col + 0.5) * pixelsPerSquare) / cellsPerSquare));
+        data[row * columns + col] = (gray[sourceY * width + sourceX] ?? 255) < 128 ? 1 : 0;
+      }
+    }
+    const pattern: CharucoPattern = { cellsPerSquare, columns, rows, data };
+    return { blob, width, height, pattern };
+  } finally {
+    image.delete();
   }
 }
 
@@ -523,6 +743,7 @@ async function disposeRectifier(sessionId: string): Promise<void> {
 const api: VisionWorkerApi = {
   init,
   detectBoard,
+  renderCharucoSheet,
   calibrate,
   undistortStill,
   createRectifier,

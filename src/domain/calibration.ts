@@ -1,5 +1,5 @@
 import type { CalibrationModel, EngineInfo, ImageMetrics } from './engine';
-import type { CheckerboardSpec } from './target';
+import type { TargetSpec } from './target';
 
 export interface CalibrationQualityWarning {
   code: string;
@@ -28,7 +28,7 @@ export interface CalibrationResult {
   name: string;
   createdAt: number;
   engine: EngineInfo;
-  target: CheckerboardSpec;
+  target: TargetSpec;
   model: CalibrationModel;
   /** Pixel size of the canonical frame the intrinsics belong to. */
   imageSize: { width: number; height: number };

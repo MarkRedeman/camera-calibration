@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Rotate3D, RotateCcw } from 'lucide-react';
-import { isCheckerboardCellDark } from '@/domain/target';
-import { squareColumns, squareRows } from '@/domain/target';
-import type { CheckerboardSpec } from '@/domain/target';
+import { isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/domain/target';
+import type { CheckerboardSpec, TargetSpec } from '@/domain/target';
 import type { SheetGeometry, StlSheetOptions } from '@/lib/sheets/geometry';
-import { buildSheetGeometry } from '@/lib/sheets/geometry';
 import type { PdfSheetOptions } from '@/lib/sheets/pdf';
 import { PAPER_SIZES_MM, pageSizeMm } from '@/lib/sheets/pdf';
 import { boardHeightMm, boardWidthMm } from '@/domain/target';
@@ -36,7 +34,15 @@ function PatternSquares({ spec }: { spec: CheckerboardSpec }) {
   );
 }
 
-export function PdfPagePreview({ spec, options }: { spec: CheckerboardSpec; options: PdfSheetOptions }) {
+export function PdfPagePreview({
+  spec,
+  options,
+  charucoImageUrl,
+}: {
+  spec: TargetSpec;
+  options: PdfSheetOptions;
+  charucoImageUrl?: string | null;
+}) {
   const page = pageSizeMm(options.paper, options.orientation);
   const boardW = boardWidthMm(spec);
   const boardH = boardHeightMm(spec);
@@ -51,13 +57,27 @@ export function PdfPagePreview({ spec, options }: { spec: CheckerboardSpec; opti
         className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-[4px] bg-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] ring-1 ring-black/20"
         style={{ aspectRatio: `${aspect}` }}
         role="img"
-        aria-label={`Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.innerCols} by ${spec.innerRows} checkerboard`}
+        aria-label={
+          isCharuco(spec)
+            ? `Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.squaresX} by ${spec.squaresY} ChArUco board`
+            : `Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.innerCols} by ${spec.innerRows} checkerboard`
+        }
       >
         <div
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[54%] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]"
           style={{ width: `${widthPct}%`, height: `${heightPct}%` }}
         >
-          <PatternSquares spec={spec} />
+          {isCharuco(spec) ? (
+            charucoImageUrl ? (
+              <img src={charucoImageUrl} alt="" aria-hidden className="h-full w-full object-fill" draggable={false} />
+            ) : (
+              <div className="grid h-full w-full place-items-center bg-white font-mono text-[0.6rem] uppercase tracking-[0.12em] text-neutral-400">
+                Rendering AprilTag board…
+              </div>
+            )
+          ) : (
+            <PatternSquares spec={spec} />
+          )}
         </div>
         <div className="absolute bottom-[4%] left-[6%] right-[6%]">
           <div className="flex items-center gap-2">
@@ -126,9 +146,10 @@ function PlateModel({
     invalidate();
   }, [invalidate, pitch, yaw, geometry, options]);
 
-  const light = options.invertParity ? '#1d1f22' : '#e8e8e3';
-  const dark = options.invertParity ? '#f1f1ec' : '#17191c';
-  const base = options.invertParity ? '#0f1114' : '#d7d7d0';
+  const inverted = geometry.invertParity;
+  const light = inverted ? '#1d1f22' : '#e8e8e3';
+  const dark = inverted ? '#f1f1ec' : '#17191c';
+  const base = inverted ? '#0f1114' : '#d7d7d0';
 
   return (
     <>
@@ -140,21 +161,32 @@ function PlateModel({
           <boxGeometry args={[geometry.totalWidthMm, geometry.totalHeightMm, geometry.baseThicknessMm]} />
           <meshStandardMaterial color={base} roughness={0.74} metalness={0.03} />
         </mesh>
-        {geometry.squares.map((square, index) => {
-          const x = square.xMm + square.sizeMm / 2 - geometry.totalWidthMm / 2;
-          const y = geometry.totalHeightMm / 2 - (square.yMm + square.sizeMm / 2);
-          const depth = square.raised ? geometry.padReliefMm : 0.06;
-          return (
-            <mesh key={index} position={[x, y, depth / 2]}>
-              <boxGeometry args={[square.sizeMm, square.sizeMm, depth]} />
-              <meshStandardMaterial
-                color={square.dark ? dark : light}
-                roughness={0.62}
-                metalness={0.04}
-              />
-            </mesh>
-          );
-        })}
+        {geometry.squares.length > 0
+          ? geometry.squares.map((square, index) => {
+              const x = square.xMm + square.sizeMm / 2 - geometry.totalWidthMm / 2;
+              const y = geometry.totalHeightMm / 2 - (square.yMm + square.sizeMm / 2);
+              const depth = square.raised ? geometry.padReliefMm : 0.06;
+              return (
+                <mesh key={index} position={[x, y, depth / 2]}>
+                  <boxGeometry args={[square.sizeMm, square.sizeMm, depth]} />
+                  <meshStandardMaterial
+                    color={square.dark ? dark : light}
+                    roughness={0.62}
+                    metalness={0.04}
+                  />
+                </mesh>
+              );
+            })
+          : geometry.raisedRects.map((rect, index) => {
+              const x = rect.xMm + rect.widthMm / 2 - geometry.totalWidthMm / 2;
+              const y = geometry.totalHeightMm / 2 - (rect.yMm + rect.heightMm / 2);
+              return (
+                <mesh key={index} position={[x, y, geometry.padReliefMm / 2]}>
+                  <boxGeometry args={[rect.widthMm, rect.heightMm, geometry.padReliefMm]} />
+                  <meshStandardMaterial color={dark} roughness={0.62} metalness={0.04} />
+                </mesh>
+              );
+            })}
       </group>
     </>
   );
@@ -163,11 +195,12 @@ function PlateModel({
 export function StlPlatePreview({
   spec,
   options,
+  geometry,
 }: {
-  spec: CheckerboardSpec;
+  spec: TargetSpec;
   options: StlSheetOptions;
+  geometry: SheetGeometry;
 }) {
-  const geometry: SheetGeometry = useMemo(() => buildSheetGeometry(spec, options), [spec, options]);
   const [pitch, setPitch] = useState(INITIAL_PITCH);
   const [yaw, setYaw] = useState(INITIAL_YAW);
   const [dragging, setDragging] = useState(false);
@@ -239,7 +272,7 @@ export function StlPlatePreview({
         <div
           role="application"
           tabIndex={0}
-          aria-label={`Interactive 3D plate preview, ${geometry.totalWidthMm} by ${geometry.totalHeightMm} millimetres with raised checkerboard pads. Drag or use the arrow keys to rotate.`}
+          aria-label={`Interactive 3D plate preview, ${geometry.totalWidthMm} by ${geometry.totalHeightMm} millimetres with ${isCharuco(spec) ? 'raised ChArUco pattern' : 'raised checkerboard pads'}. Drag or use the arrow keys to rotate.`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endDrag}

@@ -43,6 +43,7 @@ export async function solveWorkspace(
     views: included.map((image) => ({
       imageId: image.id,
       corners: new Float32Array(image.detection.corners),
+      ...(image.detection.ids ? { ids: new Int32Array(image.detection.ids) } : {}),
     })),
   });
 

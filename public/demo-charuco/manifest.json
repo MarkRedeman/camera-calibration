@@ -1,0 +1,79 @@
+{
+  "name": "Synthetic wide-angle ChArUco set (AprilTag 36h11)",
+  "description": "16 distorted photos of a 6 \u00d7 4 ChArUco board with 30 mm squares and 22.5 mm AprilTag 36h11 markers.",
+  "target": {
+    "kind": "charuco",
+    "squaresX": 6,
+    "squaresY": 4,
+    "squareSizeMm": 30.0,
+    "markerSizeMm": 22.5,
+    "dictionary": "APRILTAG_36H11",
+    "legacyPattern": false
+  },
+  "images": [
+    {
+      "file": "view-01.jpg",
+      "name": "ChArUco view 01"
+    },
+    {
+      "file": "view-02.jpg",
+      "name": "ChArUco view 02"
+    },
+    {
+      "file": "view-03.jpg",
+      "name": "ChArUco view 03"
+    },
+    {
+      "file": "view-04.jpg",
+      "name": "ChArUco view 04"
+    },
+    {
+      "file": "view-05.jpg",
+      "name": "ChArUco view 05"
+    },
+    {
+      "file": "view-06.jpg",
+      "name": "ChArUco view 06"
+    },
+    {
+      "file": "view-07.jpg",
+      "name": "ChArUco view 07"
+    },
+    {
+      "file": "view-08.jpg",
+      "name": "ChArUco view 08"
+    },
+    {
+      "file": "view-09.jpg",
+      "name": "ChArUco view 09"
+    },
+    {
+      "file": "view-10.jpg",
+      "name": "ChArUco view 10"
+    },
+    {
+      "file": "view-11.jpg",
+      "name": "ChArUco view 11"
+    },
+    {
+      "file": "view-12.jpg",
+      "name": "ChArUco view 12"
+    },
+    {
+      "file": "view-13.jpg",
+      "name": "ChArUco view 13"
+    },
+    {
+      "file": "view-14.jpg",
+      "name": "ChArUco view 14"
+    },
+    {
+      "file": "view-15.jpg",
+      "name": "ChArUco view 15"
+    },
+    {
+      "file": "view-16.jpg",
+      "name": "ChArUco view 16"
+    }
+  ]
+}
