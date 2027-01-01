@@ -1,5 +1,6 @@
 import { expect, test } from '@rstest/playwright';
 import { fileURLToPath } from 'node:url';
+import { downloadFrom } from './helpers';
 
 const DEMO_TEST_PHOTO = fileURLToPath(new URL('../../public/demo/test-scene.jpg', import.meta.url));
 
@@ -76,9 +77,7 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await expect(page.getByText('Still image', { exact: true })).toBeVisible();
   await expect(page.getByText(/Could not show the corrected/)).toHaveCount(0);
 
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download undistorted' }).click();
-  const download = await downloadPromise;
+  const download = await downloadFrom(page, () => page.getByRole('button', { name: 'Download undistorted' }).click());
   expect(download.suggestedFilename()).toContain('test-scene-undistorted.png');
 
   // Code examples panel follows the Compare controls and reflects language, task and alpha.
@@ -103,9 +102,9 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await expect(pythonPose).toContainText('Rodrigues');
 
   await page.getByRole('radio', { name: 'Undistort an image' }).click();
-  const codeDownloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download code example' }).click();
-  const codeDownload = await codeDownloadPromise;
+  const codeDownload = await downloadFrom(page, () =>
+    page.getByRole('button', { name: 'Download code example' }).click(),
+  );
   expect(codeDownload.suggestedFilename()).toContain('undistort.py');
 
   // The solution and photos survive a reload via IndexedDB; a refresh shows

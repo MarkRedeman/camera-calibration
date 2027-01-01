@@ -1,4 +1,5 @@
 import { expect, test } from '@rstest/playwright';
+import { downloadFrom } from './helpers';
 
 test('ChArUco target previews, downloads, calibrates the AprilTag demo set and compares', async ({ page, serve }) => {
   const pageErrors: string[] = [];
@@ -15,23 +16,22 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   // The worker renders the AprilTag board for previews, the PDF and the STL.
   const pdfButton = page.getByRole('button', { name: 'Download PDF sheet' });
   await expect(pdfButton).toBeEnabled({ timeout: 30_000 });
-  const pdfPromise = page.waitForEvent('download');
-  await pdfButton.click();
-  expect((await pdfPromise).suggestedFilename()).toBe('charuco_6x4_30mm_a4_landscape.pdf');
+  const pdf = await downloadFrom(page, () => pdfButton.click());
+  expect(pdf.suggestedFilename()).toBe('charuco_6x4_30mm_a4_landscape.pdf');
   await expect(page.getByText(/PDF sheet generated/)).toBeVisible();
 
   await page.getByRole('radio', { name: /3D · Printer/ }).click();
   const stlButton = page.getByRole('button', { name: 'Download STL', exact: true });
   await expect(stlButton).toBeEnabled({ timeout: 30_000 });
-  const stlPromise = page.waitForEvent('download');
-  await stlButton.click();
-  expect((await stlPromise).suggestedFilename()).toBe('charuco_6x4_30mm_22.5mm.stl');
+  const stl = await downloadFrom(page, () => stlButton.click());
+  expect(stl.suggestedFilename()).toBe('charuco_6x4_30mm_22.5mm.stl');
   await expect(page.getByText(/Combined STL generated: substrate and raised ChArUco pattern/)).toBeVisible();
   await expect(page.getByRole('application', { name: /Interactive 3D plate preview/ })).toBeVisible();
 
-  const threeMfPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click();
-  expect((await threeMfPromise).suggestedFilename()).toBe('charuco_6x4_30mm_22.5mm_2color_prusaslicer.3mf');
+  const threeMf = await downloadFrom(page, () =>
+    page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click(),
+  );
+  expect(threeMf.suggestedFilename()).toBe('charuco_6x4_30mm_22.5mm_2color_prusaslicer.3mf');
 
   await page.getByRole('button', { name: 'Continue to capture' }).click();
   const targetCard = page.getByTestId('capture-target');
