@@ -74,7 +74,7 @@ export const ProjectionMath = memo(function ProjectionMath({ model, corner }: { 
             <h4 className="font-semibold text-ink">One lens model, many poses</h4>
             <p>The camera matrix K holds the focal lengths and principal point. These intrinsics stay fixed across photos. The extrinsics R and t change with each pose.</p>
             <Formula expression={tex`K=\begin{bmatrix}f_x&0&c_x\\0&f_y&c_y\\0&0&1\end{bmatrix}`} />
-            <p>Pin a photo to use the sheet as the world reference. The inverse pose gives the camera’s orientation and centre in that frame.</p>
+            <p>Pin a photo to use the sheet as the world reference for that placement — for example under a fixed camera, to register several cameras that photographed the same setup, or as a datum for a repeatable rig. The inverse pose gives the camera’s orientation and centre in that frame. Pinning does not change the lens fit, and a single photo’s out-of-plane distance is the least certain part of the pose.</p>
             <Formula expression={tex`R_{\rm camera}=R^\top,\quad \mathbf C=-R^\top\mathbf t`} />
           </div>
           <div className="min-w-0">

@@ -325,6 +325,14 @@ function PinnedReferenceCard({
           With the sheet fixed where it was in <span className="text-ink-soft">{viewName}</span>, this is the camera
           pose <span className="font-mono text-ink-mid">[Rᵀ | −Rᵀt]</span> in that world frame.
         </p>
+        <p className="mt-2 text-xs leading-5 text-ink-mute">
+          Use it for measurements or projections on the sheet plane, to register another camera that saw the same
+          placement, or as a datum for a repeatable rig. Use this pose in the code examples on Compare.
+        </p>
+        <p className="mt-2 text-xs leading-5 text-ink-faint">
+          The pose comes from one photo, so its out-of-plane distance is the least certain component for a flat sheet.
+          For better accuracy, average repeated placements externally.
+        </p>
         <div className="mt-2 space-y-1 font-mono text-xs text-ink-soft">
           <p>C = ({reference.cameraCenter.map((v) => fmt(v, 1)).join(', ')}) mm</p>
         </div>
@@ -356,8 +364,10 @@ export function ExtrinsicsPanel({
         <h3 className="text-lg font-semibold tracking-[-0.02em]">Where the board was in each photo</h3>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-mute">
           One rigid pose per view: <span className="text-ink-soft">rvec</span> and{' '}
-          <span className="text-ink-soft">tvec</span> move the board into camera coordinates, in millimetres. Pin a view
-          to define a single world frame for the camera extrinsic.
+          <span className="text-ink-soft">tvec</span> move the board into camera coordinates, in millimetres, and each
+          view already has its own pose. Pinning declares the sheet’s placement in one photo as the world frame, giving
+          a single camera extrinsic for that placement. It does not change the lens fit or intrinsics, and undistortion
+          never needs it; when the camera moves freely, a pin is only a labelling convention.
         </p>
       </div>
 
@@ -376,7 +386,10 @@ export function ExtrinsicsPanel({
         />
       ) : (
         <p className="rounded-xl border border-line/70 bg-paper/45 px-4 py-3 text-xs leading-5 text-ink-faint">
-          Pin a view to define a world frame. Pinning changes the reported camera pose, not the lens fit.
+          Pin a view when a fixed camera looks at a work surface or fixture and the sheet sits in a repeatable reference
+          position, when registering multiple cameras that photographed the same sheet placement, or to give a
+          repeatable rig a datum. Choose a view where the sheet is large in frame and, if the setup allows, slightly
+          tilted: the out-of-plane distance is the least certain part of a single-view pose.
         </p>
       )}
     </Panel>

@@ -54,7 +54,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] `calibrateCameraExtended` solve with RMS, per-view errors, standard deviations, intrinsics, FOV, extrinsics table. ChArUco object points come from `CharucoBoard.matchImagePoints` using detected IDs, so partial views contribute only detected corners.
 - [x] Quality warnings (view count, RMS, outlier candidates, focal plausibility, principal point, little tilt, rational overfit risk).
 - [x] Include/exclude views, outlier marking, re-solve, stale-result fingerprint banner.
-- [x] World-reference pinning with camera-in-board-frame pose.
+- [x] World-reference pinning with camera-in-board-frame pose, plus clearer help text on what pinning is for (fixed camera/fixture, multi-camera registration, rig datum), when undistortion does not need it, and the single-view out-of-plane accuracy caveat. Mirrored in the home math explainer.
 - [x] Rename, JSON export/copy, in-place library updates, solution persisted in IndexedDB.
 - [x] Calibration cancel/recover.
 
