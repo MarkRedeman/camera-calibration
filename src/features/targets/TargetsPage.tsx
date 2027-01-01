@@ -8,8 +8,6 @@ import {
   Info,
   Printer,
   Ruler,
-  ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { Alert, Badge, Button, Panel, SectionHeading } from '@/components/ui/primitives';
 import { Checkbox, NumberField, SelectField, TextField } from '@/components/ui/forms';
@@ -19,7 +17,6 @@ import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
 import {
   boardHeightMm,
   boardWidthMm,
-  CHARUCO_DICTIONARIES,
   CHARUCO_STL_MARKER_RATIO,
   DEFAULT_CHARUCO_SPEC,
   innerCornerCount,
@@ -48,7 +45,6 @@ import {
 } from '@/lib/sheets/geometry';
 import {
   DEFAULT_PDF_OPTIONS,
-  PAPER_SIZES_MM,
   describePdfFit,
   generateSheetPdf,
   pdfFileName,
@@ -173,6 +169,8 @@ interface PendingChange {
   name?: string;
 }
 
+type PrintMode = 'paper' | 'plate';
+
 export function TargetsPage() {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
@@ -182,6 +180,7 @@ export function TargetsPage() {
 
   const [pdfOptions, setPdfOptions] = useState<PdfSheetOptions>(DEFAULT_PDF_OPTIONS);
   const [stlOptions, setStlOptions] = useState<StlSheetOptions>(DEFAULT_STL_OPTIONS);
+  const [printMode, setPrintMode] = useState<PrintMode>('paper');
   const [bedId, setBedId] = useState(PRINTER_BEDS.find((bed) => bed.id === 'bambu-x1-p1')?.id ?? PRINTER_BEDS[0]!.id);
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
   const [busy, setBusy] = useState<'pdf' | StlPart | null>(null);
@@ -373,7 +372,7 @@ export function TargetsPage() {
   const displayDepth = stlOptions.baseThicknessMm + stlOptions.padReliefMm;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[70rem] space-y-5">
       <SectionHeading
         eyebrow="Step 1 · Calibration target"
         title="Pick a target. Print it flat, or print it in 3D."
@@ -388,253 +387,300 @@ export function TargetsPage() {
           </Button>
         }
       >
-        Calibrate with a classic checkerboard or a ChArUco board powered by AprilTag 36h11 markers. Use the same target
-        when you capture and calibrate — a PDF sheet and a 3D-printed plate of the same geometry are interchangeable.
+        Choose the board geometry once; the PDF sheet and 3D-printed plate use the same measurements.
       </SectionHeading>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
-        <div className="space-y-5">
-          <Panel className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">Target type</p>
-                <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Which board will you print?</h3>
-              </div>
-              <Badge tone="signal">
-                <ShieldCheck className="size-3" aria-hidden /> {charuco ? `up to ${totalCorners} corners per view` : `${totalCorners} corners per view`}
-              </Badge>
-            </div>
+      <Panel className="space-y-5">
+        <div>
+          <p className="eyebrow">Board geometry</p>
+          <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Which board will you print?</h3>
+        </div>
 
-            <div role="radiogroup" aria-label="Calibration target type" className="grid gap-3 md:grid-cols-2">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!charuco}
-                onClick={() => switchKind('checkerboard')}
-                className={`rounded-[4px] border p-4 text-left transition-colors ${
-                  !charuco
-                    ? 'border-signal-400/50 bg-signal-950/40'
-                    : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-mist-100">Checkerboard</span>
-                  <span className={`grid size-5 place-items-center rounded-full border ${!charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
-                    <Check className="size-3" aria-hidden />
-                  </span>
-                </span>
-                <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Classic · simplest</span>
-                <span className="mt-2 block text-xs leading-5 text-mist-400">
-                  Pure black-and-white squares. The whole board must be visible in every photo.
-                </span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={charuco}
-                onClick={() => switchKind('charuco')}
-                className={`rounded-[4px] border p-4 text-left transition-colors ${
-                  charuco
-                    ? 'border-signal-400/50 bg-signal-950/40'
-                    : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-mist-100">ChArUco · AprilTag 36h11</span>
-                  <span className={`grid size-5 place-items-center rounded-full border ${charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
-                    <Check className="size-3" aria-hidden />
-                  </span>
-                </span>
-                <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Robust · partial views</span>
-                <span className="mt-2 block text-xs leading-5 text-mist-400">
-                  Adds AprilTag markers to the white squares. Marker IDs recover corners even when part of the board is hidden or glared.
-                </span>
-              </button>
-            </div>
+        <div role="radiogroup" aria-label="Calibration target type" className="grid gap-3 md:grid-cols-2">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!charuco}
+            onClick={() => switchKind('checkerboard')}
+            className={`rounded-[4px] border p-4 text-left transition-colors ${
+              !charuco
+                ? 'border-signal-400/50 bg-signal-950/40'
+                : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
+            }`}
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-mist-100">Checkerboard</span>
+              <span className={`grid size-5 place-items-center rounded-full border ${!charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
+                <Check className="size-3" aria-hidden />
+              </span>
+            </span>
+            <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Classic · simplest</span>
+            <span className="mt-2 block text-xs leading-5 text-mist-400">
+              Classic squares. The whole board must be visible in every photo.
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={charuco}
+            onClick={() => switchKind('charuco')}
+            className={`rounded-[4px] border p-4 text-left transition-colors ${
+              charuco
+                ? 'border-signal-400/50 bg-signal-950/40'
+                : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
+            }`}
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-mist-100">ChArUco · AprilTag 36h11</span>
+              <span className={`grid size-5 place-items-center rounded-full border ${charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
+                <Check className="size-3" aria-hidden />
+              </span>
+            </span>
+            <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Robust · partial views</span>
+            <span className="mt-2 block text-xs leading-5 text-mist-400">
+              AprilTag markers tolerate partial views, glare and rotation.
+            </span>
+          </button>
+        </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <TextField
-                label="Target name"
-                value={workspace.targetName}
-                onValueChange={(name) => dispatch({ type: 'setTarget', spec, name })}
-                placeholder={charuco ? 'Office ChArUco board' : 'Office checkerboard'}
-                optional
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <TextField
+            label="Target name"
+            value={workspace.targetName}
+            onValueChange={(name) => dispatch({ type: 'setTarget', spec, name })}
+            placeholder={charuco ? 'Office ChArUco board' : 'Office checkerboard'}
+            optional
+          />
+          {isCheckerboard(spec) ? (
+            <>
+              <NumberField
+                label="Inner corner columns"
+                value={spec.innerCols}
+                min={3}
+                max={20}
+                onChange={(innerCols) => patchCheckerboard({ innerCols })}
               />
-              {isCheckerboard(spec) ? (
-                <>
-                  <NumberField
-                    label="Inner corner columns"
-                    value={spec.innerCols}
-                    min={3}
-                    max={20}
-                    onChange={(innerCols) => patchCheckerboard({ innerCols })}
-                    hint="Corners, not squares."
-                  />
-                  <NumberField
-                    label="Inner corner rows"
-                    value={spec.innerRows}
-                    min={3}
-                    max={15}
-                    onChange={(innerRows) => patchCheckerboard({ innerRows })}
-                    hint="Must differ from columns."
-                  />
-                  <NumberField
-                    label="Square size"
-                    value={spec.squareSizeMm}
-                    min={5}
-                    max={150}
-                    step={0.5}
-                    suffix="mm"
-                    onChange={(squareSizeMm) => requestChange({ ...spec, squareSizeMm })}
-                    hint="Measure ten squares, divide by ten."
-                  />
-                </>
-              ) : (
-                <>
-                  <NumberField
-                    label="Square columns"
-                    value={spec.squaresX}
-                    min={3}
-                    max={20}
-                    onChange={(squaresX) => patchCharuco({ squaresX })}
-                    hint="Chessboard squares, not corners."
-                  />
-                  <NumberField
-                    label="Square rows"
-                    value={spec.squaresY}
-                    min={3}
-                    max={15}
-                    onChange={(squaresY) => patchCharuco({ squaresY })}
-                    hint="Markers encode the orientation."
-                  />
-                  <NumberField
-                    label="Square size"
-                    value={spec.squareSizeMm}
-                    min={5}
-                    max={150}
-                    step={0.5}
-                    suffix="mm"
-                    onChange={(squareSizeMm) => patchCharuco(addMillimetres(spec, squareSizeMm) as CharucoSpec)}
-                    hint="Marker size scales with it."
-                  />
-                  <NumberField
-                    label="Marker size"
-                    value={spec.markerSizeMm}
-                    min={Math.max(1, Number((spec.squareSizeMm * 0.2).toFixed(2)))}
-                    max={Number((spec.squareSizeMm * 0.95).toFixed(2))}
-                    step={0.25}
-                    suffix="mm"
-                    onChange={(markerSizeMm) => patchCharuco({ markerSizeMm })}
-                    hint={`75% of square = ${(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm.`}
-                  />
-                </>
-              )}
-            </div>
+              <NumberField
+                label="Inner corner rows"
+                value={spec.innerRows}
+                min={3}
+                max={15}
+                onChange={(innerRows) => patchCheckerboard({ innerRows })}
+              />
+              <NumberField
+                label="Square size"
+                value={spec.squareSizeMm}
+                min={5}
+                max={150}
+                step={0.5}
+                suffix="mm"
+                onChange={(squareSizeMm) => requestChange({ ...spec, squareSizeMm })}
+              />
+            </>
+          ) : (
+            <>
+              <NumberField
+                label="Square columns"
+                value={spec.squaresX}
+                min={3}
+                max={20}
+                onChange={(squaresX) => patchCharuco({ squaresX })}
+              />
+              <NumberField
+                label="Square rows"
+                value={spec.squaresY}
+                min={3}
+                max={15}
+                onChange={(squaresY) => patchCharuco({ squaresY })}
+              />
+              <NumberField
+                label="Square size"
+                value={spec.squareSizeMm}
+                min={5}
+                max={150}
+                step={0.5}
+                suffix="mm"
+                onChange={(squareSizeMm) => patchCharuco(addMillimetres(spec, squareSizeMm) as CharucoSpec)}
+              />
+              <NumberField
+                label="Marker size"
+                value={spec.markerSizeMm}
+                min={Math.max(1, Number((spec.squareSizeMm * 0.2).toFixed(2)))}
+                max={Number((spec.squareSizeMm * 0.95).toFixed(2))}
+                step={0.25}
+                suffix="mm"
+                onChange={(markerSizeMm) => patchCharuco({ markerSizeMm })}
+                hint={`75% of square = ${(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm.`}
+              />
+            </>
+          )}
+        </div>
 
-            {charuco && (
-              <>
-                <Alert tone="info" icon={<Info className="size-4" />}>
-                  {CHARUCO_DICTIONARIES[spec.dictionary].label} markers sit inside the white squares and are numbered
-                  automatically. OpenCV still refines the ChArUco corners between squares, so accuracy stays sub-pixel
-                  while partial views, glare and rotation no longer need the whole board in frame.
-                </Alert>
-                {!isCharucoStlAligned(spec) && (
-                  <Alert
-                    tone="warning"
-                    icon={<Info className="size-4" />}
-                    title="STL output needs 75% markers"
-                    action={
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          patchCharuco({
-                            markerSizeMm: Number((spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(3)),
-                          })
-                        }
-                      >
-                        Use {(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm
-                      </Button>
-                    }
-                  >
-                    PDF sheets work at any valid marker size. For 3D printing, keep markers at 75% of the square so
-                    each AprilTag module lands on the printable grid.
-                  </Alert>
-                )}
-              </>
+        <div className="flex items-start gap-2 rounded-[4px] border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-400">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-signal-400" aria-hidden />
+          <p>
+            <strong className="text-mist-200">Why change these?</strong> More columns or rows add corners per view and
+            strengthen the solve, but make the board larger — keep it inside the paper or printer bed. Larger squares
+            are easier to detect from farther away; measure the printed squares and enter the true size so poses stay
+            metric.
+          </p>
+        </div>
+
+        {charuco && !isCharucoStlAligned(spec) && (
+          <Alert
+            tone="warning"
+            icon={<Info className="size-4" />}
+            title="STL output needs 75% markers"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  patchCharuco({
+                    markerSizeMm: Number((spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(3)),
+                  })
+                }
+              >
+                Use {(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm
+              </Button>
+            }
+          >
+            PDF sheets work at any valid marker size. For 3D printing, keep markers at 75% of the square so each
+            AprilTag module lands on the printable grid.
+          </Alert>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-signal-300/10 pt-4 text-xs text-mist-500">
+          <span className="inline-flex items-center gap-1.5">
+            <Ruler className="size-3.5 text-signal-400" aria-hidden />
+            <strong className="font-semibold text-mist-300">{patternWidth} × {patternHeight} mm</strong>
+          </span>
+          <span>{cols} × {rows} squares</span>
+          <span>{charuco ? `Markers: ${spec.markerSizeMm} mm inside ${spec.squareSizeMm} mm squares` : `${totalCorners} inner corners per view`}</span>
+        </div>
+
+        {specErrors.length > 0 && (
+          <Alert tone="warning" icon={<Info className="size-4" />} title="Check the target geometry">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {specErrors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+
+        <div className="space-y-2.5">
+          <p className="eyebrow">Presets</p>
+          <div className="grid gap-2.5 md:grid-cols-3">
+            {presets.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-[4px] border px-3.5 py-3 text-left transition-colors ${
+                    active
+                      ? 'border-signal-400/45 bg-signal-950/45'
+                      : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/30 hover:bg-white/[0.035]'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
+                    {preset.name}
+                    {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Panel>
+
+      <Panel
+        padded={false}
+        className={`flex flex-col overflow-hidden border-t-2 ${
+          printMode === 'paper'
+            ? 'border-t-[#f7f7f4]/80 shadow-[0_0_70px_-50px_rgba(247,247,244,0.7)]'
+            : 'border-t-signal-400/80 shadow-[0_0_70px_-45px_rgba(0,199,253,0.9)]'
+        }`}
+      >
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 ${
+            printMode === 'paper' ? 'bg-[#f7f7f4]/[0.045]' : 'bg-signal-950/25'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span
+              className={`grid size-10 shrink-0 place-items-center rounded-[4px] border ${
+                printMode === 'paper'
+                  ? 'border-[#f7f7f4]/40 bg-[#f7f7f4] text-[#0a0a0c]'
+                  : 'border-signal-400/50 bg-signal-950/75 text-signal-300'
+              }`}
+            >
+              {printMode === 'paper' ? <FileText className="size-5" aria-hidden /> : <Box className="size-5" aria-hidden />}
+            </span>
+            <div>
+              <p
+                className={`font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] ${
+                  printMode === 'paper' ? 'text-mist-300' : 'text-signal-300'
+                }`}
+              >
+                {printMode === 'paper' ? '2D · Paper sheet' : '3D · Printed plate'}
+              </p>
+              <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-mist-100">
+                {printMode === 'paper' ? 'Print a PDF sheet' : 'Print an STL plate'}
+              </h3>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {printMode === 'paper' ? (
+              <Badge tone={pdfFit.fits ? 'signal' : 'amber'}>{pdfFit.fits ? 'Fits page' : 'Does not fit'}</Badge>
+            ) : (
+              <Badge tone={geometry && bedFit?.fits ? 'signal' : 'amber'}>
+                {!geometry ? (charuco ? 'Unavailable' : 'Too large') : bedFit?.fits ? 'Fits bed' : 'Too large'}
+              </Badge>
             )}
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs text-mist-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Ruler className="size-3.5 text-signal-400" aria-hidden />
-                Pattern <strong className="font-semibold text-mist-200">{patternWidth} × {patternHeight} mm</strong>
-              </span>
-              <span>
-                {cols} × {rows} squares {charuco ? `· up to ${totalCorners} ChArUco corners` : `(${totalCorners} inner corners)`}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Info className="size-3.5" aria-hidden />
-                {charuco
-                  ? `Markers: ${spec.markerSizeMm} mm inside ${spec.squareSizeMm} mm squares`
-                  : `OpenCV counts inner corners: ${spec.innerCols} × ${spec.innerRows}, not ${cols} × ${rows}.`}
-              </span>
+            <div
+              role="radiogroup"
+              aria-label="Print format"
+              className="inline-flex rounded-[4px] border border-signal-300/20 bg-ink-950/45 p-1"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={printMode === 'paper'}
+                onClick={() => setPrintMode('paper')}
+                className={`inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                  printMode === 'paper' ? 'bg-[#f7f7f4] text-[#0a0a0c]' : 'text-mist-400 hover:text-mist-100'
+                }`}
+              >
+                <FileText className="size-3.5" aria-hidden /> 2D · Paper
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={printMode === 'plate'}
+                onClick={() => setPrintMode('plate')}
+                className={`inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                  printMode === 'plate' ? 'bg-signal-400 text-[#021a30]' : 'text-mist-400 hover:text-mist-100'
+                }`}
+              >
+                <Box className="size-3.5" aria-hidden /> 3D · Printer
+              </button>
             </div>
+          </div>
+        </div>
 
-            {specErrors.length > 0 && (
-              <Alert tone="warning" icon={<Info className="size-4" />} title="Check the target geometry">
-                <ul className="list-disc space-y-0.5 pl-4">
-                  {specErrors.map((error) => (
-                    <li key={error}>{error}</li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
-
-            <div className="space-y-2.5">
-              <p className="eyebrow">Quick presets</p>
-              <div className="grid gap-2.5 md:grid-cols-3">
-                {presets.map((preset) => {
-                  const active = activePresetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applyPreset(preset)}
-                      className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
-                        active
-                          ? 'border-signal-400/45 bg-signal-950/45'
-                          : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/30 hover:bg-white/[0.035]'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
-                        {preset.name}
-                        {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
-                    </button>
-                  );
-                })}
-              </div>
+        {printMode === 'paper' ? (
+          <div className="grid gap-0 border-t border-[#f7f7f4]/10 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+            <div className="flex items-center bg-[#f7f7f4]/[0.025] px-5 py-5 sm:px-6">
+              <PdfPagePreview spec={spec} options={pdfOptions} charucoImageUrl={activePreview?.url} />
             </div>
-          </Panel>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Panel className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="eyebrow">2D · Paper</p>
-                  <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-[-0.02em]">
-                    <FileText className="size-4 text-signal-300" aria-hidden /> Print a PDF sheet
-                  </h3>
-                </div>
-                <Badge tone={pdfFit.fits ? 'signal' : 'amber'}>{pdfFit.fits ? 'Fits page' : 'Does not fit'}</Badge>
-              </div>
+            <div className="flex flex-col gap-4 border-t border-[#f7f7f4]/10 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
               <p className="text-sm leading-6 text-mist-400">
-                {charuco
-                  ? 'A high-resolution PDF of the ChArUco board rendered by OpenCV, with a 100 mm ruler. '
-                  : 'A vector PDF with a 100 mm ruler. '}
-                Print at <strong className="text-mist-200">100% / Actual size</strong> and turn off “Fit to page”. Check
-                the ruler with a real ruler before calibrating.
+                Print at <strong className="text-mist-200">100% / Actual size</strong>, turn off “Fit to page”, and check
+                the 100 mm ruler before calibrating.
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <SelectField
@@ -664,51 +710,50 @@ export function TargetsPage() {
                 step={1}
                 suffix="mm"
                 onChange={(quietBorderMm) => setPdfOptions((current) => ({ ...current, quietBorderMm }))}
-                hint={charuco ? 'Base paper margin around the board. Marker IDs make detection tolerant of tight borders.' : 'White space around the pattern. It helps OpenCV find the outer squares.'}
               />
-              <Alert tone={pdfFit.fits ? 'info' : 'warning'}>{pdfFit.message}</Alert>
+              {!pdfFit.fits && <Alert tone="warning">{pdfFit.message}</Alert>}
               <div className="mt-auto">
                 <Button
                   variant="primary"
                   icon={<Printer className="size-4" aria-hidden />}
                   onClick={() => void downloadPdf()}
                   loading={busy === 'pdf'}
-                  disabled={
-                    !pdfFit.fits || specErrors.length > 0 || (charuco && engine.state.status !== 'ready')
-                  }
+                  disabled={!pdfFit.fits || specErrors.length > 0 || (charuco && engine.state.status !== 'ready')}
                   className="w-full"
                 >
                   Download PDF sheet
                 </Button>
               </div>
-            </Panel>
-
-            <Panel className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="eyebrow">3D · Printer</p>
-                  <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-[-0.02em]">
-                    <Box className="size-4 text-signal-300" aria-hidden /> Print an STL plate
-                  </h3>
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-0 border-t border-signal-300/15 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+            <div className="bg-[#02182f]/40 px-5 py-5 sm:px-6">
+              {geometry ? (
+                <StlPlatePreview spec={spec} options={effectiveStlOptions} geometry={geometry} />
+              ) : (
+                <div className="flex min-h-64 items-center justify-center rounded-lg border border-signal-300/15 blueprint-well p-6 text-center text-xs leading-5 text-mist-400">
+                  {stlUnavailableReason ?? 'Rendering the ChArUco pattern…'}
                 </div>
-                <Badge tone={geometry && bedFit?.fits ? 'signal' : 'amber'}>
-                  {!geometry ? (charuco ? 'Unavailable' : 'Too large') : bedFit?.fits ? 'Fits bed' : 'Too large'}
-                </Badge>
+              )}
+              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-mist-500">
+                <span>
+                  {charuco
+                    ? geometry
+                      ? `${geometry.raisedRects.length} raised regions · AprilTag 36h11`
+                      : 'ChArUco pattern'
+                    : `${geometry?.raisedSquares.length ?? 0} raised pads`}
+                </span>
+                <span className="num text-right">
+                  {displayWidth} × {displayHeight} × {displayDepth} mm
+                </span>
               </div>
+            </div>
+            <div className="flex flex-col gap-4 border-t border-signal-300/15 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
               <p className="text-sm leading-6 text-mist-400">
-                {charuco ? (
-                  <>
-                    A rigid {stlOptions.baseThicknessMm} mm light substrate with the black squares and AprilTag markers raised{' '}
-                    {stlOptions.padReliefMm} mm in a contrasting filament. The whole plate is{' '}
-                    <strong className="font-semibold text-mist-200">{displayWidth} × {displayHeight} mm</strong>.
-                  </>
-                ) : (
-                  <>
-                    A rigid {stlOptions.baseThicknessMm} mm substrate in your light filament, with the dark squares raised{' '}
-                    {stlOptions.padReliefMm} mm in a contrasting filament. The whole plate is{' '}
-                    <strong className="font-semibold text-mist-200">{displayWidth} × {displayHeight} mm</strong>.
-                  </>
-                )}
+                {charuco
+                  ? 'A flat light plate with the ChArUco pattern raised in a contrasting filament — the same geometry as the PDF.'
+                  : 'A flat light plate with the dark squares raised in a contrasting filament — the same geometry as the PDF.'}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <SelectField label="Printer bed" value={bedId} onValueChange={setBedId} className="col-span-2">
@@ -744,7 +789,6 @@ export function TargetsPage() {
                   step={0.1}
                   suffix="mm"
                   onChange={(padReliefMm) => setStlOptions((current) => ({ ...current, padReliefMm }))}
-                  hint="Enough for colour contrast."
                 />
                 {!charuco && (
                   <div className="flex items-end pb-1">
@@ -752,7 +796,6 @@ export function TargetsPage() {
                       label="Invert raised squares"
                       checked={stlOptions.invertParity}
                       onChange={(invertParity) => setStlOptions((current) => ({ ...current, invertParity }))}
-                      hint="For a dark base and light pads."
                     />
                   </div>
                 )}
@@ -760,7 +803,7 @@ export function TargetsPage() {
               {stlUnavailableReason ? (
                 <Alert tone="warning">{stlUnavailableReason}</Alert>
               ) : (
-                bedFit && <Alert tone={bedFit.fits ? 'info' : 'warning'}>{bedFit.message}</Alert>
+                bedFit && (!bedFit.fits || bedFit.rotated) && <Alert tone={bedFit.fits ? 'info' : 'warning'}>{bedFit.message}</Alert>
               )}
               <div className="mt-auto flex flex-wrap gap-2">
                 <Button
@@ -780,107 +823,48 @@ export function TargetsPage() {
                   Pads
                 </Button>
               </div>
-            </Panel>
+            </div>
           </div>
+        )}
+      </Panel>
 
-          <Panel className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-signal-300" aria-hidden />
-              <h3 className="text-sm font-semibold">
-                {charuco ? 'Printing a ChArUco plate that decodes cleanly' : 'Printing a 3D plate that detects cleanly'}
-              </h3>
-            </div>
-            <div className="grid gap-x-6 gap-y-2 text-sm leading-6 text-mist-400 sm:grid-cols-2">
-              <p>
-                <strong className="text-mist-200">Single extruder:</strong> print the combined STL in your light colour, add a
-                colour change (M600 / pause at height) when the light base is finished, then switch to the dark filament for the
-                raised {charuco ? 'squares and markers' : 'pads'}.
-              </p>
-              <p>
-                <strong className="text-mist-200">Multi-material:</strong> use the separate base and pads STLs with one extruder
-                per part. Keep both parts in the same orientation.
-              </p>
-              {charuco ? (
-                <>
-                  <p>
-                    <strong className="text-mist-200">Marker fidelity:</strong> keep the board flat and use matte filaments. AprilTag
-                    36h11 markers need crisp module edges; avoid ironing and check the first print with the Capture preview.
-                  </p>
-                  <p>
-                    <strong className="text-mist-200">75% ratio for STL:</strong> the 3D pattern is sampled at 32 cells per square,
-                    which matches AprilTag modules exactly when markers are 75% of the square size. Printed PDF sheets have no such
-                    restriction.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p>
-                    <strong className="text-mist-200">Surface:</strong> use matte filaments; skip ironing over the pattern. Print
-                    flat with enough perimeters or solid infill so the plate stays flat.
-                  </p>
-                  <p>
-                    <strong className="text-mist-200">Measure once:</strong> calipers on ten squares divided by ten gives the true
-                    square size. Enter that measured value above for accurate metric extrinsics.
-                  </p>
-                </>
-              )}
-            </div>
-            <p className="flex items-start gap-2 border-t border-signal-300/15 pt-3 text-xs leading-5 text-mist-500">
-              <Box className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              An STL has no units or colours. Import it as millimetres. The combined file contains the light substrate plus the
-              raised dark regions as closed solids, which your slicer unions automatically.
-            </p>
-          </Panel>
-        </div>
+      {(downloadNote || downloadError) && (
+        <Alert tone={downloadError ? 'danger' : 'success'} icon={downloadError ? <Info className="size-4" /> : <Check className="size-4" />}>
+          {downloadError ?? downloadNote}
+        </Alert>
+      )}
 
-        <div className="space-y-5 xl:sticky xl:top-6 xl:self-start">
-          <Panel className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Live preview</p>
-                <h3 className="mt-1 text-base font-semibold tracking-[-0.02em]">2D sheet</h3>
-              </div>
-              <span className="num text-xs text-mist-400">
-                {PAPER_SIZES_MM[pdfOptions.paper].label} · {pdfOptions.orientation}
-              </span>
-            </div>
-            <PdfPagePreview spec={spec} options={pdfOptions} charucoImageUrl={activePreview?.url} />
-          </Panel>
-          <Panel className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Live preview</p>
-                <h3 className="mt-1 text-base font-semibold tracking-[-0.02em]">3D plate</h3>
-              </div>
-              <span className="num text-xs text-mist-400">
-                {displayWidth} × {displayHeight} × {displayDepth} mm
-              </span>
-            </div>
-            {geometry ? (
-              <StlPlatePreview spec={spec} options={effectiveStlOptions} geometry={geometry} />
+      {printMode === 'plate' && (
+        <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-4 py-3 text-xs text-mist-400">
+          <summary className="cursor-pointer font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-signal-300">
+            3D printing notes
+          </summary>
+          <ul className="mt-2 grid gap-1.5 leading-5 sm:grid-cols-2">
+            <li>
+              <strong className="text-mist-200">Single extruder:</strong> print the combined STL and swap filament at the
+              base height.
+            </li>
+            <li>
+              <strong className="text-mist-200">Multi-material:</strong> print Base and Pads separately and keep the same
+              orientation.
+            </li>
+            <li>
+              <strong className="text-mist-200">Surface:</strong> matte filament, no ironing, flat with solid infill.
+            </li>
+            {charuco ? (
+              <li>
+                <strong className="text-mist-200">Markers:</strong> keep markers at 75% of the square so AprilTag modules
+                print cleanly.
+              </li>
             ) : (
-              <div className="flex min-h-64 items-center justify-center rounded-lg border border-signal-300/15 blueprint-well p-6 text-center text-xs leading-5 text-mist-400">
-                {stlUnavailableReason ?? 'Rendering the ChArUco pattern…'}
-              </div>
+              <li>
+                <strong className="text-mist-200">Scale:</strong> measure ten squares, divide by ten, and enter the true
+                square size.
+              </li>
             )}
-            <div className="flex items-center justify-between gap-3 text-xs text-mist-500">
-              <span>
-                {charuco
-                  ? geometry
-                    ? `${geometry.raisedRects.length} raised regions · AprilTag 36h11`
-                    : 'ChArUco pattern'
-                  : `${geometry?.raisedSquares.length ?? 0} raised pads`}
-              </span>
-              <span className="truncate">{stlFileName(spec, 'combined')}</span>
-            </div>
-          </Panel>
-          {(downloadNote || downloadError) && (
-            <Alert tone={downloadError ? 'danger' : 'success'} icon={downloadError ? <Info className="size-4" /> : <Check className="size-4" />}>
-              {downloadError ?? downloadNote}
-            </Alert>
-          )}
-        </div>
-      </div>
+          </ul>
+        </details>
+      )}
 
       <ConfirmDialog
         open={pendingChange !== null}

@@ -20,6 +20,7 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   expect((await pdfPromise).suggestedFilename()).toBe('charuco_6x4_30mm_a4_landscape.pdf');
   await expect(page.getByText(/PDF sheet generated/)).toBeVisible();
 
+  await page.getByRole('radio', { name: /3D · Printer/ }).click();
   const stlButton = page.getByRole('button', { name: 'Download STL', exact: true });
   await expect(stlButton).toBeEnabled({ timeout: 30_000 });
   const stlPromise = page.waitForEvent('download');

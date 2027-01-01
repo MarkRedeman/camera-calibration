@@ -30,7 +30,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Shared target geometry: checkerboard (inner corners, squares, mm dimensions, parity) and ChArUco (`TargetSpec` union: squares, square size, marker size, AprilTag 36h11 dictionary, validation, presets for both target types).
 - [x] PDF sheets (A4 / US Letter, portrait/landscape, quiet border, 100 mm ruler, fit validation, captions): vector checkerboards and OpenCV-rendered high-resolution ChArUco boards (512 px/square).
 - [x] Binary STL: substrate + raised pads, combined/base/pads parts, border/thickness/relief controls, inverted parity (checkerboard), bed presets + rotation-aware fit warning, closed-mesh validation. ChArUco STL merges the OpenCV-rendered binary pattern into raised rectangles (requires 75% marker ratio; UI offers a one-click fix).
-- [x] Combined 2D paper and 3D printer cards (options + preview together) with distinct paper/blueprint styling; interactive React Three Fiber plate preview (drag, arrow keys, reset); print guidance for single-extruder filament swap and multi-material printing.
+- [x] Target print card with a 2D paper / 3D printer toggle, combined options + preview in one distinct card per mode, and compact sizing guidance explaining when to add rows/columns or enlarge squares; interactive React Three Fiber plate preview (drag, arrow keys, reset); collapsed 3D printing notes.
 - [x] Target-type switch (Checkerboard ↔ ChArUco) and geometry change with existing photos prompt and clear captures/current solve after confirmation.
 - [x] Default target adjusted to 8 × 5 corners / 20 mm so the default A4 sheet and 256 mm bed fit.
 

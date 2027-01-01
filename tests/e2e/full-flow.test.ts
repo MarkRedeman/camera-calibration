@@ -12,7 +12,9 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await enterWorkbench(page);
 
   await expect(page.getByText('Fits page')).toBeVisible();
+  await page.getByRole('radio', { name: /3D · Printer/ }).click();
   await expect(page.getByText('Fits bed')).toBeVisible();
+  await page.getByRole('radio', { name: /2D · Paper/ }).click();
 
   await page.getByRole('button', { name: 'Continue to capture' }).click();
   const targetCard = page.getByTestId('capture-target');
