@@ -94,3 +94,7 @@ Open <http://127.0.0.1:3000>. Both OpenCV.js builds are included. To rebuild the
 For browser tests, run `npx playwright install chromium` once or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium executable.
 
 For automation, see the [agent guide](public/llms.txt) and [Camera Calibration skill](public/skills/camera-calibration-lab/SKILL.md).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
