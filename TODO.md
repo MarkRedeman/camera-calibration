@@ -66,6 +66,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Hero page shown on every fresh load/refresh; CTA enters the workbench with the saved workspace restored.
 - [x] Draggable/keyboard-accessible before/after slider using the synthetic stock scene (`test-scene.jpg` partially clipped over the undistorted `test-scene-undistorted.jpg` rendered from the demo ground-truth camera model).
 - [x] Three-step overview (Print target → Photograph from every angle → Solve and compare) and single primary CTA; keeps the blueprint styling, stays responsive without horizontal overflow.
+- [x] Welcome page refined around a concise goal, before/after demo and below-the-fold math explainer (pinhole projection, camera matrix, distortion, extrinsics, reprojection-error solve) with pinhole/pose diagrams.
+- [x] Workbench noise pass: simplified step bar labels, target print card header, capture guidance/checks, calibration setup/copy, result panels, compare controls and library metadata; removed duplicate technical explainer panels and fingerprint jargon.
 
 ### Verification
 - [x] 57 Rstest unit/component tests (math, quality, workspace, checkerboard + ChArUco target validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).

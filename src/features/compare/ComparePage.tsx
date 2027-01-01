@@ -406,7 +406,7 @@ export function ComparePage() {
   if (!calibration) {
     return (
       <div className="space-y-6">
-        <SectionHeading eyebrow="Step 4 · Compare" title="See the lens distortion disappear." />
+        <SectionHeading title="See the lens distortion disappear." />
         <Panel>
           <EmptyState
             icon={<FlipHorizontal2 className="size-5" aria-hidden />}
@@ -521,7 +521,6 @@ export function ComparePage() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        eyebrow="Step 4 · Compare"
         title="The same photo, straightened by OpenCV."
         actions={
           <Badge tone={engineReady ? 'signal' : 'amber'}>
@@ -529,8 +528,8 @@ export function ComparePage() {
           </Badge>
         }
       >
-        The left pane is the camera’s original image; the right pane is the same image pushed back to an ideal pinhole
-        projection. Straight edges near the frame corners are where the difference shows most.
+        Left is the original; right is the same image corrected with your calibration. Straight edges near the corners
+        show the difference best.
       </SectionHeading>
 
       {availableCalibrations.length > 0 && (
@@ -540,7 +539,7 @@ export function ComparePage() {
               label="Calibration in use"
               value={selectedCalibrationValue}
               onValueChange={setCompareSelection}
-              hint="Saved calibrations stay available here even after you clear a workspace."
+              hint="Saved calibrations stay available here. Re-calibrate if zoom, focus, resolution or camera changes."
             >
               {availableCalibrations.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -552,8 +551,9 @@ export function ComparePage() {
           <div className="flex flex-wrap items-center gap-2 pb-0.5 text-xs text-mist-500">
             <Badge tone="neutral">{targetLabel(calibration.target)}</Badge>
             <Badge tone="neutral">{calibration.target.squareSizeMm} mm squares</Badge>
-            <Badge tone="neutral">{formatNumber(calibration.rmsReprojectionError, 3)} px RMS</Badge>
-            <span>Calibration frame {calibration.imageSize.width} × {calibration.imageSize.height} px</span>
+            <span>
+              {calibration.imageSize.width} × {calibration.imageSize.height} px frame
+            </span>
           </div>
         </Panel>
       )}
@@ -668,8 +668,8 @@ export function ComparePage() {
                 : liveSize
                   ? `Camera ${liveSize.width} × ${liveSize.height} px`
                   : liveRectifierActive
-                    ? 'Dropping stale frames when the worker is busy'
-                    : 'Processing at up to 1280 px for smooth preview'}
+                    ? 'Live preview'
+                    : 'Processing at up to 1280 px'}
           </span>
         </div>
 
@@ -681,8 +681,7 @@ export function ComparePage() {
         {source === 'test' && (
           <p className="flex items-start gap-2 text-xs leading-5 text-mist-500">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            Use a photo from the same camera, lens and aspect ratio as the calibration. A newly captured room or desk
-            scene works best because straight edges are easy to compare. Avoid screenshots or cropped photos.
+            Use a photo from the same camera and aspect ratio. Straight edges make the correction easiest to see.
           </p>
         )}
 
@@ -740,13 +739,13 @@ export function ComparePage() {
               step={0.01}
               onChange={setAlpha}
               format={(value) => value.toFixed(2)}
-              hint="0 keeps as much of the frame as possible without empty corners. 1 keeps every source pixel and allows black borders."
+              hint="0 keeps the widest clean frame; 1 keeps every source pixel and allows black borders."
             />
             <Checkbox
               label="Crop to valid pixels"
               checked={crop}
               onChange={setCrop}
-              hint="Trim the output to the largest rectangle that contains only real source pixels. Useful for edge inspection and exports."
+              hint="Trim to the largest rectangle that contains only real pixels."
             />
           </div>
 
@@ -797,8 +796,7 @@ export function ComparePage() {
               </Button>
             </div>
             <p className="text-xs leading-5 text-mist-500">
-              Both panes zoom and pan together. At 1× the whole frame is visible; zoom in and drag to inspect the corners
-              where distortion is strongest.
+              Both panes zoom and pan together. Zoom in to inspect the corners where distortion is strongest.
             </p>
           </div>
 
@@ -828,34 +826,6 @@ export function ComparePage() {
         )}
       </Panel>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel className="space-y-2">
-          <p className="eyebrow">How it works</p>
-          <h3 className="text-base font-semibold">One function, straight lines</h3>
-          <p className="text-sm leading-6 text-mist-400">
-            Stills are passed through <span className="font-mono text-xs text-mist-200">cv.undistort</span> with your camera
-            matrix and distortion coefficients. The same call is behind Python’s <span className="font-mono text-xs text-mist-200">cv2.undistort</span>.
-            Output pixels that have no source land show as black unless you raise alpha or crop.
-          </p>
-        </Panel>
-        <Panel className="space-y-2">
-          <p className="eyebrow">Live video</p>
-          <h3 className="text-base font-semibold">Maps once, remaps every frame</h3>
-          <p className="text-sm leading-6 text-mist-400">
-            For video, OpenCV computes undistortion maps with <span className="font-mono text-xs text-mist-200">initUndistortRectifyMap</span>{' '}
-            once for the selected alpha. Each camera frame is then resampled with <span className="font-mono text-xs text-mist-200">remap</span> in
-            the worker, dropping frames whenever processing falls behind.
-          </p>
-        </Panel>
-        <Panel className="space-y-2">
-          <p className="eyebrow">When to re-calibrate</p>
-          <h3 className="text-base font-semibold">A calibration belongs to one lens setup</h3>
-          <p className="text-sm leading-6 text-mist-400">
-            Changing zoom, focus mode, resolution, aspect ratio, stabilisation or camera means a new calibration. If you
-            switch to a different lens or camera here, expect the correction to be wrong.
-          </p>
-        </Panel>
-      </div>
     </div>
   );
 }

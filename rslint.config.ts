@@ -9,7 +9,7 @@ import {
 } from '@rslint/core';
 
 export default defineConfig([
-  globalIgnores(['dist/**', 'public/opencv/**', 'test-results/**', 'playwright-report/**', 'coverage/**']),
+  globalIgnores(['dist/**', '.agents/**', 'public/opencv/**', 'test-results/**', 'playwright-report/**', 'coverage/**']),
   js.configs.recommended,
   ts.configs.recommended,
   reactPlugin.configs.recommended,

@@ -14,7 +14,6 @@ import { useWorkspace } from '@/app/WorkspaceContext';
 import { CalibrationNameField } from '@/components/app/CalibrationNameField';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
 import { solveWorkspace } from '@/lib/calibration/service';
-import { computeSolveFingerprint } from '@/lib/calibration/fingerprint';
 import { copyText, formatNumber } from '@/lib/images';
 import { downloadText } from '@/lib/download';
 import { innerCornerCount, isCharuco, targetLabel } from '@/domain/target';
@@ -79,7 +78,7 @@ export function CalibratePage() {
   if (workspace.images.length === 0) {
     return (
       <div className="space-y-6">
-        <SectionHeading eyebrow="Step 3 · Calibrate" title="Solve the camera from your photos." />
+        <SectionHeading title="Solve the camera from your photos." />
         <Panel>
           <EmptyState
             icon={<ScanLine className="size-5" aria-hidden />}
@@ -98,17 +97,12 @@ export function CalibratePage() {
     );
   }
 
-  const currentFingerprint = workspace.workingFrame
-    ? computeSolveFingerprint(workspace.targetSpec, workspace.model, includedImages)
-    : null;
-
   const runDisabled = !engineReady || !enoughViews || solving;
 
   return (
     <div className="space-y-6">
       <SectionHeading
-        eyebrow="Step 3 · Calibrate"
-        title="Solve intrinsics and extrinsics with OpenCV."
+        title="Run the solve, then check the fit."
         actions={
           result && !stale ? (
             <Button
@@ -121,9 +115,7 @@ export function CalibratePage() {
           ) : undefined
         }
       >
-        OpenCV fits a pinhole camera matrix and lens distortion model to every detected corner, then uses
-        Levenberg–Marquardt refinement to minimise the reprojection error. You get the nine intrinsic values plus a
-        rotation and translation for every calibration view.
+        Solve the camera from your captured views, check the reprojection error, and exclude any photo that hurts the fit.
       </SectionHeading>
 
       {engine.state.status === 'loading' && (
@@ -163,11 +155,9 @@ export function CalibratePage() {
       <Panel className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="eyebrow">Solve setup</p>
-            <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
+            <h3 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-mist-400">
-              Choose how much lens freedom OpenCV gets. Start with the standard model; try rational if your wide lens
-              still leaves visibly bent lines near the edges.
+              Start with Standard. Choose Rational only if straight lines stay bent near the edges with a wide lens.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-mist-400">
@@ -185,14 +175,14 @@ export function CalibratePage() {
               {
                 id: 'standard' as const,
                 title: 'Standard · 5 coefficients',
-                tag: 'Recommended default',
-                detail: 'k1, k2, p1, p2, k3 — radial and tangential distortion. The right choice for most webcams, phone lenses and C-mount cameras.',
+                tag: 'Recommended',
+                detail: 'k1, k2, p1, p2, k3 — the right choice for most webcams, phone lenses and C-mount cameras.',
               },
               {
                 id: 'rational' as const,
                 title: 'Rational · 8 coefficients',
-                tag: 'For wide / action lenses',
-                detail: 'Adds k4, k5, k6 for stronger radial distortion. More flexible, but needs more well-spread views to avoid overfitting.',
+                tag: 'Wide lenses',
+                detail: 'Adds k4, k5, k6 for stronger distortion. Needs well-spread views to avoid overfitting.',
               },
             ] as const
           ).map((option) => {
@@ -221,7 +211,7 @@ export function CalibratePage() {
                     <Check className="size-3" aria-hidden />
                   </span>
                 </span>
-                <span className="mt-1 block text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-signal-300/80">{option.tag}</span>
+                <span className="mt-1 block text-xs font-medium text-signal-300">{option.tag}</span>
                 <span className="mt-2 block text-xs leading-5 text-mist-400">{option.detail}</span>
               </button>
             );
@@ -231,8 +221,8 @@ export function CalibratePage() {
         {includedImages.length < 8 && (
           <Alert tone={enoughViews ? 'warning' : 'danger'} icon={<Info className="size-4" />} title={enoughViews ? 'A few more views would help' : 'Not enough views to solve'}>
             {enoughViews
-              ? 'The solver can run, but fewer than eight views makes focal length and distortion hard to separate. 15–20 well-spread views are recommended.'
-              : `You have ${includedImages.length} included view${includedImages.length === 1 ? '' : 's'}. Calibration needs at least 4; aim for 15–20.`}
+              ? 'The solver can run, but fewer than eight views makes focal length and distortion hard to separate. Aim for 15–20.'
+              : `You have ${includedImages.length} included view${includedImages.length === 1 ? '' : 's'}. Calibration needs at least 4.`}
           </Alert>
         )}
 
@@ -252,9 +242,6 @@ export function CalibratePage() {
               Cancel
             </Button>
           )}
-          <span className="text-xs text-mist-500">
-            {targetLabel(workspace.targetSpec)} · {workspace.workingFrame ? `${workspace.workingFrame.width} × ${workspace.workingFrame.height} px working frame` : ''}
-          </span>
         </div>
       </Panel>
 
@@ -271,9 +258,8 @@ export function CalibratePage() {
                 </Button>
               }
             >
-              The photos, included views, target, model or reference changed after this calibration was solved. The
-              values below belong to the previous inputs (fingerprint {currentFingerprint ?? 'unknown'} vs{' '}
-              {workspace.currentResultFingerprint ?? 'unknown'}).
+              The photos, included views, target, model or reference changed after this solve. Re-solve to update the
+              values below.
             </Alert>
           )}
 
@@ -289,8 +275,9 @@ export function CalibratePage() {
                   />
                 </div>
                 <p className="mt-2 text-xs text-mist-500">
-                  Solved {new Date(result.createdAt).toLocaleString()} with OpenCV {result.engine.opencvVersion} (
-                  {result.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'} WASM) · {targetLabel(result.target)}
+                  {targetLabel(result.target)} · OpenCV {result.engine.opencvVersion}{' '}
+                  {result.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'} WASM ·{' '}
+                  {new Date(result.createdAt).toLocaleDateString()}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -331,9 +318,9 @@ export function CalibratePage() {
                 tone={result.rmsReprojectionError <= 0.5 ? 'signal' : result.rmsReprojectionError <= 1 ? 'neutral' : 'amber'}
                 hint="Around 1 px or less is a healthy fit."
               />
-              <Metric label="Views in solve" value={result.quality.viewsIncluded} unit={result.quality.viewsExcluded > 0 ? `· ${result.quality.viewsExcluded} excluded` : 'views'} hint="15–20 well-spread views recommended." />
+              <Metric label="Views in solve" value={result.quality.viewsIncluded} unit={result.quality.viewsExcluded > 0 ? `· ${result.quality.viewsExcluded} excluded` : 'views'} />
               <Metric label="Corners fitted" value={result.quality.totalCorners} unit="points" hint={isCharuco(result.target) ? `${result.quality.viewsIncluded} views; partial boards contribute fewer corners.` : `${result.quality.viewsIncluded} views × ${innerCornerCount(result.target)} corners.`} />
-              <Metric label="Distortion model" value={result.model === 'rational' ? '8' : '5'} unit="coefficients" hint={result.model === 'rational' ? 'Rational model (k1…k6, p1, p2).' : 'Standard model (k1, k2, p1, p2, k3).'} />
+              <Metric label="Distortion model" value={result.model === 'rational' ? '8' : '5'} unit="coefficients" hint={result.model === 'rational' ? 'Rational (k1…k6, p1, p2).' : 'Standard (k1, k2, p1, p2, k3).'} />
             </div>
           </Panel>
 

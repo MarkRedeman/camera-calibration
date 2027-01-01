@@ -43,7 +43,7 @@ export function App() {
         </span>
         <div>
           <p className="text-lg font-semibold uppercase tracking-[0.04em]">Camera Calibration Lab</p>
-          <p className="mt-1 font-mono text-[0.68rem] uppercase tracking-[0.16em] text-mist-500">Restoring local drawing sheet…</p>
+          <p className="mt-1 text-sm text-mist-400">Loading your workspace…</p>
         </div>
       </div>
     );

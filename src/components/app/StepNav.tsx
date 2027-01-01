@@ -4,11 +4,11 @@ import type { StepId } from '@/domain/workspace';
 import { cn } from '@/lib/cn';
 import { useWorkspace } from '@/app/WorkspaceContext';
 
-const STEPS: Array<{ id: StepId; label: string; short: string; icon: typeof Camera }> = [
-  { id: 'target', label: 'Target', short: 'Print or 3D print a sheet', icon: FileDown },
-  { id: 'capture', label: 'Capture', short: 'Photograph the checkerboard', icon: Camera },
-  { id: 'calibrate', label: 'Calibrate', short: 'Solve intrinsics & extrinsics', icon: ScanLine },
-  { id: 'compare', label: 'Compare', short: 'See before & after', icon: FlipHorizontal2 },
+const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
+  { id: 'target', label: 'Target', icon: FileDown },
+  { id: 'capture', label: 'Capture', icon: Camera },
+  { id: 'calibrate', label: 'Calibrate', icon: ScanLine },
+  { id: 'compare', label: 'Compare', icon: FlipHorizontal2 },
 ];
 
 export function StepNav({
@@ -79,17 +79,7 @@ export function StepNav({
                 >
                   {complete ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
                 </span>
-                <span className="min-w-0">
-                  <span
-                    className={cn(
-                      'block font-mono text-[0.6rem] font-medium uppercase tracking-[0.16em]',
-                      active ? 'text-[#021a30]/65' : 'text-mist-500',
-                    )}
-                  >
-                    Step {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="block truncate text-sm font-semibold">{step.label}</span>
-                </span>
+                <span className="truncate text-sm font-semibold">{step.label}</span>
               </button>
             );
           })}

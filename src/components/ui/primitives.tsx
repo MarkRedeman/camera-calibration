@@ -14,7 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const buttonBase =
-  'inline-flex select-none items-center justify-center gap-2 rounded-[4px] font-mono font-semibold uppercase leading-none tracking-[0.1em] transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45';
+  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[4px] font-mono font-semibold uppercase leading-none tracking-[0.1em] transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45';
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:

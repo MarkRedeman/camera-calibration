@@ -112,8 +112,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
                     </div>
                   </dl>
                   <p className="mt-2 text-[0.68rem] text-mist-500">
-                    {isCurrent ? 'Current workspace solve' : 'Saved calibration'} · OpenCV {item.engine.opencvVersion} (
-                    {item.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'})
+                    {isCurrent ? 'Current workspace solve' : 'Saved calibration'}
                   </p>
                 </li>
               );

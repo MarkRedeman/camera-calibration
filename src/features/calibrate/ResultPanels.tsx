@@ -32,8 +32,8 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
     <Panel className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">Intrinsics</p>
-          <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Camera matrix & lens model</h3>
+          <h3 className="text-lg font-semibold tracking-[-0.02em]">Camera matrix & lens model</h3>
+          <p className="mt-1 text-xs text-mist-500">Intrinsics for the calibration frame</p>
         </div>
         <Badge tone={result.model === 'rational' ? 'amber' : 'signal'}>{result.model}</Badge>
       </div>
@@ -50,33 +50,26 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
-          <p className="eyebrow">Focal length</p>
-          <p className="num mt-1 text-sm text-mist-100">
-            {fmt(fx ?? 0, 1)} <span className="text-mist-500">/</span> {fmt(fy ?? 0, 1)} <span className="text-xs text-mist-400">px</span>
-          </p>
-        </div>
-        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
-          <p className="eyebrow">Principal point</p>
-          <p className="num mt-1 text-sm text-mist-100">
-            ({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) <span className="text-xs text-mist-400">px</span>
-          </p>
-        </div>
-        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
-          <p className="eyebrow">Pinhole FOV</p>
-          <p className="num mt-1 text-sm text-mist-100">
-            {fmt(hFov, 1)}° <span className="text-mist-500">×</span> {fmt(vFov, 1)}°
-          </p>
-          <p className="mt-0.5 text-[0.68rem] text-mist-500">diagonal {fmt(dFov, 1)}° before distortion</p>
-        </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-signal-300/10 pt-3 text-xs text-mist-400">
+        <span>
+          <span className="text-mist-500">Focal</span> <span className="num text-mist-200">{fmt(fx ?? 0, 1)} / {fmt(fy ?? 0, 1)} px</span>
+        </span>
+        <span>
+          <span className="text-mist-500">Principal point</span>{' '}
+          <span className="num text-mist-200">({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) px</span>
+        </span>
+        <span>
+          <span className="text-mist-500">FOV</span>{' '}
+          <span className="num text-mist-200">{fmt(hFov, 1)}° × {fmt(vFov, 1)}°</span>{' '}
+          <span className="text-mist-500">· diag {fmt(dFov, 1)}°</span>
+        </span>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <p className="eyebrow">Distortion coefficients</p>
+          <p className="text-xs font-medium text-mist-300">Distortion coefficients</p>
           <span className="text-[0.68rem] text-mist-500">
-            {barrel ? 'k₁ < 0 → barrel' : 'k₁ > 0 → pincushion'} · pixel units normalized
+            {barrel ? 'barrel (k₁ < 0)' : 'pincushion (k₁ > 0)'}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -88,9 +81,8 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
           ))}
         </div>
         <p className="text-xs leading-5 text-mist-500">
-          Order: <span className="font-mono text-mist-400">[{result.distortionModel === 'standard' ? 'k1, k2, p1, p2, k3' : 'k1, k2, p1, p2, k3, k4, k5, k6'}]</span>. Matrix and
-          coefficients refer to a {result.imageSize.width} × {result.imageSize.height} px canonical frame; scale fx, fy, cx, cy when
-          changing resolution.
+          Values belong to the {result.imageSize.width} × {result.imageSize.height} px calibration frame. Scale focal length and
+          principal point if you use another resolution.
         </p>
       </div>
     </Panel>
@@ -131,15 +123,11 @@ export function ViewErrorPanel({
     <Panel className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="eyebrow">Views</p>
-          <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Per-view reprojection error</h3>
+          <h3 className="text-lg font-semibold tracking-[-0.02em]">Per-view reprojection error</h3>
+          <p className="mt-1 text-xs text-mist-500">Exclude genuinely blurred or badly lit views, then solve again.</p>
         </div>
         <span className="text-xs text-mist-500">median {fmt(med, 2)} px</span>
       </div>
-      <p className="text-xs leading-5 text-mist-500">
-        A view’s value is its RMS corner error in pixels. Excluding a bad photo and solving again can lower the overall
-        error — only exclude views that are genuinely blurred, badly lit or mismatched.
-      </p>
       <ul className="space-y-1.5">
         {images.map((image, index) => {
           const excluded = excludedIds.includes(image.id);
@@ -209,13 +197,11 @@ export function ExtrinsicsPanel({
   return (
     <Panel className="space-y-4">
       <div>
-        <p className="eyebrow">Extrinsics</p>
-        <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Where the board was in each photo</h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-mist-400">
-          Calibration gives one rigid pose per view. <span className="text-mist-200">rvec, tvec</span> move points from
-          board coordinates into camera coordinates: this is the board’s pose in the camera frame. Its inverse is the
-          camera’s pose relative to the board, with centre <span className="font-mono text-xs text-mist-300">C = −Rᵀt</span>.
-          Translations are in millimetres because you entered the square size in millimetres.
+        <h3 className="text-lg font-semibold tracking-[-0.02em]">Where the board was in each photo</h3>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-mist-400">
+          One rigid pose per view: <span className="text-mist-200">rvec</span> and{' '}
+          <span className="text-mist-200">tvec</span> move the board into camera coordinates, in millimetres. Pin a view to
+          define a single world frame for the camera extrinsic.
         </p>
       </div>
 
@@ -288,10 +274,10 @@ export function ExtrinsicsPanel({
       {reference ? (
         <div className="grid gap-3 rounded-lg border border-signal-400/20 bg-signal-950/25 p-4 sm:grid-cols-2">
           <div>
-            <p className="eyebrow text-signal-300">Pinned reference · camera in board frame</p>
+            <p className="text-xs font-medium text-signal-300">Pinned reference · camera in board frame</p>
             <p className="mt-2 text-xs leading-5 text-mist-400">
               With the sheet fixed where it was in <span className="text-mist-200">{byId.get(reference.imageId)?.image.name ?? 'this view'}</span>,
-              this is the camera extrinsics <span className="font-mono text-mist-300">[Rᵀ | −Rᵀt]</span> relative to that world frame.
+              this is the camera pose <span className="font-mono text-mist-300">[Rᵀ | −Rᵀt]</span> in that world frame.
             </p>
             <div className="mt-2 space-y-1 font-mono text-xs text-mist-200">
               <p>C = ({reference.cameraCenter.map((v) => fmt(v, 1)).join(', ')}) mm</p>
@@ -301,8 +287,7 @@ export function ExtrinsicsPanel({
         </div>
       ) : (
         <p className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-500">
-          Pin a view to define a world frame. The camera pose for that view then becomes a single extrinsic relative to
-          the pinned sheet placement; changing the pin does not change the lens fit.
+          Pin a view to define a world frame. Pinning changes the reported camera pose, not the lens fit.
         </p>
       )}
     </Panel>

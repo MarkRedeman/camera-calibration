@@ -6,7 +6,6 @@ import {
   CameraOff,
   Check,
   ImagePlus,
-  Info,
   RotateCcw,
   ScanLine,
   Sparkles,
@@ -390,8 +389,7 @@ export function CapturePage() {
       onDrop={onDrop}
     >
       <SectionHeading
-        eyebrow="Step 2 · Capture"
-        title="Show the calibration board to the camera in every direction."
+        title="Photograph the board from every angle."
         actions={
           <Button
             variant="primary"
@@ -403,8 +401,8 @@ export function CapturePage() {
           </Button>
         }
       >
-        Take 15–20 sharp photos. Tilt the board in different directions, rotate it and move it into the corners of the
-        frame — the distortion is strongest there. Stay on the same camera and orientation for every photo.
+        Take 15–20 sharp photos on the same camera and zoom. Tilt the board and move it into the corners of the frame,
+        where distortion is strongest.
       </SectionHeading>
 
       {(importError || rejects.length > 0) && (
@@ -671,8 +669,8 @@ export function CapturePage() {
                 <p className="text-sm font-medium text-mist-200">No photos yet</p>
                 <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-mist-500">
                   {boardOnly
-                    ? `Capture with the camera or add existing photos. Every photo is checked for the full ${spec.innerCols} × ${spec.innerRows} inner-corner grid before it is accepted.`
-                    : 'Capture with the camera or add existing photos. Photos need at least 6 detected ChArUco corners — part of the board may be hidden behind the frame edge.'}
+                    ? `Capture with the camera or add photos. Each photo is checked for the full ${spec.innerCols} × ${spec.innerRows} inner-corner grid.`
+                    : 'Capture with the camera or add photos. Photos need at least 6 detected ChArUco corners.'}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <Button
@@ -686,9 +684,7 @@ export function CapturePage() {
                     {boardOnly ? 'Load 18 demo photos' : 'Load ChArUco demo photos'}
                   </Button>
                   <span className="text-[0.68rem] text-mist-500">
-                    {boardOnly
-                      ? 'Synthetic wide-angle set with known ground truth · 8 × 5, 20 mm'
-                      : 'Synthetic wide-angle ChArUco set · AprilTag 36h11 · known ground truth'}
+                    {boardOnly ? 'Synthetic wide-angle set with known ground truth' : 'Synthetic ChArUco set with known ground truth'}
                   </span>
                 </div>
               </div>
@@ -716,7 +712,7 @@ export function CapturePage() {
           <Panel className="space-y-3" data-testid="capture-target">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="eyebrow">Target in use</p>
+                <p className="text-xs font-medium text-mist-400">Target in use</p>
                 <p className="mt-1 truncate font-semibold text-mist-100">{workspace.targetName || 'Checkerboard'}</p>
                 <p className="num mt-1 text-xs text-mist-400">
                   {summary.primary} · {summary.secondary}
@@ -726,29 +722,19 @@ export function CapturePage() {
                 Change
               </Button>
             </div>
-            <p className="text-xs leading-5 text-mist-500">
-              {boardOnly
-                ? 'Detection checks every photo for this inner-corner grid; calibration uses the square size for millimetre poses. Changing the grid clears the captured photos.'
-                : 'Detection looks for AprilTag 36h11 markers and interpolates the ChArUco corners between them; calibration uses the square size for millimetre poses. Changing the board geometry clears the captured photos.'}
-            </p>
+            <p className="text-xs leading-5 text-mist-500">Changing the target geometry clears the captured photos.</p>
           </Panel>
 
           <Panel className="space-y-4">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="eyebrow">Shot progress</p>
-                <p className="mt-1 flex items-baseline gap-1.5">
-                  <span className="num text-3xl font-semibold tracking-[-0.04em] text-mist-100">{workspace.images.length}</span>
-                  <span className="text-sm text-mist-400">of 15 recommended</span>
-                </p>
-              </div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-mist-100">Shot checks</p>
               {engine.state.status === 'ready' && engine.state.info && (
                 <Badge tone="signal">{engine.state.info.variant === 'threaded' ? 'Multi-thread' : 'Single-thread'}</Badge>
               )}
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-ink-700">
+            <div className="h-1.5 overflow-hidden rounded-full bg-ink-700">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-signal-500 to-signal-300 transition-[width] duration-500"
+                className="h-full rounded-full bg-signal-400 transition-[width] duration-500"
                 style={{ width: `${Math.min(100, (workspace.images.length / 15) * 100)}%` }}
               />
             </div>
@@ -773,8 +759,8 @@ export function CapturePage() {
 
           <Panel className="space-y-4">
             <div>
-              <p className="eyebrow">Frame coverage</p>
-              <p className="mt-1 text-sm text-mist-400">Where the board’s centre landed in each photo.</p>
+              <p className="text-sm font-semibold text-mist-100">Frame coverage</p>
+              <p className="mt-1 text-xs text-mist-400">Where the board’s centre landed in each photo.</p>
             </div>
             <div className="flex items-center gap-4">
               <CoverageGrid cells={coverage} />
@@ -783,58 +769,10 @@ export function CapturePage() {
                   {coveredCells} <span className="font-normal text-mist-400">of 9 regions</span>
                 </p>
                 <p className="text-xs leading-5 text-mist-500">
-                  Aim for the outer eight cells, not just the middle. Distortion grows toward the edges.
+                  Aim for the outer regions. Distortion grows toward the edges.
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-signal-300/15 pt-3 text-[0.68rem]">
-              {(boardOnly
-                ? [
-                    { label: `Left tilt ${poses.tiltedLeft}`, ok: poses.tiltedLeft > 0 },
-                    { label: `Right tilt ${poses.tiltedRight}`, ok: poses.tiltedRight > 0 },
-                    { label: `Up tilt ${poses.tiltedUp}`, ok: poses.tiltedUp > 0 },
-                    { label: `Down tilt ${poses.tiltedDown}`, ok: poses.tiltedDown > 0 },
-                    { label: `Rotated ${poses.rotated}`, ok: poses.rotated > 0 },
-                  ]
-                : [
-                    { label: `Rotated ${poses.rotated}`, ok: poses.rotated > 0 },
-                    { label: `Close ${poses.closeUp}`, ok: poses.closeUp > 0 },
-                    { label: `Far ${poses.distant}`, ok: poses.distant > 0 },
-                    { label: `Avg corners ${averageCorners.toFixed(0)}/${totalCorners}`, ok: averageCorners >= Math.max(8, totalCorners * 0.5) },
-                  ]
-              ).map((chip) => (
-                <span
-                  key={chip.label}
-                  className={`rounded-[3px] border px-2 py-1 font-mono text-[0.62rem] uppercase tracking-[0.06em] ${
-                    chip.ok ? 'border-signal-400/25 bg-signal-950/45 text-signal-300' : 'border-white/8 bg-black/20 text-mist-500'
-                  }`}
-                >
-                  {chip.label}
-                </span>
-              ))}
-            </div>
-          </Panel>
-
-          <Panel className="space-y-3 text-sm leading-6 text-mist-400">
-            <div className="flex items-center gap-2">
-              <Info className="size-4 text-signal-300" aria-hidden />
-              <h3 className="font-semibold text-mist-100">Getting clean {boardOnly ? 'corners' : 'detections'}</h3>
-            </div>
-            <ul className="list-disc space-y-1.5 pl-4 marker:text-mist-600">
-              {boardOnly ? (
-                <>
-                  <li>Keep the whole checkerboard in view and avoid glare on glossy sheets.</li>
-                  <li>Tilt it forward, back, left and right by roughly 20–45°.</li>
-                </>
-              ) : (
-                <>
-                  <li>The whole board no longer needs to fit: partial views still give usable ChArUco corners.</li>
-                  <li>Keep AprilTag markers sharp and well lit; motion blur or glare breaks marker decoding.</li>
-                </>
-              )}
-              <li>Don’t change zoom, focus mode, camera or orientation mid-set.</li>
-              <li>Phone cameras may pre-correct distortion; use the raw or pro mode if available.</li>
-            </ul>
           </Panel>
         </div>
       </div>

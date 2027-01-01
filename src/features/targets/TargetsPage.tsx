@@ -395,7 +395,6 @@ export function TargetsPage() {
   return (
     <div className="mx-auto max-w-[70rem] space-y-5">
       <SectionHeading
-        eyebrow="Step 1 · Calibration target"
         title="Pick a target. Print it flat, or print it in 3D."
         actions={
           <Button
@@ -408,15 +407,10 @@ export function TargetsPage() {
           </Button>
         }
       >
-        Choose the board geometry once; the PDF sheet and 3D-printed plate use the same measurements.
+        Choose the board you want to print. One geometry drives both the PDF sheet and the 3D plate.
       </SectionHeading>
 
       <Panel className="space-y-5">
-        <div>
-          <p className="eyebrow">Board geometry</p>
-          <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">Which board will you print?</h3>
-        </div>
-
         <div role="radiogroup" aria-label="Calibration target type" className="grid gap-3 md:grid-cols-2">
           <button
             type="button"
@@ -435,9 +429,8 @@ export function TargetsPage() {
                 <Check className="size-3" aria-hidden />
               </span>
             </span>
-            <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Classic · simplest</span>
             <span className="mt-2 block text-xs leading-5 text-mist-400">
-              Classic squares. The whole board must be visible in every photo.
+              Classic squares, simplest to print. The whole board must be visible in every photo.
             </span>
           </button>
           <button
@@ -457,7 +450,6 @@ export function TargetsPage() {
                 <Check className="size-3" aria-hidden />
               </span>
             </span>
-            <span className="mt-1 block font-mono text-[0.62rem] uppercase tracking-[0.12em] text-signal-300/80">Robust · partial views</span>
             <span className="mt-2 block text-xs leading-5 text-mist-400">
               AprilTag markers tolerate partial views, glare and rotation.
             </span>
@@ -465,7 +457,7 @@ export function TargetsPage() {
         </div>
 
         <div className="space-y-2.5">
-          <p className="eyebrow">Presets</p>
+          <p className="text-xs font-medium text-mist-300">Presets</p>
           <div className="grid gap-2.5 md:grid-cols-3">
             {presets.map((preset) => {
               const active = activePresetId === preset.id;
@@ -565,10 +557,9 @@ export function TargetsPage() {
             <div className="flex items-start gap-2 rounded-[4px] border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-400">
               <Info className="mt-0.5 size-3.5 shrink-0 text-signal-400" aria-hidden />
               <p>
-                <strong className="text-mist-200">Why change these?</strong> More columns or rows add corners per view and
-                strengthen the solve, but make the board larger — keep it inside the paper or printer bed. Larger squares
-                are easier to detect from farther away; measure the printed squares and enter the true size so poses stay
-                metric.
+                <strong className="text-mist-200">Why change these?</strong> More corners strengthen the solve but enlarge
+                the board; keep it inside the paper or bed. Measure the printed squares and enter their true size so poses
+                stay in millimetres.
               </p>
             </div>
           </div>
@@ -627,32 +618,19 @@ export function TargetsPage() {
         }`}
       >
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 ${
+          className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 ${
             printMode === 'paper' ? 'bg-[#f7f7f4]/[0.045]' : 'bg-signal-950/25'
           }`}
         >
           <div className="flex items-center gap-3">
-            <span
-              className={`grid size-10 shrink-0 place-items-center rounded-[4px] border ${
-                printMode === 'paper'
-                  ? 'border-[#f7f7f4]/40 bg-[#f7f7f4] text-[#0a0a0c]'
-                  : 'border-signal-400/50 bg-signal-950/75 text-signal-300'
-              }`}
-            >
-              {printMode === 'paper' ? <FileText className="size-5" aria-hidden /> : <Box className="size-5" aria-hidden />}
-            </span>
-            <div>
-              <p
-                className={`font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] ${
-                  printMode === 'paper' ? 'text-mist-300' : 'text-signal-300'
-                }`}
-              >
-                {printMode === 'paper' ? '2D · Paper sheet' : '3D · Printed plate'}
-              </p>
-              <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-mist-100">
-                {printMode === 'paper' ? 'Print a PDF sheet' : 'Print an STL plate'}
-              </h3>
-            </div>
+            {printMode === 'paper' ? (
+              <FileText className="size-5 shrink-0 text-mist-200" aria-hidden />
+            ) : (
+              <Box className="size-5 shrink-0 text-signal-300" aria-hidden />
+            )}
+            <h3 className="text-lg font-semibold tracking-[-0.02em] text-mist-100">
+              {printMode === 'paper' ? 'Print a PDF sheet' : 'Print an STL plate'}
+            </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {printMode === 'paper' ? (
@@ -700,8 +678,8 @@ export function TargetsPage() {
             </div>
             <div className="flex flex-col gap-4 border-t border-[#f7f7f4]/10 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
               <p className="text-sm leading-6 text-mist-400">
-                Print at <strong className="text-mist-200">100% / Actual size</strong>, turn off “Fit to page”, and check
-                the 100 mm ruler before calibrating.
+                Print at <strong className="text-mist-200">100% / Actual size</strong> and check the 100 mm ruler before
+                calibrating.
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <SelectField
@@ -776,51 +754,54 @@ export function TargetsPage() {
                   ? 'A flat light plate with the ChArUco pattern raised in a contrasting filament — the same geometry as the PDF.'
                   : 'A flat light plate with the dark squares raised in a contrasting filament — the same geometry as the PDF.'}
               </p>
-              <div className="grid grid-cols-2 gap-3">
-                <SelectField label="Printer bed" value={bedId} onValueChange={setBedId} className="col-span-2">
-                  {PRINTER_BEDS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </SelectField>
-                <NumberField
-                  label="Quiet border"
-                  value={stlOptions.borderMm}
-                  min={5}
-                  max={40}
-                  step={1}
-                  suffix="mm"
-                  onChange={(borderMm) => setStlOptions((current) => ({ ...current, borderMm }))}
-                />
-                <NumberField
-                  label="Base thickness"
-                  value={stlOptions.baseThicknessMm}
-                  min={2}
-                  max={10}
-                  step={0.5}
-                  suffix="mm"
-                  onChange={(baseThicknessMm) => setStlOptions((current) => ({ ...current, baseThicknessMm }))}
-                />
-                <NumberField
-                  label="Raised pads"
-                  value={stlOptions.padReliefMm}
-                  min={0.2}
-                  max={1.2}
-                  step={0.1}
-                  suffix="mm"
-                  onChange={(padReliefMm) => setStlOptions((current) => ({ ...current, padReliefMm }))}
-                />
-                {!charuco && (
-                  <div className="flex items-end pb-1">
-                    <Checkbox
-                      label="Invert raised squares"
-                      checked={stlOptions.invertParity}
-                      onChange={(invertParity) => setStlOptions((current) => ({ ...current, invertParity }))}
-                    />
-                  </div>
-                )}
-              </div>
+              <SelectField label="Printer bed" value={bedId} onValueChange={setBedId}>
+                {PRINTER_BEDS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </SelectField>
+              <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-3.5 py-2.5">
+                <summary className="cursor-pointer text-xs font-medium text-mist-300">Plate dimensions</summary>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <NumberField
+                    label="Quiet border"
+                    value={stlOptions.borderMm}
+                    min={5}
+                    max={40}
+                    step={1}
+                    suffix="mm"
+                    onChange={(borderMm) => setStlOptions((current) => ({ ...current, borderMm }))}
+                  />
+                  <NumberField
+                    label="Base thickness"
+                    value={stlOptions.baseThicknessMm}
+                    min={2}
+                    max={10}
+                    step={0.5}
+                    suffix="mm"
+                    onChange={(baseThicknessMm) => setStlOptions((current) => ({ ...current, baseThicknessMm }))}
+                  />
+                  <NumberField
+                    label="Raised pads"
+                    value={stlOptions.padReliefMm}
+                    min={0.2}
+                    max={1.2}
+                    step={0.1}
+                    suffix="mm"
+                    onChange={(padReliefMm) => setStlOptions((current) => ({ ...current, padReliefMm }))}
+                  />
+                  {!charuco && (
+                    <div className="flex items-end pb-1">
+                      <Checkbox
+                        label="Invert raised squares"
+                        checked={stlOptions.invertParity}
+                        onChange={(invertParity) => setStlOptions((current) => ({ ...current, invertParity }))}
+                      />
+                    </div>
+                  )}
+                </div>
+              </details>
               {stlUnavailableReason ? (
                 <Alert tone="warning">{stlUnavailableReason}</Alert>
               ) : (
