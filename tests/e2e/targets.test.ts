@@ -5,6 +5,7 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
   await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
 
   await expect(page.getByLabel('Target name')).toHaveCount(0);

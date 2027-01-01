@@ -10,6 +10,7 @@ const dialogSurface = tv({
       sm: 'max-w-md',
       md: 'max-w-xl',
       lg: 'max-w-3xl',
+      xl: 'max-w-[70rem]',
     },
   },
   defaultVariants: {
@@ -24,7 +25,7 @@ export interface DialogProps {
   description?: string;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: DialogProps) {
@@ -46,9 +47,13 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

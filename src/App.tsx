@@ -10,6 +10,7 @@ import { CalibratePage } from '@/features/calibrate/CalibratePage';
 import { ComparePage } from '@/features/compare/ComparePage';
 import { LibraryDialog } from '@/features/library/LibraryDialog';
 import { HomePage } from '@/features/home/HomePage';
+import { TargetPlannerDialog } from '@/features/targets/TargetPlannerDialog';
 import { Alert, Button } from '@/components/ui/primitives';
 
 export function App() {
@@ -40,20 +41,28 @@ export function App() {
       <main className="relative mx-auto w-full max-w-[86rem] px-5 pb-20 pt-5 sm:px-8 sm:pt-7 lg:px-10">
         {shell.showHome ? (
           <ErrorBoundary>
-            <HomePage onEnter={shell.enterWorkbench} />
+            <HomePage onEnter={shell.enterWorkbench} onOpenTarget={shell.openTargetDialog} />
           </ErrorBoundary>
         ) : (
           <>
             <StepNav onOpenLibrary={shell.openLibrary} libraryCount={workspace.savedCalibrations.length} />
             <div key={workspace.step} className="mt-7 sm:mt-9">
               <ErrorBoundary>
-                {workspace.step === 'capture' && <CapturePage onOpenTarget={shell.openTargetPlanner} />}
+                {workspace.step === 'capture' && <CapturePage onOpenTarget={shell.openTargetDialog} />}
                 {workspace.step === 'calibrate' && <CalibratePage />}
                 {workspace.step === 'compare' && <ComparePage />}
               </ErrorBoundary>
             </div>
           </>
         )}
+
+        <ErrorBoundary>
+          <TargetPlannerDialog
+            open={shell.targetDialogOpen}
+            onClose={shell.closeTargetDialog}
+            onContinue={shell.enterWorkbench}
+          />
+        </ErrorBoundary>
       </main>
 
       {storageWarning && (

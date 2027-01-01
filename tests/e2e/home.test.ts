@@ -12,8 +12,14 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   await expect(page.getByRole('heading', { name: /print the target/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /photograph it from every angle/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /solve and compare/i })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toHaveCount(0);
+
+  // The target planner opens as a modal instead of living inline on the welcome page.
+  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Preview of a A4 landscape sheet/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toHaveCount(0);
 
   // Both stock demo images load and the comparison handle is keyboard operable.
   await expect

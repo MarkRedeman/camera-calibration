@@ -1,6 +1,5 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
-import { TargetsPage } from '@/features/targets/TargetsPage';
 import { StraightenSlider } from './StraightenSlider';
 import { MathExplainer } from './MathExplainer';
 
@@ -19,7 +18,7 @@ const STEPS = [
   },
 ];
 
-export function HomePage({ onEnter }: { onEnter: () => void }) {
+export function HomePage({ onEnter, onOpenTarget }: { onEnter: () => void; onOpenTarget: () => void }) {
   return (
     <div className="space-y-16 sm:space-y-24">
       <section className="grid items-center gap-8 py-2 sm:py-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 xl:gap-16">
@@ -35,22 +34,24 @@ export function HomePage({ onEnter }: { onEnter: () => void }) {
             pose — then straightens photos and live video in your browser.
           </p>
 
-          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Button size="lg" iconAfter={<ArrowRight className="size-4" aria-hidden />} onClick={onEnter} className="h-12 px-6">
               Open the workbench
             </Button>
-            <span className="text-sm leading-6 text-ink-mute">Try it with the built-in demo photos — no printout needed.</span>
-          </div>
-
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm leading-6 text-ink-faint">
-            <span>Everything runs locally. Photos stay on this device.</span>
-            <a
-              href="#target-planner"
-              className="font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-bright"
+            <Button
+              variant="secondary"
+              size="lg"
+              icon={<Printer className="size-4" aria-hidden />}
+              onClick={onOpenTarget}
             >
-              Print a target first
-            </a>
+              Print calibration sheet
+            </Button>
+          </div>
+          <p className="mt-3 text-sm leading-6 text-ink-mute">
+            Try it with the built-in demo photos — no printout needed.
           </p>
+
+          <p className="mt-6 text-sm leading-6 text-ink-faint">Everything runs locally. Photos stay on this device.</p>
         </div>
 
         <div className="mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
@@ -74,10 +75,6 @@ export function HomePage({ onEnter }: { onEnter: () => void }) {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section id="target-planner" aria-label="Calibration target" className="scroll-mt-6">
-        <TargetsPage onContinue={onEnter} />
       </section>
 
       <MathExplainer />

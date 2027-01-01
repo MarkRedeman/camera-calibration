@@ -43,7 +43,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Multi-file upload + drag/drop, EXIF orientation, canonical working-frame normalisation, mixed-aspect rejection.
 - [x] Sharpness / exposure metrics and warnings, quality notes in review, coverage heatmap and pose-variety hints.
 - [x] Filmstrip review, remove, clear all confirmation.
-- [x] **Target in use** card on Capture shows the active name, target type and geometry (inner-corner grid or ChArUco squares/markers), with a shortcut back to the target planner on the welcome page.
+- [x] **Target in use** card on Capture shows the active name, target type and geometry (inner-corner grid or ChArUco squares/markers), with a **Change** button that reopens the target planner modal.
 - [x] Bundled synthetic demo sets with known ground truth: 18 checkerboard views and 16 ChArUco (AprilTag 36h11) views, loadable from the empty Capture state.
 
 ### Calibration
@@ -71,6 +71,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Complete UI redesign from scratch: warm paper/ink/vermilion visual system, new rounded card and pill primitives, light dotted preview wells, sentence-case controls, new stepper bar and updated math diagrams.
 - [x] Welcome cover keeps the deep-navy optical-bench palette (`.theme-night`) with the compact split hero, three-step summary, before/after slider, embedded target planner and below-the-fold math explainer; removed the technical header detail line.
 - [x] Moved the target planner (checkerboard/ChArUco, presets, PDF/STL) onto the welcome page and reduced the workbench stepper to Capture → Calibrate → Compare; workbench state defaults to Capture and legacy `target` steps migrate to Capture.
+- [x] Extracted the target planner into `TargetPlannerDialog`, opened by the welcome page's **Print calibration sheet** button and Capture's **Change** button; the welcome page no longer embeds target planning inline.
 - [x] Extended the deep-navy optical-bench theme to all workbench pages (Capture, Calibrate, Compare, dialogs, loading) with cyan accents, corner brackets and dark preview wells; fixed inherited text contrast in the dark scope.
 
 ### Component architecture

@@ -8,6 +8,8 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
 
   await expect(page.getByText('Fits page')).toBeVisible();
   await page.getByRole('radio', { name: /3D · Printer/ }).click();
@@ -21,6 +23,17 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
   await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Photo review').or(page.getByText('Live camera'))).toBeVisible();
+
+  // Capture's Change button reopens the target planner modal; changing geometry
+  // with captured photos confirms in a nested dialog and can be cancelled.
+  await page.getByRole('button', { name: 'Change' }).click();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await page.getByRole('radio', { name: /ChArUco · AprilTag 36h11/ }).click();
+  await expect(page.getByRole('heading', { name: 'Change the calibration target?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: 'Change the calibration target?' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
   await page.getByRole('button', { name: /^Run calibration/ }).click();

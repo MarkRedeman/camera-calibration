@@ -13,7 +13,7 @@ The whole app uses a **deep-navy optical bench** visual language: navy drafting 
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
 - **Comparison** — `cv.undistort` for stills and cached undistortion maps with `cv.remap` for live video, side by side with synchronised zoom/pan, alpha, valid-pixel crop and PNG download.
-- **Welcome page** — a focused overview with a draggable before/after demo scene built from the synthetic stock image (`public/demo/test-scene.jpg` vs `test-scene-undistorted.jpg`), a short three-step summary and a single **Open the workbench** call to action. The full target planner (checkerboard / ChArUco geometry, presets, PDF and STL downloads) lives on the welcome page because a sheet is made once and reused across cameras. Below the fold, an illustrated explainer covers the pinhole model, intrinsics, lens distortion, extrinsics and the reprojection-error solve. Every fresh load or refresh starts on the welcome page; clicking the CTA reopens the workbench with the saved workspace.
+- **Welcome page** — a focused overview with a draggable before/after demo scene built from the synthetic stock image (`public/demo/test-scene.jpg` vs `test-scene-undistorted.jpg`), a short three-step summary, **Open the workbench** and **Print calibration sheet** actions. The target planner (checkerboard / ChArUco geometry, presets, PDF and STL downloads) opens as a modal from the welcome page or Capture's **Change** button because a sheet is made once and reused across cameras. Below the fold, an illustrated explainer covers the pinhole model, intrinsics, lens distortion, extrinsics and the reprojection-error solve. Every fresh load or refresh starts on the welcome page; clicking the CTA reopens the workbench with the saved workspace.
 - **On-device library and persistence** — current workspace (including images) and saved calibrations live in IndexedDB. No account, no backend, no analytics.
 
 ## Quick start
@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. Rsbuild sends the cross-origin isolation headers on every dev and preview response, so the page is isolated and selects the multi-threaded OpenCV engine by default. Camera capture works on `localhost` and `127.0.0.1` without HTTPS. To try the full workflow without a camera, open **Capture → Load 18 demo photos** (checkerboard, the default target: **8 × 5 inner corners and 20 mm squares**). For ChArUco, choose that target type in the target planner on the welcome page and use **Load ChArUco demo photos**: 16 views of a **6 × 4 square** board with **30 mm squares and 22.5 mm AprilTag 36h11 markers**.
+Open <http://127.0.0.1:3000>. Rsbuild sends the cross-origin isolation headers on every dev and preview response, so the page is isolated and selects the multi-threaded OpenCV engine by default. Camera capture works on `localhost` and `127.0.0.1` without HTTPS. To try the full workflow without a camera, open **Capture → Load 18 demo photos** (checkerboard, the default target: **8 × 5 inner corners and 20 mm squares**). For ChArUco, open the target planner with **Print calibration sheet**, choose that target type, then use **Load ChArUco demo photos**: 16 views of a **6 × 4 square** board with **30 mm squares and 22.5 mm AprilTag 36h11 markers**.
 
 > The demo photos are synthetic, forward-distorted renders with known ground truth: `fx = fy = 1000 px`, `cx = 640`, `cy = 480` on a 1280 × 960 frame, with `k1 = -0.24, k2 = 0.07, p1 = 0.0012, p2 = -0.0008, k3 = -0.01`. The WASM solver recovers roughly `fx = 999.1`, `fy = 999.3`, `cx = 639.4`, `cy = 483.0` and an RMS error of about **0.15 px** on the checkerboard set, and about **0.21 px** on the ChArUco set.
 
@@ -51,9 +51,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 
 ## The workflow
 
-### Target planner (welcome page)
+### Target planner (modal)
 
-Pick a target type on the welcome page, then the geometry that is actually printed on the board. The chosen target geometry is stored with the workspace and reused for every calibration:
+Open **Print calibration sheet** on the welcome page or **Change** on Capture to open the target planner modal. Pick a target type and the geometry that is actually printed on the board. The chosen target geometry is stored with the workspace and reused for every calibration:
 
 - **Checkerboard** — give **inner corner columns and rows** and the physical **square size**. OpenCV counts inner corners, not squares: an `8 × 5` corner board has `9 × 6` squares. The whole board must be visible in every photo.
 - **ChArUco · AprilTag 36h11** — give the number of chessboard **square columns and rows**, the **square size** and the **marker size**. Markers sit inside the white squares and are numbered automatically from the AprilTag 36h11 dictionary. The Capture step only needs at least six interpolated ChArUco corners, so partially visible boards, rotation and some glare are tolerated. Keep markers between 20% and 95% of the square; 75% (for example 22.5 mm markers on 30 mm squares) is the default and the ratio required for STL output.
@@ -71,7 +71,7 @@ Quick presets: for checkerboards **A4 paper starter** (`8 × 5`, 20 mm), **Large
 
 ### 1. Capture
 
-The Capture step shows a **Target in use** card with the active target’s name, type and geometry, plus a shortcut back to the target planner on the welcome page. Detection uses that geometry and calibration uses the physical square size, so every captured photo is implicitly tied to the current target; changing target type or detection geometry clears captures after confirmation.
+The Capture step shows a **Target in use** card with the active target’s name, type and geometry, plus a **Change** button that reopens the target planner modal. Detection uses that geometry and calibration uses the physical square size, so every captured photo is implicitly tied to the current target; changing target type or detection geometry clears captures after confirmation.
 
 Opening the Capture step asks for camera permission. After permission is granted, the browser lists cameras, picks the last-used one (or the rear camera on phones when available) and connects automatically. Further visits auto-connect if permission persists. The camera picker switches devices; `devicechange` and stream errors are handled.
 
@@ -181,7 +181,7 @@ src/
     engine.ts          Shared worker RPC/result types
     workspace.ts       Persisted workspace and reducer action types
     home/              Welcome page hero, target planner, three-step overview, slider and math explainer
-    targets/           Target geometry/types, presets, PDF/STL options, previews and embedded target planner
+    targets/           Target geometry/types, presets, PDF/STL options, previews and target planner dialog
     capture/           Capture types, camera hook, live detection, pose/coverage helpers, Capture step
     calibrate/         Calibration types, solve UI, intrinsics, per-view errors, extrinsics, warnings
     compare/           Still/live before-after comparison

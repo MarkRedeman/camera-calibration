@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import {
-  ArrowRight,
   Box,
   Check,
   Download,
@@ -9,7 +8,7 @@ import {
   Printer,
   Ruler,
 } from 'lucide-react';
-import { Alert, Badge, Button, Panel, SectionHeading } from '@/components/ui/primitives';
+import { Alert, Badge, Button, Panel } from '@/components/ui/primitives';
 import { Checkbox, NumberField, SelectField } from '@/components/ui/forms';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { ChoiceCard } from '@/components/ui/choice-card';
@@ -732,7 +731,7 @@ function PrintingNotes({ charuco }: { charuco: boolean }) {
   );
 }
 
-export function TargetsPage({ onContinue }: { onContinue?: () => void } = {}) {
+export function TargetPlanner() {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
   const spec = workspace.targetSpec;
@@ -808,27 +807,7 @@ export function TargetsPage({ onContinue }: { onContinue?: () => void } = {}) {
   const canPrintPdf = pdfFit.fits && !specHasErrors && !(charuco && engine.state.status !== 'ready');
 
   return (
-    <div className="mx-auto w-full max-w-[70rem] space-y-5">
-      <SectionHeading
-        title="Pick a target. Print it flat, or print it in 3D."
-        actions={
-          <Button
-            variant="primary"
-            iconAfter={<ArrowRight className="size-4" aria-hidden />}
-            onClick={() => {
-              dispatch({ type: 'setStep', step: 'capture' });
-              onContinue?.();
-            }}
-            disabled={specHasErrors}
-          >
-            Continue to capture
-          </Button>
-        }
-      >
-        Make one sheet and reuse it with every camera you calibrate. One geometry drives both the PDF sheet and the 3D
-        plate.
-      </SectionHeading>
-
+    <div className="space-y-5">
       <TargetSetupPanel
         charuco={charuco}
         spec={spec}

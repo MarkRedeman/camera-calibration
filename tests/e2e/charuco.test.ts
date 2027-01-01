@@ -5,6 +5,7 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await page.getByRole('button', { name: 'Print calibration sheet' }).click();
   await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
 
   await page.getByRole('radio', { name: /ChArUco · AprilTag 36h11/ }).click();

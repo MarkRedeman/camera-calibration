@@ -146,7 +146,7 @@ export function useCaptureImport({
       };
       if (manifest.target && targetDetectionKey(manifest.target) !== targetDetectionKey(spec)) {
         setImportError(
-          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry on the welcome page first, or simply upload your own photos.`,
+          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry in the target planner first, or simply upload your own photos.`,
         );
         return;
       }

@@ -10,39 +10,27 @@ const STEP_TITLES: Record<StepId, string> = {
 /** Navigation state for the welcome/workbench shell. */
 export function useAppShell(step: StepId) {
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [targetDialogOpen, setTargetDialogOpen] = useState(false);
   // Always start on the welcome page; a fresh session only enters the
   // workbench after the visitor clicks the hero CTA.
   const [showHome, setShowHome] = useState(true);
-  const [focusHomeTarget, setFocusHomeTarget] = useState(false);
 
-  const enterWorkbench = () => {
-    setFocusHomeTarget(false);
-    setShowHome(false);
-  };
-
-  const openTargetPlanner = () => {
-    setFocusHomeTarget(true);
-    setShowHome(true);
-  };
+  const enterWorkbench = () => setShowHome(false);
 
   useEffect(() => {
     document.title = showHome
       ? 'Camera Calibration Lab · Browser-based camera calibration'
       : `${STEP_TITLES[step]} · Camera Calibration Lab`;
-    if (showHome && focusHomeTarget) {
-      const frame = requestAnimationFrame(() => {
-        document.getElementById('target-planner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-      return () => cancelAnimationFrame(frame);
-    }
     window.scrollTo({ top: 0 });
-  }, [step, showHome, focusHomeTarget]);
+  }, [step, showHome]);
 
   return {
     showHome,
     libraryOpen,
+    targetDialogOpen,
     enterWorkbench,
-    openTargetPlanner,
+    openTargetDialog: () => setTargetDialogOpen(true),
+    closeTargetDialog: () => setTargetDialogOpen(false),
     openLibrary: () => setLibraryOpen(true),
     closeLibrary: () => setLibraryOpen(false),
   };
