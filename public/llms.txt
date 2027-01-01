@@ -1,0 +1,72 @@
+# Camera Calibration Lab
+
+> Browser-only camera calibration workbench built on OpenCV 4.13.0 compiled to WebAssembly. Choose or print a checkerboard or ChArUco sheet, capture guided photos, solve intrinsics and lens distortion, compare undistorted output, and export versioned JSON. Photos never leave the device.
+
+Camera Calibration Lab is a static React app at https://camera-calibration.markredeman.nl. Corner detection, calibration and undistortion run in a Web Worker using OpenCV WASM (multi-threaded when the page is cross-origin isolated, otherwise single-threaded). There is no backend, API, account or cloud upload.
+
+## When to use it
+
+- A user wants to calibrate a webcam, phone camera or C-mount lens in the browser without installing OpenCV.
+- A user needs camera intrinsics/distortion JSON, an undistortion preview or a printable/3D-printable calibration sheet.
+- You need to guide a non-technical user through calibration and collect the exported JSON.
+- You want to verify the calibration flow with bundled synthetic demo data.
+
+## When not to use it
+
+- Fisheye camera model: out of scope. Only standard 5-coefficient and rational 8-coefficient pinhole distortion are supported.
+- Stereo or multi-camera calibration with relative extrinsics: not implemented. Separate cameras can be calibrated independently and registered if they see the same pinned board placement.
+- Non-planar targets or patterns other than checkerboards and ChArUco with AprilTag 36h11 (no circle grids, AprilGrid or other dictionaries).
+- Metrology-grade rig calibration without independent validation.
+- Server-side or cloud workflows; all state is local to the browser.
+
+## How the app works
+
+1. **Sheet** — pick Checkerboard or ChArUco (AprilTag 36h11), a preset or custom dimensions, then download a PDF (A4/US Letter, actual-size print with a 100 mm ruler), STL (combined or base/pads) or a PrusaSlicer 2-colour 3MF. Continue to capture.
+2. **Capture** — grant camera access or add/drop photos. The live overlay detects the board; quality checks estimate sharpness and exposure; coverage and pose hints guide additional shots. 4 photos minimum, 15–20 recommended.
+3. **Calibrate** — choose Standard or Rational distortion, run calibration, inspect RMS reprojection error and per-view errors, exclude outliers and re-solve. Optionally pin a view as world reference.
+4. **Compare** — check straight lines on a calibration photo, an uploaded test photo or the live camera; adjust Field of view (alpha) and Crop to valid pixels; download the undistorted still; use the copyable Python, TypeScript/OpenCV.js and C++ code examples.
+5. **Export** — Export JSON or Copy JSON on Calibrate, or Export from the Library. Saved calibrations persist in IndexedDB in this browser.
+
+## Agent skill
+
+- [Camera Calibration Lab skill](skills/camera-calibration-lab/SKILL.md) — when and how to use the app, guide a human or drive the browser, choose the sheet and distortion model, check results, export JSON and apply it in code.
+
+## Demo data
+
+- [Checkerboard demo manifest](demo/manifest.json) — 18 distorted views of an 8 × 5 inner-corner board with 20 mm squares.
+- [ChArUco demo manifest](demo-charuco/manifest.json) — 16 views of a 6 × 4 ChArUco board, 30 mm squares, 22.5 mm markers.
+- [Distorted test scene](demo/test-scene.jpg) and [undistorted reference](demo/test-scene-undistorted.jpg).
+
+## How to operate in practice
+
+- If you control a browser: open the app URL, click **Start camera calibration**, use **Load 18 demo photos** (checkerboard) or **Load ChArUco demo photos** to verify the app works, then drive Sheet → Capture → Calibrate → Compare. Export JSON with **Export JSON** or ask the user to do so.
+- If a human is driving: give step-by-step instructions in the order Sheet → Capture → Calibrate → Compare → export, then ask them to upload or paste the exported JSON. Remind them to print at 100% / Actual size and verify the ruler, and to keep focus, exposure, zoom, resolution and aspect ratio fixed.
+- Never state or imply that photos, calibrations or workspace data are uploaded anywhere. They stay in the browser on the user's device.
+
+## Key facts and gotchas
+
+- Defaults: checkerboard 8 × 5 inner corners (9 × 6 squares), 20 mm squares; ChArUco 6 × 4 squares, 30 mm squares, 22.5 mm AprilTag 36h11 markers (75% ratio, required for STL output).
+- Checkerboard: the whole board must be visible in every photo. ChArUco: partial views are allowed and need at least 6 detected corners.
+- At least 4 photos are needed to solve; 15–20 are recommended (fewer than 8 raises a warning). Relative pose diversity (tilts, coverage of edges/corners, distance) matters more than count. Moving only the board while the camera stays fixed is fine; lock focus, exposure, zoom, resolution class and aspect ratio.
+- Canonical frame: accepted photos are normalised to a common working frame with long edge ≤ 1600 px and never upscaled; mixed aspect ratios are rejected (1% tolerance). `calibration.imageSize` is that frame and K belongs to it.
+- Scale K to another resolution with the pixel-centre convention: `x' = (x + 0.5) * s - 0.5`, so `fx' = fx*sx`, `fy' = fy*sy`, `cx' = (cx + 0.5)*sx - 0.5`, `cy' = (cy + 0.5)*sy - 0.5`. Distortion coefficients are unchanged.
+- Distortion: standard is `[k1, k2, p1, p2, k3]`; rational is `[k1, k2, p1, p2, k3, k4, k5, k6]` (calibrated with `CALIB_RATIONAL_MODEL`; that flag is only for calibration, not undistortion).
+- RMS reprojection error measures pixel agreement with detected corners, not ground-truth accuracy. Around 1 px or less is healthy; still inspect straight edges in Compare before relying on it.
+- Conventions: tvec and distances in mm, rvec in radians; `rvec`/`tvec` map board → camera (`X_cam = R * X_board + t`); `rotation` is row-major R; camera centre in board/world frame `C = -R^T t`; camera orientation in board frame `R^T`.
+- Pinning a view as world reference declares that sheet placement as the world frame and yields one camera extrinsic `[R^T | -R^T t]` for it. It does not change intrinsics or the lens fit; undistortion never needs it. Out-of-plane distance from one photo is the least certain component.
+- Applying the result in code: scale K when the photo size differs from `imageSize` (formula above; D is unchanged), choose `alpha` and call `getOptimalNewCameraMatrix(K, D, size, alpha, size)` then `undistort` (stills) or `initUndistortRectifyMap` + `remap` (video). Pass all 8 coefficients for the rational model. For a pinned view, `R^T` is the camera orientation and `C = -R^T t` its centre in the sheet world frame; project sheet-plane points (mm, z = 0) with `projectPoints`. The Compare page generates ready-made Python, TypeScript and C++ snippets for both tasks.
+- Stale results: changing model, square size, included views, target geometry or adding photos marks the current result out of date (fingerprint-based) until re-solved. Changing detection geometry with photos present asks for confirmation and clears captures; changing only a checkerboard's square size keeps photos and rescales metric distances after re-solving.
+- JSON export: `schemaVersion: 1`; includes `cameraMatrix` (row-major 9), `distortionCoefficients`, `distortionModel`, `imageSize`, `target`, `model`, `views` (with `imageId`, `rvec`, `tvec`, `rotation`, `cameraCenter`, `rmsErrorPx`, `cornersUsed`, `distanceMm`, `tiltDeg`), `referenceViewId`, `rmsReprojectionError`, standard deviations and quality summary.
+- Local-only persistence: workspace (photos as Blobs), saved calibrations and sheet settings live in IndexedDB; named boards and last camera in localStorage. Clearing site data deletes them; exported JSON is the portable artifact.
+- Demo ground truth: `fx = fy = 1000 px`, `cx = 640`, `cy = 480` on 1280 × 960, `k1 = -0.24, k2 = 0.07, p1 = 0.0012, p2 = -0.0008, k3 = -0.01`. Expected RMS ≈ 0.15 px (checkerboard) and ≈ 0.21 px (ChArUco).
+- Camera access needs a secure context (HTTPS or localhost). Production static hosting uses a service worker to enable cross-origin isolation and the multi-threaded engine, falling back to single-threaded when unavailable; both engines are numerically equivalent.
+
+## Links
+
+- [Open the app](https://camera-calibration.markredeman.nl)
+- Local development server: http://127.0.0.1:3000 (not production)
+- [Camera Calibration Lab skill](skills/camera-calibration-lab/SKILL.md)
+- [Checkerboard demo manifest](demo/manifest.json)
+- [ChArUco demo manifest](demo-charuco/manifest.json)
+- [Distorted test scene](demo/test-scene.jpg)
+- [Undistorted reference](demo/test-scene-undistorted.jpg)

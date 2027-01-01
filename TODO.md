@@ -77,6 +77,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Load print tools on demand, retain print settings between dialog opens, commit numeric edits on blur/Enter and support keyboard selection and panning.
 - [x] Sheet → Capture → Calibrate → Compare. The Sheet page includes optional printing, presets and custom dimensions. Existing sheets can go straight to Capture. Saved workspaces resume their last step.
 - [x] Extended the deep-navy optical-bench theme to all workbench pages (Capture, Calibrate, Compare, dialogs, loading) with cyan accents, corner brackets and dark preview wells; fixed inherited text contrast in the dark scope.
+- [x] Published agent resources: `public/llms.txt` plus one Agent Skill at `public/skills/camera-calibration-lab/SKILL.md`, explaining when and how to use the app and how to apply the exported calibration in code. The welcome page shows a compact **For AI agents** field linking to `llms.txt` (URL from `window.location`) with a copy button; no extra homepage section.
 
 ### Component architecture
 - [x] React component refactor: feature state grouped into cohesive hooks (`useTargetPlanner`, `useCapture`, `useCompare`, `useCalibrate`, `useOrbitView`, `useAppShell`), large pages split into small same-file subcomponents, and shared `ChoiceCard`, `SegmentedControl` and `Disclosure` primitives added to `src/components/ui/` with `tailwind-variants`.
@@ -84,8 +85,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Added page-level `ErrorBoundary` fallbacks and consolidated duplicated number formatting, frame scaling and error-message helpers into `src/lib/format.ts`, `src/lib/images.ts` and `src/lib/errors.ts`.
 
 ### Verification
-- [x] 64 Rstest unit/component tests (projection example, math, valid crops, quality, workspace, checkerboard + ChArUco validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
-- [x] 12 E2E browser tests: interactive explainer, board presets, landing page, full checkerboard demo flow + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
+- [x] 86 Rstest unit/component tests (projection example, math, valid crops, quality, workspace, checkerboard + ChArUco validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, calibration snippets, syntax highlighting, Compare code panel, homepage agent link field, UI primitives).
+- [x] 12 E2E browser tests: interactive explainer, board presets, landing page + published agent resources, full checkerboard demo flow + code panel + pinned pose + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
 
 ## Next / backlog

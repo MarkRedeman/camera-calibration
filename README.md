@@ -13,7 +13,8 @@ The whole app uses a **deep-navy optical bench** visual language: navy drafting 
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
 - **Comparison** — drag the slider or switch to **Side by side** for still photos and live video. Includes synchronised zoom/pan, field of view, valid-pixel crop and PNG download. **Use this calibration in your code** generates syntax-highlighted, copyable Python/OpenCV, TypeScript/OpenCV.js and C++/OpenCV examples for undistorting an image and for the pinned camera pose.
-- **Welcome page** — an interactive before/after test chart, a four-step overview and an expandable math explainer. **Start camera calibration** opens **Sheet → Capture → Calibrate → Compare**. Select the **Camera Calibration Lab** logo and name from any step to return home. Starting again resumes the same step with your photos and settings.
+- **Welcome page** — an interactive before/after test chart, a four-step overview, a compact field linking to the published `llms.txt` (with copy button) and an expandable math explainer. **Start camera calibration** opens **Sheet → Capture → Calibrate → Compare**. Select the **Camera Calibration Lab** logo and name from any step to return home. Starting again resumes the same step with your photos and settings.
+- **Agent resources** — `llms.txt` and a single Agent Skill (`SKILL.md`) are published as static files beside the app. They explain when to use Camera Calibration Lab, how to operate it, and how to apply the exported calibration.
 - **On-device library and persistence** — current workspace (including images) and saved calibrations live in IndexedDB. No account, no backend, no analytics.
 
 ## Quick start
@@ -122,6 +123,15 @@ Stills use `cv.undistort`. Live view uses `initUndistortRectifyMap` + `remap`. *
 
 **Use this calibration in your code.** Below the comparison is a generated example for the selected calibration and the current field of view. Choose **Undistort an image** or **Pinned camera pose**, then **Python · OpenCV**, **TypeScript · OpenCV.js** or **C++ · OpenCV**. Each example is highlighted with Prism (using the app's theme tokens) and embeds the calibration's K, distortion coefficients and frame size, includes the pixel-centre formula for scaling K to another photo resolution, and can be copied or downloaded as a `.py`, `.ts` or `.cpp` file. The pinned pose example also embeds the camera pose in the pinned world frame and shows how to project a sheet-plane point. The snippets return the full undistorted frame; the optional valid-pixel crop is not included. The TypeScript example targets the OpenCV.js build shipped with this app (`public/opencv/4.13.0/single/opencv.js`), which exposes `getOptimalNewCameraMatrix`.
 
+## Agent resources
+
+Static files in `public/` are published with the app:
+
+- `public/llms.txt` — a compact index for coding agents: what the app does, when to use it (and when not to), the workflow, key conventions and gotchas, and a link to the skill.
+- `public/skills/camera-calibration-lab/SKILL.md` — a single Agent Skill explaining when and how to use the app, how to guide a human or drive the browser, and how to apply the exported calibration in code.
+
+The welcome page shows a compact **For AI agents** field linking to `llms.txt` with a copy button. The URL is resolved at runtime from `window.location` (root and subpath safe), so the same build works locally and on any host. The files are plain static text; the service worker adds the same isolation headers to them as to other same-origin assets.
+
 ## OpenCV WebAssembly
 
 The binaries are custom builds of **OpenCV 4.13.0** made with the pinned Emscripten SDK (`emscripten/emsdk:4.0.7`) inside a container. They live in `public/opencv/4.13.0/`:
@@ -192,6 +202,8 @@ public/
   opencv/4.13.0/       Compiled WASM engines + manifest
   demo/                18 checkerboard demo photos, original + undistorted test scene, manifest
   demo-charuco/        16 ChArUco (AprilTag 36h11) demo photos + manifest
+  skills/              Published Agent Skill (camera-calibration-lab/SKILL.md)
+  llms.txt             Agent-facing index of the app and its conventions
   sw.js                Optional COOP/COEP service worker
 src/
   app/                 Workspace context/reducer and staleness logic
@@ -199,7 +211,7 @@ src/
   features/
     engine.ts          Shared worker RPC/result types
     workspace.ts       Persisted workspace and reducer action types
-    home/              Welcome page, slider, 3D projection scene, simulated camera and KaTeX equations
+    home/              Welcome page, slider, agent link field, 3D projection scene, simulated camera and KaTeX equations
     targets/           Sheet step, pattern geometry, presets, PDF/STL options and previews
     capture/           Capture types, camera hook, live detection, pose/coverage helpers, Capture step
     calibrate/         Calibration types, solve UI, intrinsics, per-view errors, extrinsics, warnings
@@ -227,8 +239,8 @@ npm test
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
 
-- **Unit tests** cover rotation/pose math, camera-matrix scaling, valid image crops, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers, generated calibration snippets (number embedding, rational coefficients, pose values, file names), syntax highlighting, the Compare code panel and UI primitives.
-- **Browser tests** drive the production build in Chromium: named board saving and reuse, landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full checkerboard demo workflow including the generated code panel, pinned-pose example and `.py` download; **ChArUco target rendering, PDF/STL downloads, AprilTag demo capture, calibration and compare**; threaded-engine selection with explicit headers; the service-worker isolation path; target downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
+- **Unit tests** cover rotation/pose math, camera-matrix scaling, valid image crops, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers, generated calibration snippets (number embedding, rational coefficients, pose values, file names), syntax highlighting, the Compare code panel, the homepage agent link field and UI primitives.
+- **Browser tests** drive the production build in Chromium: named board saving and reuse, landing page content (including the `llms.txt` link and published skill files), image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full checkerboard demo workflow including the generated code panel, pinned-pose example and `.py` download; **ChArUco target rendering, PDF/STL downloads, AprilTag demo capture, calibration and compare**; threaded-engine selection with explicit headers; the service-worker isolation path; target downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
 - Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` and `tests/fixtures/demo-charuco/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py` and `generate_charuco_demo.py`; Python 3 with `numpy` + `opencv-python-headless` including aruco). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
 
 ## Known limitations and roadmap

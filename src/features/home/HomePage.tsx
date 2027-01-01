@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { ArrowRight, Camera, ChevronDown, FlipHorizontal2, LockKeyhole, Printer, ScanLine } from 'lucide-react';
 import { AppLogo } from '@/components/app/AppLogo';
 import { Button } from '@/components/ui/primitives';
+import { AgentLinkField } from './AgentLinkField';
 import { StraightenSlider } from './StraightenSlider';
 
 const MathExplainer = lazy(() => import('./MathExplainer'));
@@ -36,6 +37,7 @@ export function HomePage({ onEnter }: HomeProps) {
           <p className="mt-5 max-w-[29rem] text-base leading-relaxed text-ink-mid sm:text-lg">
             Photograph a calibration sheet to measure how your lens bends straight lines. Correct photos and live video right in your browser.
           </p>
+          <AgentLinkField />
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button size="lg" iconAfter={<ArrowRight className="size-4" aria-hidden />} onClick={onEnter} className="max-sm:w-full">
               Start camera calibration
