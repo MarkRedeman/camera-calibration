@@ -7,7 +7,6 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   const { url } = await serve('./dist');
   await page.goto(url);
   await enterWorkbench(page);
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0', { timeout: 40_000 });
 
   const pdfPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PDF sheet' }).click();

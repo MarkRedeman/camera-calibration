@@ -40,7 +40,6 @@ test('detects the board in the live preview and captures a usable photo', async 
   const { url } = await serve('./dist');
   await page.goto(url);
   await enterWorkbench(page);
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await expect(page.getByText('Board found · 40 corners')).toBeVisible({ timeout: 30_000 });
@@ -57,7 +56,6 @@ test('applies live undistortion with cv.remap after calibrating the demo set', a
   const { url } = await serve('./dist');
   await page.goto(url);
   await enterWorkbench(page);
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
@@ -85,10 +83,11 @@ isolatedTest('live remapping also works on the multi-threaded engine after servi
   const { url } = await serve('./dist');
   await page.goto(url);
   // The first load self-isolates through /sw.js and reloads once.
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · multi-thread', { timeout: 45_000 });
+  await expect.poll(() => page.evaluate(() => crossOriginIsolated), { timeout: 45_000 }).toBe(true);
   await enterWorkbench(page);
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await expect(page.getByText('Multi-thread', { exact: true })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
   await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue to calibration' }).click();

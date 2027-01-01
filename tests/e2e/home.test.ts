@@ -1,11 +1,13 @@
 import { expect, test } from '@rstest/playwright';
 
-test('landing page explains the workflow, demonstrates the fix and opens the workbench once', async ({ page, serve }) => {
+test('landing page explains the workflow, demonstrates the fix and is shown again after refresh', async ({ page, serve }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
 
+  await expect(page.locator('header')).toHaveCount(0);
+  await expect(page.locator('footer')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /print the target/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /photograph it from every angle/i })).toBeVisible();
@@ -30,16 +32,12 @@ test('landing page explains the workflow, demonstrates the fix and opens the wor
   await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toBeVisible();
 
-  // A returning visitor lands straight in the workbench; the brand link can
-  // still reopen the landing page without losing the current workflow.
-  // Give the debounced IndexedDB save a moment to persist the entry flag.
+  // Refreshing always returns to the welcome page; the saved workspace is
+  // still available after clicking through to the workbench again.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name: 'Open the workbench' })).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Camera Calibration Lab — home' }).click();
-  await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open the workbench' }).click();
   await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
   expect(pageErrors).toEqual([]);

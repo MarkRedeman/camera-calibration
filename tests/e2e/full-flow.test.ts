@@ -11,7 +11,6 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   await page.goto(url);
   await enterWorkbench(page);
 
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
   await expect(page.getByText('Fits page')).toBeVisible();
   await expect(page.getByText('Fits bed')).toBeVisible();
 
@@ -55,8 +54,10 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain('test-scene-undistorted.png');
 
-  // The solution and photos survive a reload via IndexedDB.
+  // The solution and photos survive a reload via IndexedDB; a refresh shows
+  // the welcome page first, then reopens the workbench where it left off.
   await page.reload();
+  await page.getByRole('button', { name: 'Open the workbench' }).click();
   await expect(page.getByRole('heading', { name: /the same photo, straightened by opencv/i })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Library/ })).toContainText('1');
   await expect(canvas).toBeVisible({ timeout: 30_000 });

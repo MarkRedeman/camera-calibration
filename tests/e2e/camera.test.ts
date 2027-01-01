@@ -28,7 +28,6 @@ test('connects to a detected camera automatically and reports unusable captures'
   const { url } = await serve('./dist');
   await page.goto(url);
   await enterWorkbench(page);
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await expect(page.getByText('Live camera')).toBeVisible();

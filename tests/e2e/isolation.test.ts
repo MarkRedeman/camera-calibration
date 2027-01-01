@@ -26,13 +26,14 @@ test('self-isolates through the optional service worker and selects the threaded
 
   const { url } = await serve('./dist');
   await page.goto(url);
-  await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · multi-thread', { timeout: 45_000 });
-  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await expect.poll(() => page.evaluate(() => crossOriginIsolated), { timeout: 45_000 }).toBe(true);
 
   // Give the page time to prove it does not reload in a loop.
   await page.waitForTimeout(2200);
   expect(navigations).toBeLessThanOrEqual(2);
   await enterWorkbench(page);
   await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await expect(page.getByText('Multi-thread', { exact: true })).toBeVisible({ timeout: 45_000 });
   expect(pageErrors).toEqual([]);
 });
