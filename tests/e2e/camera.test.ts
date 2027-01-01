@@ -1,6 +1,7 @@
 import { expect, test as base } from '@rstest/playwright';
 import { fileURLToPath } from 'node:url';
 import type { PlaywrightOptions } from '@rstest/playwright';
+import { enterWorkbench } from './helpers';
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 const DEMO_VIEW = fileURLToPath(new URL('../../public/demo/view-01.jpg', import.meta.url));
@@ -26,6 +27,7 @@ test('connects to a detected camera automatically and reports unusable captures'
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await enterWorkbench(page);
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();

@@ -39,7 +39,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        'm-auto w-[calc(100vw-2rem)] rounded-[1.35rem] border border-white/12 bg-ink-850 p-0 text-mist-100 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.85)] backdrop:bg-black/70 backdrop:backdrop-blur-sm',
+        'm-auto w-[calc(100vw-2rem)] rounded-lg border border-signal-300/30 bg-ink-850 p-0 text-mist-100 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,104,181,0.5)] backdrop:bg-[#01101f]/80 backdrop:backdrop-blur-sm',
         size === 'sm' && 'max-w-md',
         size === 'md' && 'max-w-xl',
         size === 'lg' && 'max-w-3xl',
@@ -47,9 +47,9 @@ export function Dialog({ open, onClose, title, description, children, footer, si
     >
       {open && (
         <div className="flex max-h-[min(86dvh,900px)] flex-col">
-          <div className="flex items-start justify-between gap-4 border-b border-white/8 px-5 py-4 sm:px-6">
+          <div className="flex items-start justify-between gap-4 border-b border-signal-300/15 bg-intel-blue/15 px-5 py-4 sm:px-6">
             <div>
-              <h2 id={titleId} className="text-lg font-semibold tracking-[-0.02em]">
+              <h2 id={titleId} className="text-lg font-semibold uppercase tracking-[0.01em]">
                 {title}
               </h2>
               {description && (
@@ -62,13 +62,13 @@ export function Dialog({ open, onClose, title, description, children, footer, si
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-mist-400 transition-colors hover:bg-white/[0.06] hover:text-mist-100"
+              className="grid size-8 shrink-0 place-items-center rounded-[4px] border border-transparent text-mist-400 transition-colors hover:border-signal-300/30 hover:bg-intel-blue/25 hover:text-signal-300"
             >
               <X className="size-4" aria-hidden />
             </button>
           </div>
           {children && <div className="scrollbar-thin overflow-y-auto px-5 py-5 sm:px-6">{children}</div>}
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/8 px-5 py-4 sm:px-6">{footer}</div>}
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-signal-300/15 bg-ink-950/30 px-5 py-4 sm:px-6">{footer}</div>}
         </div>
       )}
     </dialog>

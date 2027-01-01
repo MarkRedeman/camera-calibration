@@ -19,8 +19,8 @@
     "test:all": "npm run test && npm run test:e2e"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/space-grotesk": "^6.0.2",
     "clsx": "^2.1.1",
     "comlink": "^4.4.2",
     "idb": "^8.0.3",

@@ -31,7 +31,7 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 - `src/lib/opencv/` — main-thread `VisionClient` around a **classic Comlink worker** (`src/workers/vision.worker.ts`); `useVisionEngine` subscribes via `useSyncExternalStore`.
 - `src/workers/vision.worker.ts` — owns all OpenCV/WASM state and implements `VisionWorkerApi`. Comlink exposes `init`, `detectBoard`, `calibrate`, `undistortStill`, `createRectifier`, `remapFrame`, `disposeRectifier`.
 - `src/app/` — workspace reducer/context; `isCurrentResultStale`, included images, active compare calibration. Persistence is IndexedDB (`src/lib/storage/db.ts`).
-- `src/features/{targets,capture,calibrate,compare,library}/` — one folder per workflow step/feature.
+- `src/features/{home,targets,capture,calibrate,compare,library}/` — one folder per workflow step/feature. `home/HomePage.tsx` + `StraightenSlider.tsx` are the landing page; it uses `public/demo/test-scene.jpg` and the pre-rendered `test-scene-undistorted.jpg` as a draggable before/after figure.
 - `src/lib/{calibration,sheets,camera,opencv}/` — testable logic: math/quality/summary/export, PDF+STL geometry and writers, camera permission/stream/capture, engine client.
 - `scripts/opencv/` — Dockerfile, export whitelist, build script and manifest writer. `public/opencv/4.13.0/` contains generated artifacts + `manifest.json`.
 - `public/sw.js` + `src/lib/isolation.ts` — optional production-only service worker that enables cross-origin isolation for threaded WASM.
@@ -79,17 +79,21 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 
 ### UI/styling
 
-- Tailwind v4 tokens are declared in `src/index.css` under `@theme` and CSS variables (`--panel-bg`, `--text-main`, `--accent`, …). Use existing tokens/classes (`panel`, `eyebrow`, `num`, `range-signal`) and semantic Tailwind colours; avoid raw hex except deliberate inline preview colours.
+- **Visual language:** an Intel-coloured blueprint / drafting sheet. Intel Blue `#0068B5` (`intel-blue`) and Intel Cyan `#00C7FD` (`signal-400` / `intel-cyan`) sit on deep navy `ink-*` surfaces with `mist-*` drafting text. Tailwind v4 tokens live in `src/index.css` under `@theme`; use them and the component classes rather than raw hex (exceptions: physical white paper/black squares in `SheetPreview.tsx`, cyan/amber detection overlays in `CaptureParts.tsx`, and green/red status shades inside semantic Tailwind utilities).
+- **Blueprint primitives:** `.tech-grid` (two-scale background grid), `.panel` (flat blue sheet surface with cyan corner registration brackets via `::before`/`::after`), `.blueprint-well` (ruled inset for previews/images/code), `.eyebrow` (mono uppercase label prefixed with `//`), `.blueprint-ruler-x/y` (fixed rulers at `2xl`), `.blueprint-barcode`, `.blueprint-check`, `.range-signal`. Headings (`SectionHeading`, dialog titles) are uppercase; buttons are mono uppercase with tight 4 px radii. Keep new surfaces square-ish (`rounded-[4px]`/`rounded-md`) rather than pill-shaped; badges are mono rectangular tags.
+- **Fonts:** Space Grotesk Variable for UI and headings (`--font-sans` / `--font-display`), JetBrains Mono Variable for labels, buttons, numbers and data (`--font-mono`). Both are self-hosted via `@fontsource-variable/*`; do not add external font CDNs (COEP).
 - Shared primitives live in `src/components/ui/` (`Button`, `Panel`, `Badge`, `Alert`, `Metric`, `Dialog`, `ConfirmDialog`, form fields). Prefer composing those over new bespoke widgets. Use native semantic elements; no component library.
-- Keep accessible names stable where tests depend on them: step buttons have `aria-label="Step N: Label"`; metric RMS has `data-testid="metric-rms"`; compare canvas has `aria-label="Undistorted comparison image"`.
-- Engine pill copy is asserted in E2E: `OpenCV 4.13.0 · single-thread` / `OpenCV 4.13.0 · multi-thread` on `sm+`; smaller screens show `WASM ready`.
+- Keep accessible names stable where tests depend on them: step buttons have `aria-label="Step N: Label"`; metric RMS has `data-testid="metric-rms"`; compare canvas has `aria-label="Undistorted comparison image"`; landing CTA is `Open the workbench`; landing slider is `Compare the original and undistorted demo scene`; brand link is `Camera Calibration Lab — home`.
+- **Landing vs workbench:** `PersistedWorkspace.enteredWorkbench` starts `false` and is set by the `enterWorkbench` action. `App.tsx` combines it with a local `homeOverride` (null = follow persistence; true = brand reopened home; false = CTA clicked). First-time visitors see `HomePage` with no `StepNav`; once entered, reloads stay in the workbench. In E2E tests call `enterWorkbench(page)` from `tests/e2e/helpers.ts` after `page.goto()`. For service-worker tests that self-isolate and reload once, wait for the `multi-thread` engine pill **before** entering the workbench, otherwise the reload interrupts the click. The landing test waits briefly before reloading so the debounced IndexedDB save of `enteredWorkbench` completes.
+- Landing imagery is static stock data: if demo ground truth/images change, regenerate `public/demo/test-scene-undistorted.jpg` from `test-scene.jpg` with the ground-truth K/D (currently `cv2.undistort` with K as the new camera matrix) so the slider stays truthful.
+- Engine pill copy is asserted in E2E: `OpenCV 4.13.0 · single-thread` / `OpenCV 4.13.0 · multi-thread` on `sm+`; smaller screens show `WASM`.
 - Motion respects `prefers-reduced-motion`; focus-visible outlines are global. Keep labels/status text, not colour alone.
 
 ## Fixtures and dependency choices
 
 - Demo generator: `/tmp` venv not committed; install Python requirements (`numpy`, `opencv-python-headless`) and run `python scripts/fixtures/generate_demo.py`. Re-run `scripts/fixtures/make_fake_camera.py` after regenerating demo images (the Y4M is derived from `view-16.jpg`).
 - Demo analytics: known K/D in `tests/fixtures/demo/ground-truth.json`; recovered RMS ≈ 0.154 px. E2E asserts RMS between 0.1 and 0.25 px for threaded.
-- Runtime dependencies: `react`, `react-dom`, `comlink`, `pdf-lib`, `idb`, `lucide-react`, `clsx`, self-hosted `@fontsource-variable/*`. Do not add a component kit or state library casually.
+- Runtime dependencies: `react`, `react-dom`, `comlink`, `pdf-lib`, `idb`, `lucide-react`, `clsx`, self-hosted `@fontsource-variable/space-grotesk` and `@fontsource-variable/jetbrains-mono`. Do not add a component kit or state library casually.
 - Dev/test: `@rstest/core`, `@rstest/playwright`, `playwright`, `@rslint/core`, `@rsbuild/*`, `tailwindcss`, `typescript`, Testing Library + jsdom.
 
 ## Before finishing a change

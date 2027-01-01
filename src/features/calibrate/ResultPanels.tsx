@@ -38,7 +38,7 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
         <Badge tone={result.model === 'rational' ? 'amber' : 'signal'}>{result.model}</Badge>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-white/8 bg-[#060a0c] p-4">
+      <div className="overflow-x-auto rounded-lg border border-signal-300/15 blueprint-well p-4">
         <div className="grid min-w-[15rem] grid-cols-3 gap-x-5 gap-y-1.5 font-mono text-sm text-mist-100">
           {result.cameraMatrixRows.flat().map((value, index) => (
             <span key={index} className={index === 1 || index === 3 || index === 6 || index === 7 ? 'text-mist-500' : ''}>
@@ -51,19 +51,19 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/8 bg-black/20 px-3.5 py-3">
+        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
           <p className="eyebrow">Focal length</p>
           <p className="num mt-1 text-sm text-mist-100">
             {fmt(fx ?? 0, 1)} <span className="text-mist-500">/</span> {fmt(fy ?? 0, 1)} <span className="text-xs text-mist-400">px</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-white/8 bg-black/20 px-3.5 py-3">
+        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
           <p className="eyebrow">Principal point</p>
           <p className="num mt-1 text-sm text-mist-100">
             ({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) <span className="text-xs text-mist-400">px</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-white/8 bg-black/20 px-3.5 py-3">
+        <div className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-3.5 py-3">
           <p className="eyebrow">Pinhole FOV</p>
           <p className="num mt-1 text-sm text-mist-100">
             {fmt(hFov, 1)}° <span className="text-mist-500">×</span> {fmt(vFov, 1)}°
@@ -81,7 +81,7 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {symbols.map((symbol, index) => (
-            <div key={symbol} className="rounded-xl border border-white/8 bg-black/20 px-3 py-2">
+            <div key={symbol} className="rounded-md border border-signal-300/15 bg-ink-950/35 px-3 py-2">
               <span className="mr-2 font-mono text-xs text-signal-300">{symbol}</span>
               <span className="num text-sm text-mist-100">{fmt(result.distortionCoefficients[index] ?? 0, 6)}</span>
             </div>
@@ -100,7 +100,7 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
 function ViewThumb({ image }: { image: CapturedImage | undefined }) {
   const url = useObjectUrl(image?.blob);
   return (
-    <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black">
+    <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-signal-300/20 bg-black">
       {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
     </span>
   );
@@ -149,8 +149,8 @@ export function ViewErrorPanel({
             <li
               key={image.id}
               className={cn(
-                'flex items-center gap-3 rounded-xl border px-2.5 py-2 transition-colors',
-                excluded ? 'border-white/6 bg-black/10 opacity-60' : outlier ? 'border-amber-glow/25 bg-amber-glow/[0.04]' : 'border-white/8 bg-black/20',
+                'flex items-center gap-3 rounded-md border px-2.5 py-2 transition-colors',
+                excluded ? 'border-signal-300/10 bg-ink-950/20 opacity-60' : outlier ? 'border-amber-glow/25 bg-amber-glow/[0.04]' : 'border-signal-300/15 bg-ink-950/35',
               )}
             >
               <ViewThumb image={image} />
@@ -240,7 +240,7 @@ export function ExtrinsicsPanel({
                 <tr
                   key={view.imageId}
                   className={cn(
-                    'border-t border-white/6 align-middle',
+                    'border-t border-signal-300/10 align-middle',
                     isRef ? 'bg-signal-950/30' : 'hover:bg-white/[0.025]',
                   )}
                 >
@@ -286,7 +286,7 @@ export function ExtrinsicsPanel({
       </div>
 
       {reference ? (
-        <div className="grid gap-3 rounded-2xl border border-signal-400/20 bg-signal-950/25 p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-lg border border-signal-400/20 bg-signal-950/25 p-4 sm:grid-cols-2">
           <div>
             <p className="eyebrow text-signal-300">Pinned reference · camera in board frame</p>
             <p className="mt-2 text-xs leading-5 text-mist-400">
@@ -300,7 +300,7 @@ export function ExtrinsicsPanel({
           <RotationGrid rotation={referenceForCameraRotation(reference)} />
         </div>
       ) : (
-        <p className="rounded-2xl border border-white/8 bg-black/20 px-4 py-3 text-xs leading-5 text-mist-500">
+        <p className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-500">
           Pin a view to define a world frame. The camera pose for that view then becomes a single extrinsic relative to
           the pinned sheet placement; changing the pin does not change the lens fit.
         </p>
@@ -319,7 +319,7 @@ function RotationGrid({ rotation }: { rotation: number[] }) {
   return (
     <div className="grid grid-cols-3 gap-2 self-center font-mono text-xs">
       {rotation.map((value, index) => (
-        <span key={index} className="rounded-lg border border-white/8 bg-black/20 px-2.5 py-2 text-center text-mist-200">
+        <span key={index} className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-2.5 py-2 text-center text-mist-200">
           {fmt(value, 4)}
         </span>
       ))}

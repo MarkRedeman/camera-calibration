@@ -22,10 +22,10 @@ export function Field({
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={htmlFor} className="text-[0.82rem] font-medium text-mist-200">
+        <label htmlFor={htmlFor} className="font-mono text-[0.66rem] font-medium uppercase leading-4 tracking-[0.13em] text-mist-300">
           {label}
         </label>
-        {optional && <span className="text-[0.68rem] uppercase tracking-[0.12em] text-mist-500">Optional</span>}
+        {optional && <span className="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-mist-500">Optional</span>}
       </div>
       {children}
       {error ? (
@@ -38,7 +38,7 @@ export function Field({
 }
 
 const inputBase =
-  'h-10 w-full rounded-xl border border-white/10 bg-black/25 px-3 text-sm text-mist-100 placeholder:text-mist-500 transition-colors hover:border-white/18 focus:border-signal-400/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal-400/30 disabled:opacity-50';
+  'h-10 w-full rounded-[4px] border border-signal-300/20 bg-ink-950/45 px-3 text-sm text-mist-100 placeholder:text-mist-500 transition-colors hover:border-signal-300/40 focus:border-signal-400/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal-400/30 disabled:opacity-50';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label?: string;
@@ -128,7 +128,7 @@ export function NumberField({
   const input = (
     <div
       className={cn(
-        'flex h-10 items-center rounded-xl border border-white/10 bg-black/25 transition-colors focus-within:border-signal-400/70 focus-within:ring-2 focus-within:ring-signal-400/25 hover:border-white/18',
+        'flex h-10 items-center rounded-[4px] border border-signal-300/20 bg-ink-950/45 transition-colors focus-within:border-signal-400/80 focus-within:ring-2 focus-within:ring-signal-400/25 hover:border-signal-300/40',
         error && 'border-danger-400/60',
         disabled && 'opacity-50',
         className,
@@ -140,7 +140,7 @@ export function NumberField({
           aria-label={label ? `Decrease ${label}` : 'Decrease value'}
           onClick={() => nudge(-1)}
           disabled={disabled || (min !== undefined && value <= min)}
-          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-white/[0.05] hover:text-mist-100 disabled:opacity-30"
+          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-intel-blue/30 hover:text-signal-300 disabled:opacity-30"
         >
           <Minus className="size-3.5" aria-hidden />
         </button>
@@ -158,16 +158,16 @@ export function NumberField({
         onBlur={() => {
           if (text.trim() === '' || !Number.isFinite(Number(text))) setText(String(value));
         }}
-        className="num h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-medium text-mist-100 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="num h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-semibold text-signal-300 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      {suffix && <span className="pr-1 text-xs font-medium text-mist-400">{suffix}</span>}
+      {suffix && <span className="pr-1 font-mono text-[0.66rem] font-medium uppercase tracking-[0.08em] text-mist-400">{suffix}</span>}
       {steppers && (
         <button
           type="button"
           aria-label={label ? `Increase ${label}` : 'Increase value'}
           onClick={() => nudge(1)}
           disabled={disabled || (max !== undefined && value >= max)}
-          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-white/[0.05] hover:text-mist-100 disabled:opacity-30"
+          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-intel-blue/30 hover:text-signal-300 disabled:opacity-30"
         >
           <Plus className="size-3.5" aria-hidden />
         </button>
@@ -247,7 +247,7 @@ export function Slider({
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[0.82rem] font-medium text-mist-200">
+        <label htmlFor={id} className="font-mono text-[0.66rem] font-medium uppercase leading-4 tracking-[0.13em] text-mist-300">
           {label}
         </label>
         <span className="num text-xs font-medium text-signal-300">{format ? format(value) : value.toFixed(2)}</span>
@@ -289,7 +289,7 @@ export function Checkbox({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-signal-400"
+        className="blueprint-check mt-0.5"
       />
       <span>
         <span className="block text-sm font-medium text-mist-200">{label}</span>

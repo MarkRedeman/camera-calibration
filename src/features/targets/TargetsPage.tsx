@@ -255,7 +255,7 @@ export function TargetsPage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/8 bg-black/20 px-4 py-3 text-xs text-mist-400">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs text-mist-400">
               <span className="inline-flex items-center gap-1.5">
                 <Ruler className="size-3.5 text-signal-400" aria-hidden />
                 Pattern <strong className="font-semibold text-mist-200">{boardWidthMm(spec)} × {boardHeightMm(spec)} mm</strong>
@@ -289,10 +289,10 @@ export function TargetsPage() {
                       key={preset.id}
                       type="button"
                       onClick={() => applyPreset(preset)}
-                      className={`rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                      className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
                         active
                           ? 'border-signal-400/45 bg-signal-950/45'
-                          : 'border-white/8 bg-black/15 hover:border-white/18 hover:bg-white/[0.035]'
+                          : 'border-signal-300/15 bg-ink-950/30 hover:border-signal-300/35 hover:bg-white/[0.035]'
                       }`}
                     >
                       <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
@@ -478,7 +478,7 @@ export function TargetsPage() {
                 square size. Enter that measured value above for accurate metric extrinsics.
               </p>
             </div>
-            <p className="flex items-start gap-2 border-t border-white/8 pt-3 text-xs leading-5 text-mist-500">
+            <p className="flex items-start gap-2 border-t border-signal-300/15 pt-3 text-xs leading-5 text-mist-500">
               <Box className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               An STL has no units or colours. Import it as millimetres. The combined file contains the light substrate plus the
               raised pads as closed solids touching at the pad bases, which your slicer unions automatically.

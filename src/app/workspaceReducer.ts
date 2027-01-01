@@ -44,6 +44,8 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
       return action.workspace;
     case 'setStep':
       return { ...state, step: action.step };
+    case 'enterWorkbench':
+      return state.enteredWorkbench ? state : { ...state, enteredWorkbench: true };
     case 'setTargetMeta': {
       const targetSpec = { ...state.targetSpec };
       if (action.squareSizeMm !== undefined && Number.isFinite(action.squareSizeMm)) {
@@ -192,6 +194,7 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
       return {
         ...createEmptyWorkspace(),
         step: state.step,
+        enteredWorkbench: state.enteredWorkbench,
         targetName: state.targetName,
         targetSpec: state.targetSpec,
         savedCalibrations: state.savedCalibrations,

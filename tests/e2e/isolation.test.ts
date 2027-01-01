@@ -1,5 +1,6 @@
 import { expect, test as base } from '@rstest/playwright';
 import type { PlaywrightOptions } from '@rstest/playwright';
+import { enterWorkbench } from './helpers';
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
@@ -31,6 +32,7 @@ test('self-isolates through the optional service worker and selects the threaded
   // Give the page time to prove it does not reload in a loop.
   await page.waitForTimeout(2200);
   expect(navigations).toBeLessThanOrEqual(2);
-  await expect(page.getByRole('heading', { name: /Pick a target/ })).toBeVisible();
+  await enterWorkbench(page);
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

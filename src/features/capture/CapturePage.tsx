@@ -406,13 +406,13 @@ export function CapturePage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,23.5rem)]">
         <div className="min-w-0 space-y-4">
           <Panel padded={false} className="overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/8 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-signal-300/15 px-4 py-3">
               <span className="flex items-center gap-2 text-sm font-semibold text-mist-100">
                 {viewingLive ? <Video className="size-4 text-signal-300" aria-hidden /> : <ScanLine className="size-4 text-signal-300" aria-hidden />}
                 {viewingLive ? 'Live camera' : 'Photo review'}
               </span>
               {snapshot.status === 'connected' && viewingLive && (
-                <span className="hidden items-center gap-2 rounded-full border border-white/8 bg-black/25 px-2.5 py-1 text-[0.68rem] text-mist-400 sm:inline-flex">
+                <span className="hidden items-center gap-2 rounded-[3px] border border-signal-300/20 bg-ink-950/40 px-2.5 py-1 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-mist-400 sm:inline-flex">
                   <StatusDot tone="signal" pulse /> {activeDeviceLabel}
                 </span>
               )}
@@ -472,13 +472,13 @@ export function CapturePage() {
               </div>
             </div>
 
-            <div className="relative flex min-h-[22rem] items-center justify-center bg-[#040708] sm:min-h-[30rem]">
+            <div className="relative flex min-h-[22rem] items-center justify-center blueprint-well sm:min-h-[30rem]">
               {reviewImage ? (
                 <ReviewStage image={reviewImage} spec={spec} />
               ) : snapshot.status === 'connected' ? (
                 <div className="flex w-full items-center justify-center p-3 sm:p-5">
                   <div
-                    className="relative overflow-hidden rounded-xl bg-black shadow-[0_20px_50px_-25px_rgba(0,0,0,0.9)]"
+                    className="relative overflow-hidden rounded-md bg-black shadow-[0_20px_50px_-25px_rgba(0,0,0,0.9)]"
                     style={{ width: `min(100%, calc(58vh * ${videoAspect}))`, aspectRatio: `${videoAspect}` }}
                   >
                     <video
@@ -506,20 +506,20 @@ export function CapturePage() {
                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md ${
                           live?.found
                             ? 'border-signal-400/35 bg-ink-950/75 text-signal-300'
-                            : 'border-white/10 bg-ink-950/70 text-mist-300'
+                            : 'border-signal-300/20 bg-ink-950/70 text-mist-300'
                         }`}
                       >
                         {live?.found ? <Check className="size-3.5" aria-hidden /> : <ScanLine className="size-3.5" aria-hidden />}
                         {live?.found ? `Board found · ${expectedCorners} corners` : 'Looking for the checkerboard…'}
                       </span>
                       {autoCapture && (
-                        <span className="inline-flex items-center gap-2 rounded-full border border-amber-glow/25 bg-ink-950/75 px-3 py-1.5 text-[0.68rem] font-semibold text-amber-glow backdrop-blur-md">
+                        <span className="inline-flex items-center gap-2 rounded-[3px] border border-amber-glow/35 bg-ink-950/75 px-3 py-1.5 font-mono text-[0.64rem] font-medium uppercase tracking-[0.08em] text-amber-glow backdrop-blur-md">
                           <span className="size-1.5 animate-pulse rounded-full bg-amber-glow" /> Hands-free on
                         </span>
                       )}
                     </div>
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3">
-                      <span className="rounded-full bg-ink-950/70 px-3 py-1 text-[0.68rem] text-mist-300 backdrop-blur-md">
+                      <span className="rounded-[3px] border border-signal-300/15 bg-ink-950/70 px-3 py-1 font-mono text-[0.62rem] tracking-[0.02em] text-mist-300 backdrop-blur-md">
                         {autoCapture ? 'Hold the board steady to capture automatically' : 'Tilt the board and move it into the frame corners'}
                       </span>
                     </div>
@@ -527,7 +527,7 @@ export function CapturePage() {
                 </div>
               ) : snapshot.status === 'requesting' ? (
                 <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-                  <span className="grid size-12 place-items-center rounded-2xl bg-signal-950/70 text-signal-300">
+                  <span className="grid size-12 place-items-center rounded-lg bg-signal-950/70 text-signal-300">
                     <Spinner className="size-5" />
                   </span>
                   <div>
@@ -539,7 +539,7 @@ export function CapturePage() {
                 </div>
               ) : (
                 <div className="flex max-w-md flex-col items-center gap-3 px-6 py-14 text-center">
-                  <span className="grid size-12 place-items-center rounded-2xl bg-white/[0.05] text-signal-300">
+                  <span className="grid size-12 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
                     <CameraOff className="size-5" aria-hidden />
                   </span>
                   <div>
@@ -562,7 +562,7 @@ export function CapturePage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/8 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-signal-300/15 px-4 py-3">
               {reviewImage ? (
                 <>
                   <Button variant="primary" icon={<Video className="size-4" aria-hidden />} onClick={() => setReviewId(null)}>
@@ -634,7 +634,7 @@ export function CapturePage() {
               )}
             </div>
             {workspace.images.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/12 bg-black/15 px-4 py-7 text-center">
+              <div className="rounded-lg border border-dashed border-signal-300/25 bg-ink-950/30 px-4 py-7 text-center">
                 <p className="text-sm font-medium text-mist-200">No photos yet</p>
                 <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-mist-500">
                   Capture with the camera or add existing photos. Every photo is checked for the full {spec.innerCols} ×{' '}
@@ -717,8 +717,8 @@ export function CapturePage() {
               {checks.map((check) => (
                 <li key={check.label} className="flex items-start gap-2.5 text-sm">
                   <span
-                    className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${
-                      check.ok ? 'border-signal-400/40 bg-signal-950/70 text-signal-300' : 'border-white/12 text-transparent'
+                    className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-[2px] border ${
+                      check.ok ? 'border-signal-400/40 bg-signal-950/70 text-signal-300' : 'border-signal-300/25 text-transparent'
                     }`}
                   >
                     <Check className="size-2.5" aria-hidden />
@@ -748,7 +748,7 @@ export function CapturePage() {
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-white/8 pt-3 text-[0.68rem]">
+            <div className="flex flex-wrap gap-1.5 border-t border-signal-300/15 pt-3 text-[0.68rem]">
               {[
                 { label: `Left tilt ${poses.tiltedLeft}`, ok: poses.tiltedLeft > 0 },
                 { label: `Right tilt ${poses.tiltedRight}`, ok: poses.tiltedRight > 0 },
@@ -758,8 +758,8 @@ export function CapturePage() {
               ].map((chip) => (
                 <span
                   key={chip.label}
-                  className={`rounded-full border px-2 py-1 ${
-                    chip.ok ? 'border-signal-400/25 bg-signal-950/45 text-signal-300' : 'border-white/8 bg-black/20 text-mist-500'
+                  className={`rounded-[3px] border px-2 py-1 font-mono text-[0.62rem] uppercase tracking-[0.06em] ${
+                    chip.ok ? 'border-signal-400/25 bg-signal-950/45 text-signal-300' : 'border-signal-300/15 bg-ink-950/35 text-mist-500'
                   }`}
                 >
                   {chip.label}
@@ -785,7 +785,7 @@ export function CapturePage() {
 
       {dragActive && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-ink-950/80 p-8 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-signal-400/60 bg-ink-850/90 px-10 py-8 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-signal-400/60 bg-ink-850/90 px-10 py-8 text-center">
             <ImagePlus className="size-7 text-signal-300" aria-hidden />
             <p className="text-lg font-semibold">Drop photos to add them</p>
             <p className="text-sm text-mist-400">The same camera and orientation for every photo, please.</p>

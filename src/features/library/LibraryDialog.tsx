@@ -47,7 +47,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
               return (
                 <li
                   key={item.id}
-                  className={`rounded-2xl border p-3.5 ${isActive ? 'border-signal-400/30 bg-signal-950/25' : 'border-white/8 bg-black/15'}`}
+                  className={`rounded-lg border p-3.5 ${isActive ? 'border-signal-400/30 bg-signal-950/25' : 'border-signal-300/15 bg-ink-950/30'}`}
                 >
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-[12rem] flex-1">
@@ -87,7 +87,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
                       </Button>
                     </div>
                   </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-white/6 pt-3 text-xs sm:grid-cols-4">
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-signal-300/10 pt-3 text-xs sm:grid-cols-4">
                     <div>
                       <dt className="text-mist-500">RMS error</dt>
                       <dd className="num mt-0.5 text-mist-200">{formatNumber(item.rmsReprojectionError, 3)} px</dd>

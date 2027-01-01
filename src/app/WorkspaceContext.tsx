@@ -45,7 +45,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     void loadWorkspace().then((stored) => {
       if (cancelled) return;
       if (stored && isPersistedWorkspace(stored)) {
-        dispatch({ type: 'hydrate', workspace: stored });
+        dispatch({ type: 'hydrate', workspace: { ...stored, enteredWorkbench: stored.enteredWorkbench === true } });
       }
       setHydrated(true);
     });

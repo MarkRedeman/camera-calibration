@@ -428,7 +428,7 @@ export function ComparePage() {
   const liveRectifierActive = source === 'live' && !!rectifier;
   const frameTransform = { transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` };
   const paneBodyClass =
-    'relative flex h-[44vh] min-h-[19rem] items-center justify-center overflow-hidden bg-[#040708] md:h-[56vh]';
+    'relative flex h-[44vh] min-h-[19rem] items-center justify-center overflow-hidden blueprint-well md:h-[56vh]';
 
   const stageTransformHandlers = zoom > 1
     ? {
@@ -449,7 +449,7 @@ export function ComparePage() {
       <img src={beforeUrl} alt="Original test source" className="max-h-full max-w-full object-contain" draggable={false} style={frameTransform} />
     ) : (
       <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
-        <span className="grid size-11 place-items-center rounded-2xl bg-white/[0.05] text-signal-300">
+        <span className="grid size-11 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
           <ImagePlus className="size-5" aria-hidden />
         </span>
         <p className="text-sm font-medium text-mist-200">Add a test photo</p>
@@ -486,7 +486,7 @@ export function ComparePage() {
   } else {
     beforeContent = (
       <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
-        <span className="grid size-11 place-items-center rounded-2xl bg-white/[0.05] text-signal-300">
+        <span className="grid size-11 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
           <CameraOff className="size-5" aria-hidden />
         </span>
         <p className="text-sm font-medium text-mist-200">{cameraSnapshot.error ? cameraSnapshot.error.message : 'Live camera is off'}</p>
@@ -559,7 +559,7 @@ export function ComparePage() {
 
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Comparison image source" className="flex flex-wrap gap-1 rounded-2xl border border-white/8 bg-black/25 p-1">
+          <div role="tablist" aria-label="Comparison image source" className="flex flex-wrap gap-1 rounded-lg border border-signal-300/15 bg-ink-950/40 p-1">
             {(
               [
                 { id: 'calibration' as const, label: 'Calibration photo', icon: ScanLine, disabled: calPhotos.length === 0 },
@@ -581,8 +581,8 @@ export function ComparePage() {
                     setDownloadNote(null);
                   }}
                   className={cn(
-                    'inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35',
-                    active ? 'bg-signal-400 text-[#04211d]' : 'text-mist-300 hover:bg-white/[0.06] hover:text-mist-100',
+                    'inline-flex h-9 items-center gap-2 rounded-md px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35',
+                    active ? 'bg-signal-400 text-[#021a30]' : 'text-mist-300 hover:bg-white/[0.06] hover:text-mist-100',
                   )}
                 >
                   <Icon className="size-3.5" aria-hidden /> {tab.label}
@@ -596,7 +596,7 @@ export function ComparePage() {
               aria-label="Calibration photo"
               value={selectedPhoto?.id ?? ''}
               onValueChange={setSelectedPhotoId}
-              className="h-9 min-w-[12rem] max-w-[18rem] rounded-xl text-xs"
+              className="h-9 min-w-[12rem] max-w-[18rem] rounded-md text-xs"
             >
               {calPhotos.map((image, index) => (
                 <option key={image.id} value={image.id}>
@@ -686,10 +686,10 @@ export function ComparePage() {
         )}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <figure className="overflow-hidden rounded-2xl border border-white/8 bg-black/30">
-            <figcaption className="flex items-center justify-between gap-2 border-b border-white/8 px-4 py-2.5">
+          <figure className="overflow-hidden rounded-lg border border-signal-300/15 bg-ink-950/45">
+            <figcaption className="flex items-center justify-between gap-2 border-b border-signal-300/15 px-4 py-2.5">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-mist-300">
-                <span className="size-1.5 rounded-full bg-mist-400" /> Before · original
+                <span className="size-1.5 rounded-[1px] bg-mist-400" /> Before · original
               </span>
               <span className="truncate text-[0.68rem] text-mist-500">
                 {source === 'test' && testName ? testName : source === 'live' ? 'Raw camera frame' : selectedPhoto?.name ?? 'Original'}
@@ -704,10 +704,10 @@ export function ComparePage() {
             </div>
           </figure>
 
-          <figure className="overflow-hidden rounded-2xl border border-signal-400/20 bg-black/30">
-            <figcaption className="flex items-center justify-between gap-2 border-b border-white/8 px-4 py-2.5">
+          <figure className="overflow-hidden rounded-lg border border-signal-400/20 bg-ink-950/45">
+            <figcaption className="flex items-center justify-between gap-2 border-b border-signal-300/15 px-4 py-2.5">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-signal-300">
-                <span className="size-1.5 rounded-full bg-signal-400" /> After · undistorted
+                <span className="size-1.5 rounded-[1px] bg-signal-400" /> After · undistorted
               </span>
               <span className="num truncate text-[0.68rem] text-mist-500">
                 {afterInfo ? `${afterInfo.outputWidth} × ${afterInfo.outputHeight} px` : source === 'live' && liveFrames > 0 ? `${liveFrames} frames` : 'Waiting'}
@@ -729,7 +729,7 @@ export function ComparePage() {
           </figure>
         </div>
 
-        <div className="grid gap-5 rounded-2xl border border-white/8 bg-black/20 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-5 rounded-lg border border-signal-300/15 bg-ink-950/35 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
           <div className="space-y-4">
             <Slider
               label="Field of view ↔ black borders (alpha)"

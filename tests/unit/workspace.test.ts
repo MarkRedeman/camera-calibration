@@ -153,6 +153,17 @@ describe('workspace reducer', () => {
     expect(activeCompareCalibration({ ...state, compareCalibrationId: null })?.id).toBe('cal-1');
   });
 
+  test('workbench entry flag starts false, is set once and survives reset', () => {
+    const initial = createEmptyWorkspace();
+    expect(initial.enteredWorkbench).toBe(false);
+    const entered = reduce(initial, { type: 'enterWorkbench' });
+    expect(entered.enteredWorkbench).toBe(true);
+    expect(reduce(entered, { type: 'enterWorkbench' })).toBe(entered);
+    const reset = reduce(entered, { type: 'resetWorkspace' });
+    expect(reset.enteredWorkbench).toBe(true);
+    expect(reset.step).toBe('target');
+  });
+
   test('reset keeps target and library, clears photos and solve', () => {
     const { state } = solved(addTwo(createEmptyWorkspace()));
     const renamed = reduce(state, { type: 'setTargetMeta', name: 'Kitchen lens' });

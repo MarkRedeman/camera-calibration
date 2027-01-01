@@ -49,10 +49,10 @@ export function CornerOverlay({
           <polyline key={`c-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
         ))}
         {rowLines.map((points, index) => (
-          <polyline key={`rf-${index}`} points={points} stroke="#34d6bc" strokeWidth={Math.max(width, height) * 0.0017} />
+          <polyline key={`rf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
         ))}
         {colLines.map((points, index) => (
-          <polyline key={`cf-${index}`} points={points} stroke="#34d6bc" strokeWidth={Math.max(width, height) * 0.0017} />
+          <polyline key={`cf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
         ))}
       </g>
       <g>
@@ -67,7 +67,7 @@ export function CornerOverlay({
               cx={x}
               cy={y}
               r={isCorner ? dotRadius * 1.65 : dotRadius}
-              fill={isCorner ? '#ffb454' : '#f2f6f7'}
+              fill={isCorner ? '#ffc857' : '#f2f6f7'}
               stroke="rgba(0,0,0,0.7)"
               strokeWidth={dotRadius * 0.55}
             />
@@ -80,20 +80,20 @@ export function CornerOverlay({
 
 export function CoverageGrid({ cells, compact = false }: { cells: CoverageCell[]; compact?: boolean }) {
   return (
-    <div className={cn('grid grid-cols-3 gap-1.5', compact ? 'w-28' : 'gap-2')}>
+    <div className={cn('grid shrink-0 grid-cols-3 gap-1.5', compact ? 'w-[4.75rem]' : 'w-[7.5rem]')}>
       {cells.map((cell) => (
         <div
           key={`${cell.col}-${cell.row}`}
           className={cn(
-            'flex items-center justify-center rounded-lg border text-center transition-colors',
-            compact ? 'h-8 text-[0.68rem]' : 'h-12 text-xs',
+            'flex aspect-square items-center justify-center rounded-[3px] border text-center transition-colors',
+            compact ? 'text-[0.68rem]' : 'text-sm',
             cell.count > 0
-              ? 'border-signal-400/30 bg-signal-950/60 text-signal-300'
-              : 'border-white/8 bg-black/20 text-mist-500',
+              ? 'border-signal-400/40 bg-signal-950/60 text-signal-300'
+              : 'border-signal-300/15 bg-ink-950/35 text-mist-500',
           )}
           title={`${cell.count} view${cell.count === 1 ? '' : 's'} centred in this region`}
         >
-          {cell.count > 0 ? <span className="num font-semibold">{cell.count}</span> : <span className="size-1 rounded-full bg-mist-600/60" />}
+          {cell.count > 0 ? <span className="num font-semibold">{cell.count}</span> : <span className="size-1 rounded-full bg-mist-500/60" />}
         </div>
       ))}
     </div>
@@ -119,15 +119,15 @@ export function Thumbnail({
   return (
     <div
       className={cn(
-        'group relative w-36 shrink-0 overflow-hidden rounded-xl border bg-black/40 transition-colors sm:w-40',
-        active ? 'border-signal-400/70 ring-2 ring-signal-400/20' : 'border-white/8 hover:border-white/20',
+        'group relative w-36 shrink-0 overflow-hidden rounded-md border bg-ink-950/50 transition-colors sm:w-40',
+        active ? 'border-signal-400/70 ring-2 ring-signal-400/20' : 'border-signal-300/15 hover:border-signal-300/35',
         excluded && 'opacity-45',
       )}
     >
       <button type="button" onClick={onSelect} className="block w-full text-left" aria-label={`Review ${image.name}`}>
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
           {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
-          <div className="absolute left-1.5 top-1.5 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[0.62rem] text-mist-200">
+          <div className="absolute left-1.5 top-1.5 rounded-md bg-ink-950/75 px-1.5 py-0.5 font-mono text-[0.62rem] text-mist-200">
             {String(index + 1).padStart(2, '0')}
           </div>
           {image.detection.metrics && assessImageMetrics(image.detection.metrics).length > 0 && (
@@ -151,7 +151,7 @@ export function Thumbnail({
           onRemove();
         }}
         aria-label={`Remove ${image.name}`}
-        className="absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-lg bg-black/70 text-mist-300 opacity-0 transition-all hover:bg-danger-950 hover:text-danger-400 focus-visible:opacity-100 group-hover:opacity-100"
+        className="absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-lg bg-ink-950/75 text-mist-300 opacity-0 transition-all hover:bg-danger-950 hover:text-danger-400 focus-visible:opacity-100 group-hover:opacity-100"
       >
         <Trash2 className="size-3.5" aria-hidden />
       </button>
@@ -185,7 +185,7 @@ export function ReviewStage({ image, spec }: { image: CapturedImage; spec: Check
   return (
     <div className="flex w-full items-center justify-center p-3 sm:p-5">
       <div
-        className="relative overflow-hidden rounded-xl bg-black shadow-[0_20px_50px_-25px_rgba(0,0,0,0.9)]"
+        className="relative overflow-hidden rounded-md bg-black shadow-[0_20px_50px_-25px_rgba(0,0,0,0.9)]"
         style={{ width: `min(100%, calc(58vh * ${aspect}))`, aspectRatio: `${aspect}` }}
       >
         {url && <img src={url} alt={image.name} className="absolute inset-0 h-full w-full object-contain" draggable={false} />}

@@ -10,7 +10,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] React 19 + TypeScript + Rsbuild 2 + Tailwind CSS v4; no Geti UI.
 - [x] Rstest for unit/component tests (no Vitest) and Rstest + `@rstest/playwright` for E2E (no `@playwright/test` runner).
 - [x] Rslint flat config with TypeScript, React, hooks and jsx-a11y presets; `npm run lint` passes.
-- [x] Self-hosted variable fonts (Inter, JetBrains Mono) and a shared Tailwind design-token/primitive layer.
+- [x] Self-hosted variable fonts (Space Grotesk, JetBrains Mono) and a shared Tailwind design-token/primitive layer.
+- [x] Blueprint redesign: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` palette, two-scale drafting grid, registration-bracket panels, ruled preview wells, plate rulers (wide screens), drawing-number header, title-block footer, technical checkboxes and mono uppercase labels/buttons.
 - [x] `README.md`, `AGENTS.md`, `TODO.md`.
 
 ### OpenCV WebAssembly
@@ -58,9 +59,14 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Saved calibration picker; library dialog with rename, compare, export, delete confirmation.
 - [x] Workspace/library persistence across reloads (IndexedDB), quotas surfaced as a warning.
 
+### Landing page
+- [x] Hero page shown on first visit only (`enteredWorkbench` persisted; brand mark reopens it; CTA resumes the workbench).
+- [x] Draggable/keyboard-accessible before/after slider using the synthetic stock scene (`test-scene.jpg` partially clipped over the undistorted `test-scene-undistorted.jpg` rendered from the demo ground-truth camera model).
+- [x] Three-step overview (Print target → Photograph from every angle → Solve and compare) and single primary CTA; keeps the blueprint styling, stays responsive without horizontal overflow.
+
 ### Verification
-- [x] 47 Rstest unit/component tests (math, quality, workspace, sheets/PDF/STL, pose, summary, UI primitives).
-- [x] 8 E2E browser tests: full demo flow + persistence, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
+- [x] 48 Rstest unit/component tests (math, quality, workspace + landing state, sheets/PDF/STL, pose, summary, UI primitives).
+- [x] 9 E2E browser tests: landing page (content, images, keyboard slider, enter/resume/reopen workbench, persistence), full demo flow + persistence, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
 
 ## Next / backlog

@@ -40,9 +40,9 @@ export function PdfPagePreview({ spec, options }: { spec: CheckerboardSpec; opti
   const aspect = page.width / page.height;
 
   return (
-    <div className="flex justify-center rounded-2xl border border-white/8 bg-[#05080a] p-5 sm:p-8">
+    <div className="flex justify-center rounded-lg border border-signal-300/15 blueprint-well p-5 sm:p-8">
       <div
-        className="relative w-full max-w-[min(100%,34rem)] overflow-hidden rounded-xl bg-white shadow-[0_30px_70px_-25px_rgba(0,0,0,0.9)] ring-1 ring-black/20"
+        className="relative w-full max-w-[min(100%,34rem)] overflow-hidden rounded-md bg-white shadow-[0_30px_70px_-25px_rgba(0,0,0,0.9)] ring-1 ring-black/20"
         style={{ aspectRatio: `${aspect}` }}
         role="img"
         aria-label={`Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.innerCols} by ${spec.innerRows} checkerboard`}
@@ -87,10 +87,10 @@ export function StlPlatePreview({
   const baseColor = options.invertParity ? '#0f1114' : '#d7d7d0';
 
   return (
-    <div className="flex items-center justify-center rounded-2xl border border-white/8 bg-[#05080a] p-5 sm:p-8">
+    <div className="flex items-center justify-center rounded-lg border border-signal-300/15 blueprint-well p-5 sm:p-8">
       <div className="relative w-full max-w-[min(100%,34rem)]">
         <div
-          className="absolute -bottom-3 left-1/2 h-8 w-[94%] -translate-x-1/2 rounded-[50%] bg-black/60 blur-xl"
+          className="absolute -bottom-3 left-1/2 h-8 w-[94%] -translate-x-1/2 rounded-[50%] bg-ink-950/65 blur-xl"
           aria-hidden
         />
         <div

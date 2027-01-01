@@ -203,17 +203,17 @@ export function CalibratePage() {
                 aria-checked={selected}
                 disabled={solving}
                 onClick={() => setModel(option.id)}
-                className={`rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed ${
+                className={`rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed ${
                   selected
-                    ? 'border-signal-400/45 bg-signal-950/40 shadow-[inset_0_0_0_1px_rgba(52,214,188,0.12)]'
-                    : 'border-white/8 bg-black/15 hover:border-white/18 hover:bg-white/[0.03]'
+                    ? 'border-signal-400/45 bg-signal-950/40 shadow-[inset_0_0_0_1px_rgba(0,199,253,0.18)]'
+                    : 'border-signal-300/15 bg-ink-950/30 hover:border-signal-300/35 hover:bg-white/[0.03]'
                 }`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-mist-100">{option.title}</span>
                   <span
                     className={`grid size-5 place-items-center rounded-full border ${
-                      selected ? 'border-signal-400 bg-signal-400 text-[#04211d]' : 'border-white/15 text-transparent'
+                      selected ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/25 text-transparent'
                     }`}
                   >
                     <Check className="size-3" aria-hidden />

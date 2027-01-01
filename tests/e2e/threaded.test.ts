@@ -1,4 +1,5 @@
 import { expect, test } from '@rstest/playwright';
+import { enterWorkbench } from './helpers';
 
 const ISOLATION_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -10,6 +11,7 @@ test('auto-selects the multi-threaded WASM engine when cross-origin isolated', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist', { headers: ISOLATION_HEADERS });
   await page.goto(url);
+  await enterWorkbench(page);
 
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · multi-thread', { timeout: 45_000 });
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);

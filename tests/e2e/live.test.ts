@@ -1,6 +1,7 @@
 import { expect, test as base } from '@rstest/playwright';
 import { fileURLToPath } from 'node:url';
 import type { PlaywrightOptions } from '@rstest/playwright';
+import { enterWorkbench } from './helpers';
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 const FAKE_CAMERA_VIDEO = fileURLToPath(new URL('../fixtures/fake-camera-checkerboard.y4m', import.meta.url));
@@ -38,6 +39,7 @@ test('detects the board in the live preview and captures a usable photo', async 
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await enterWorkbench(page);
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
@@ -54,6 +56,7 @@ test('applies live undistortion with cv.remap after calibrating the demo set', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await enterWorkbench(page);
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
@@ -83,6 +86,7 @@ isolatedTest('live remapping also works on the multi-threaded engine after servi
   await page.goto(url);
   // The first load self-isolates through /sw.js and reloads once.
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · multi-thread', { timeout: 45_000 });
+  await enterWorkbench(page);
 
   await page.getByRole('button', { name: 'Step 2: Capture' }).click();
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();

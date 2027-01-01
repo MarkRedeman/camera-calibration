@@ -4,6 +4,8 @@ An interactive, browser-only camera calibration workbench built with **React 19,
 
 Photograph a printed checkerboard (or load the bundled synthetic data set), solve the camera matrix, lens distortion and a rigid pose for every view, then watch barrel distortion straighten in a side-by-side **before / after** comparison. Everything runs locally: photos never leave the browser.
 
+The interface is styled as an **Intel-coloured blueprint**: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` on deep navy drafting surfaces, a two-scale engineering grid, registration brackets on panels, ruled preview wells, ruler ticks on wide screens, a drawing-number header and a title block in the footer. Space Grotesk carries headings and UI copy; JetBrains Mono is used for technical labels, buttons and measurements.
+
 ## What it does
 
 - **Printable and printable-in-3D targets** — one geometry model drives both a vector **PDF sheet** (with a 100 mm scale ruler) and binary **STL** plates for FDM printers (combined plate, or separate substrate and raised squares for multi-material workflows).
@@ -11,6 +13,7 @@ Photograph a printed checkerboard (or load the bundled synthetic data set), solv
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
 - **Comparison** — `cv.undistort` for stills and cached undistortion maps with `cv.remap` for live video, side by side with synchronised zoom/pan, alpha, valid-pixel crop and PNG download.
+- **Landing page** — a clean blueprint-style overview with a draggable before/after demo scene built from the synthetic stock image (`public/demo/test-scene.jpg` vs `test-scene-undistorted.jpg`), three-step summary and a single **Open the workbench** call to action. Returning visitors skip straight to the workbench; the brand mark reopens the overview.
 - **On-device library and persistence** — current workspace (including images) and saved calibrations live in IndexedDB. No account, no backend, no analytics.
 
 ## Quick start
@@ -33,8 +36,8 @@ Useful scripts:
 | `npm run dev` | Dev server on port 3000 with COOP/COEP/CORP headers (threaded engine active) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally with the same isolation headers |
-| `npm run test` | 47 unit and component tests with Rstest |
-| `npm run test:e2e` | Builds and runs 8 browser end-to-end tests |
+| `npm run test` | 48 unit and component tests with Rstest |
+| `npm run test:e2e` | Builds and runs 9 browser end-to-end tests |
 | `npm run test:all` | Unit + end-to-end tests |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Rslint |
@@ -160,13 +163,14 @@ scripts/
   fixtures/            Synthetic demo set and fake-camera Y4M generators
 public/
   opencv/4.13.0/       Compiled WASM engines + manifest
-  demo/                18 demo photos, test scene, manifest
+  demo/                18 demo photos, original + undistorted test scene, manifest
   sw.js                Optional COOP/COEP service worker
 src/
   domain/              Pure domain types (target, capture, engine, calibration, workspace)
   app/                 Workspace context/reducer and staleness logic
   components/          Shared composable UI primitives and app chrome
   features/
+    home/              Landing page hero, three-step overview, draggable straighten slider
     targets/           PDF/STL options, previews and Target step
     capture/           Camera hook, live detection, pose/coverage helpers, Capture step
     calibrate/         Solve UI, intrinsics, per-view errors, extrinsics, warnings
@@ -194,8 +198,8 @@ npm test
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
 
-- **Unit tests (47)** cover rotation/pose math, camera-matrix scaling, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
-- **Browser tests (8)** drive the production build in Chromium: full demo workflow, threaded-engine selection with explicit headers, the service-worker isolation path, target PDF/STL downloads, camera permission + capture, live checkerboard detection/capture, still compare/download, live remapped compare, and threaded live remapping through the service worker.
+- **Unit tests (48)** cover rotation/pose math, camera-matrix scaling, calibration quality warnings, workspace state transitions and staleness, first-visit/landing state, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
+- **Browser tests (9)** drive the production build in Chromium: landing page content, image loading, keyboard-operable comparison slider, workbench entry/return and persistence; full demo workflow; threaded-engine selection with explicit headers; the service-worker isolation path; target PDF/STL downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
 - Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py`, Python 3 with `numpy` + `opencv-python-headless`). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
 
 ## Known limitations and roadmap

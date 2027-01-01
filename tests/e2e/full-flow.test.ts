@@ -1,5 +1,6 @@
 import { expect, test } from '@rstest/playwright';
 import { fileURLToPath } from 'node:url';
+import { enterWorkbench } from './helpers';
 
 const DEMO_TEST_PHOTO = fileURLToPath(new URL('../../public/demo/test-scene.jpg', import.meta.url));
 
@@ -8,6 +9,7 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await enterWorkbench(page);
 
   await expect(page.locator('header')).toContainText('OpenCV 4.13.0 · single-thread', { timeout: 40_000 });
   await expect(page.getByText('Fits page')).toBeVisible();
@@ -55,7 +57,7 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
 
   // The solution and photos survive a reload via IndexedDB.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'The same photo, straightened by OpenCV.' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: /the same photo, straightened by opencv/i })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Library/ })).toContainText('1');
   await expect(canvas).toBeVisible({ timeout: 30_000 });
 
