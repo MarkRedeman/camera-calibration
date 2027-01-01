@@ -19,17 +19,19 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
 
   await expect(page.getByRole('button', { name: 'Print calibration sheet' })).toHaveCount(0);
 
-  // The compact agent field links to the published llms.txt next to the app.
+  // The compact agent field is a copyable prompt linking to the published skill.
   const baseUrl = new URL('.', page.url());
   const origin = new URL(page.url()).origin;
   const llmsUrl = new URL('llms.txt', baseUrl).href;
   const cameraSkillUrl = new URL('skills/camera-calibration-lab/SKILL.md', baseUrl).href;
+  const agentPrompt = `Read the Camera Calibration Lab skill at ${cameraSkillUrl} and use it to help me calibrate my camera.`;
   await expect(page.locator('main a[target="_blank"]')).toHaveCount(1);
-  const llmsLink = page.getByRole('link', { name: 'Open llms.txt' });
-  await expect(llmsLink).toHaveAttribute('href', llmsUrl);
-  await expect(llmsLink).toHaveText(llmsUrl);
-  expect(llmsUrl.startsWith(`${origin}/`)).toBe(true);
-  await expect(page.getByRole('button', { name: 'Copy llms.txt URL' })).toBeVisible();
+  const skillLink = page.getByRole('link', { name: agentPrompt });
+  await expect(skillLink).toHaveAttribute('href', cameraSkillUrl);
+  await expect(skillLink).toHaveAttribute('title', agentPrompt);
+  await expect(skillLink).toHaveText(agentPrompt);
+  expect(cameraSkillUrl.startsWith(`${origin}/`)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
 
   const llmsResponse = await page.request.get(llmsUrl);
   expect(llmsResponse.status()).toBe(200);
@@ -72,7 +74,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await logo.click();
   await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Open llms.txt' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.getByRole('button', { name: 'Start camera calibration' }).click();
   await expect(page.getByRole('button', { name: 'Step 2: Capture' })).toHaveAttribute('aria-current', 'step');
