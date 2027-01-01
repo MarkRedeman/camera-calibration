@@ -200,7 +200,7 @@ export function workspaceReducer(state: PersistedWorkspace, action: WorkspaceAct
 }
 
 export function isStepId(value: string): value is StepId {
-  return value === 'target' || value === 'capture' || value === 'calibrate' || value === 'compare';
+  return value === 'capture' || value === 'calibrate' || value === 'compare';
 }
 
 export { createEmptyWorkspace };

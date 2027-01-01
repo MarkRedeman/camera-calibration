@@ -1,12 +1,11 @@
 import { expect, test } from '@rstest/playwright';
-import { enterWorkbench } from './helpers';
 
 test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, serve }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
-  await enterWorkbench(page);
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
 
   await expect(page.getByLabel('Target name')).toHaveCount(0);
   await expect(page.getByRole('img', { name: /Preview of a A4 landscape sheet with a 8 by 5 checkerboard/ })).toBeVisible();

@@ -1,12 +1,11 @@
 import { expect, test } from '@rstest/playwright';
-import { enterWorkbench } from './helpers';
 
 test('ChArUco target previews, downloads, calibrates the AprilTag demo set and compares', async ({ page, serve }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
-  await enterWorkbench(page);
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
 
   await page.getByRole('radio', { name: /ChArUco · AprilTag 36h11/ }).click();
   await expect(page.getByText(/Markers: 22.5 mm inside 30 mm squares/)).toBeVisible();

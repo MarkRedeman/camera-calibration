@@ -3,7 +3,7 @@ import type { CapturedImage, WorkingFrame } from './capture';
 import type { CalibrationModel } from './engine';
 import type { TargetSpec } from './target';
 
-export type StepId = 'target' | 'capture' | 'calibrate' | 'compare';
+export type StepId = 'capture' | 'calibrate' | 'compare';
 
 export interface PersistedWorkspace {
   version: 1;
@@ -24,7 +24,7 @@ export interface PersistedWorkspace {
 export function createEmptyWorkspace(): PersistedWorkspace {
   return {
     version: 1,
-    step: 'target',
+    step: 'capture',
     targetName: 'My checkerboard',
     targetSpec: { kind: 'checkerboard', innerCols: 8, innerRows: 5, squareSizeMm: 20 },
     workingFrame: null,

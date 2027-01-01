@@ -22,23 +22,23 @@ export function Field({
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={htmlFor} className="font-mono text-[0.66rem] font-medium uppercase leading-4 tracking-[0.13em] text-mist-300">
+        <label htmlFor={htmlFor} className="text-xs font-semibold leading-4 text-ink-soft">
           {label}
         </label>
-        {optional && <span className="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-mist-500">Optional</span>}
+        {optional && <span className="text-[0.7rem] text-ink-faint">Optional</span>}
       </div>
       {children}
       {error ? (
-        <p className="text-xs leading-5 text-danger-400">{error}</p>
+        <p className="text-xs leading-5 text-danger">{error}</p>
       ) : hint ? (
-        <p className="text-xs leading-5 text-mist-500">{hint}</p>
+        <p className="text-xs leading-5 text-ink-faint">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 const inputBase =
-  'h-10 w-full rounded-[4px] border border-signal-300/20 bg-ink-950/45 px-3 text-sm text-mist-100 placeholder:text-mist-500 transition-colors hover:border-signal-300/40 focus:border-signal-400/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal-400/30 disabled:opacity-50';
+  'h-10 w-full rounded-lg border border-line/80 bg-surface px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-ink/30 focus:border-accent-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/20 disabled:opacity-50';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label?: string;
@@ -53,7 +53,7 @@ export function TextField({ label, hint, error, id, className, onValueChange, op
   const input = (
     <input
       id={inputId}
-      className={cn(inputBase, error && 'border-danger-400/60', className)}
+      className={cn(inputBase, error && 'border-danger/60', className)}
       onChange={(event) => onValueChange?.(event.target.value)}
       {...rest}
     />
@@ -128,8 +128,8 @@ export function NumberField({
   const input = (
     <div
       className={cn(
-        'flex h-10 items-center rounded-[4px] border border-signal-300/20 bg-ink-950/45 transition-colors focus-within:border-signal-400/80 focus-within:ring-2 focus-within:ring-signal-400/25 hover:border-signal-300/40',
-        error && 'border-danger-400/60',
+        'flex h-10 items-center rounded-lg border border-line/80 bg-surface transition-colors focus-within:border-accent-bright focus-within:ring-2 focus-within:ring-accent-bright/20 hover:border-ink/30',
+        error && 'border-danger/60',
         disabled && 'opacity-50',
         className,
       )}
@@ -140,7 +140,7 @@ export function NumberField({
           aria-label={label ? `Decrease ${label}` : 'Decrease value'}
           onClick={() => nudge(-1)}
           disabled={disabled || (min !== undefined && value <= min)}
-          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-intel-blue/30 hover:text-signal-300 disabled:opacity-30"
+          className="grid h-full w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
         >
           <Minus className="size-3.5" aria-hidden />
         </button>
@@ -158,16 +158,16 @@ export function NumberField({
         onBlur={() => {
           if (text.trim() === '' || !Number.isFinite(Number(text))) setText(String(value));
         }}
-        className="num h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-semibold text-signal-300 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="num h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-semibold text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      {suffix && <span className="pr-1 font-mono text-[0.66rem] font-medium uppercase tracking-[0.08em] text-mist-400">{suffix}</span>}
+      {suffix && <span className="pr-1 text-xs font-medium text-ink-mute">{suffix}</span>}
       {steppers && (
         <button
           type="button"
           aria-label={label ? `Increase ${label}` : 'Increase value'}
           onClick={() => nudge(1)}
           disabled={disabled || (max !== undefined && value >= max)}
-          className="grid h-full w-9 shrink-0 place-items-center text-mist-400 transition-colors hover:bg-intel-blue/30 hover:text-signal-300 disabled:opacity-30"
+          className="grid h-full w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
         >
           <Plus className="size-3.5" aria-hidden />
         </button>
@@ -201,8 +201,8 @@ export function SelectField({ label, hint, error, id, className, onValueChange, 
         id={selectId}
         className={cn(
           inputBase,
-          'appearance-none pr-9 [&>option]:bg-ink-850 [&>option]:text-mist-100',
-          error && 'border-danger-400/60',
+          'appearance-none pr-9 [&>option]:bg-surface [&>option]:text-ink',
+          error && 'border-danger/60',
           className,
         )}
         onChange={(event) => onValueChange?.(event.target.value)}
@@ -210,7 +210,7 @@ export function SelectField({ label, hint, error, id, className, onValueChange, 
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-mist-400" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" aria-hidden />
     </div>
   );
   if (!label) return select;
@@ -247,10 +247,10 @@ export function Slider({
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="font-mono text-[0.66rem] font-medium uppercase leading-4 tracking-[0.13em] text-mist-300">
+        <label htmlFor={id} className="text-xs font-semibold leading-4 text-ink-soft">
           {label}
         </label>
-        <span className="num text-xs font-medium text-signal-300">{format ? format(value) : value.toFixed(2)}</span>
+        <span className="num text-xs font-medium text-accent">{format ? format(value) : value.toFixed(2)}</span>
       </div>
       <input
         id={id}
@@ -261,10 +261,10 @@ export function Slider({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="range-signal w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+        className="range-field w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         style={{ '--range-progress': `${Math.max(0, Math.min(100, progress))}%` } as React.CSSProperties}
       />
-      {hint && <p className="text-xs leading-5 text-mist-500">{hint}</p>}
+      {hint && <p className="text-xs leading-5 text-ink-faint">{hint}</p>}
     </div>
   );
 }
@@ -289,11 +289,11 @@ export function Checkbox({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="blueprint-check mt-0.5"
+        className="check-field mt-0.5"
       />
       <span>
-        <span className="block text-sm font-medium text-mist-200">{label}</span>
-        {hint && <span className="mt-0.5 block text-xs leading-5 text-mist-500">{hint}</span>}
+        <span className="block text-sm font-medium text-ink-soft">{label}</span>
+        {hint && <span className="mt-0.5 block text-xs leading-5 text-ink-faint">{hint}</span>}
       </span>
     </label>
   );

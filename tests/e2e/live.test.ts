@@ -41,7 +41,7 @@ test('detects the board in the live preview and captures a usable photo', async 
   await page.goto(url);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
   await expect(page.getByText('Board found · 40 corners')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Capture photo/ })).toBeEnabled();
   await page.getByRole('button', { name: /Capture photo/ }).click();
@@ -57,7 +57,7 @@ test('applies live undistortion with cv.remap after calibrating the demo set', a
   await page.goto(url);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
   await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue to calibration' }).click();
@@ -86,7 +86,7 @@ isolatedTest('live remapping also works on the multi-threaded engine after servi
   await expect.poll(() => page.evaluate(() => crossOriginIsolated), { timeout: 45_000 }).toBe(true);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
   await expect(page.getByText('Multi-thread', { exact: true })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
   await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });

@@ -50,11 +50,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const spec = stored.targetSpec ?? DEFAULT_TARGET_SPEC;
         // Drop a persisted target that is no longer valid after a schema update.
         const safeSpec = validateTargetSpec(spec).length === 0 ? spec : DEFAULT_TARGET_SPEC;
+        const storedStep = (stored as { step?: string }).step;
+        const step = storedStep === 'capture' || storedStep === 'calibrate' || storedStep === 'compare' ? storedStep : 'capture';
         dispatch({
           type: 'hydrate',
           workspace: {
             ...stored,
             targetSpec: safeSpec,
+            step,
           },
         });
       }

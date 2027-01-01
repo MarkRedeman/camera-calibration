@@ -33,54 +33,54 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold tracking-[-0.02em]">Camera matrix & lens model</h3>
-          <p className="mt-1 text-xs text-mist-500">Intrinsics for the calibration frame</p>
+          <p className="mt-1 text-xs text-ink-faint">Intrinsics for the calibration frame</p>
         </div>
         <Badge tone={result.model === 'rational' ? 'amber' : 'signal'}>{result.model}</Badge>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-signal-300/15 blueprint-well p-4">
-        <div className="grid min-w-[15rem] grid-cols-3 gap-x-5 gap-y-1.5 font-mono text-sm text-mist-100">
+      <div className="overflow-x-auto rounded-xl border border-line/70 preview-well p-4">
+        <div className="grid min-w-[15rem] grid-cols-3 gap-x-5 gap-y-1.5 font-mono text-sm text-ink">
           {result.cameraMatrixRows.flat().map((value, index) => (
-            <span key={index} className={index === 1 || index === 3 || index === 6 || index === 7 ? 'text-mist-500' : ''}>
+            <span key={index} className={index === 1 || index === 3 || index === 6 || index === 7 ? 'text-ink-faint' : ''}>
               {index === 0 ? 'fx' : index === 2 ? 'cx' : index === 4 ? 'fy' : index === 5 ? 'cy' : index === 8 ? '1' : '0'}
-              <span className="ml-2 text-mist-400">=</span>{' '}
+              <span className="ml-2 text-ink-mute">=</span>{' '}
               <span className="font-semibold">{index === 1 || index === 3 || index === 6 || index === 7 ? '0' : index === 8 ? '1' : fmt(value, 3)}</span>
             </span>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-signal-300/10 pt-3 text-xs text-mist-400">
+      <div className="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-line/50 pt-3 text-xs text-ink-mute">
         <span>
-          <span className="text-mist-500">Focal</span> <span className="num text-mist-200">{fmt(fx ?? 0, 1)} / {fmt(fy ?? 0, 1)} px</span>
+          <span className="text-ink-faint">Focal</span> <span className="num text-ink-soft">{fmt(fx ?? 0, 1)} / {fmt(fy ?? 0, 1)} px</span>
         </span>
         <span>
-          <span className="text-mist-500">Principal point</span>{' '}
-          <span className="num text-mist-200">({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) px</span>
+          <span className="text-ink-faint">Principal point</span>{' '}
+          <span className="num text-ink-soft">({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) px</span>
         </span>
         <span>
-          <span className="text-mist-500">FOV</span>{' '}
-          <span className="num text-mist-200">{fmt(hFov, 1)}° × {fmt(vFov, 1)}°</span>{' '}
-          <span className="text-mist-500">· diag {fmt(dFov, 1)}°</span>
+          <span className="text-ink-faint">FOV</span>{' '}
+          <span className="num text-ink-soft">{fmt(hFov, 1)}° × {fmt(vFov, 1)}°</span>{' '}
+          <span className="text-ink-faint">· diag {fmt(dFov, 1)}°</span>
         </span>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-mist-300">Distortion coefficients</p>
-          <span className="text-[0.68rem] text-mist-500">
+          <p className="text-xs font-medium text-ink-mid">Distortion coefficients</p>
+          <span className="text-[0.68rem] text-ink-faint">
             {barrel ? 'barrel (k₁ < 0)' : 'pincushion (k₁ > 0)'}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
           {symbols.map((symbol, index) => (
-            <div key={symbol} className="rounded-md border border-signal-300/15 bg-ink-950/35 px-3 py-2">
-              <span className="mr-2 font-mono text-xs text-signal-300">{symbol}</span>
-              <span className="num text-sm text-mist-100">{fmt(result.distortionCoefficients[index] ?? 0, 6)}</span>
+            <div key={symbol} className="rounded-lg border border-line/70 bg-paper/50 px-3 py-2">
+              <span className="mr-2 font-mono text-xs text-accent">{symbol}</span>
+              <span className="num text-sm text-ink">{fmt(result.distortionCoefficients[index] ?? 0, 6)}</span>
             </div>
           ))}
         </div>
-        <p className="text-xs leading-5 text-mist-500">
+        <p className="text-xs leading-5 text-ink-faint">
           Values belong to the {result.imageSize.width} × {result.imageSize.height} px calibration frame. Scale focal length and
           principal point if you use another resolution.
         </p>
@@ -92,7 +92,7 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
 function ViewThumb({ image }: { image: CapturedImage | undefined }) {
   const url = useObjectUrl(image?.blob);
   return (
-    <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-signal-300/20 bg-black">
+    <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-line/70 bg-black">
       {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
     </span>
   );
@@ -124,9 +124,9 @@ export function ViewErrorPanel({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold tracking-[-0.02em]">Per-view reprojection error</h3>
-          <p className="mt-1 text-xs text-mist-500">Exclude genuinely blurred or badly lit views, then solve again.</p>
+          <p className="mt-1 text-xs text-ink-faint">Exclude genuinely blurred or badly lit views, then solve again.</p>
         </div>
-        <span className="text-xs text-mist-500">median {fmt(med, 2)} px</span>
+        <span className="text-xs text-ink-faint">median {fmt(med, 2)} px</span>
       </div>
       <ul className="space-y-1.5">
         {images.map((image, index) => {
@@ -138,21 +138,21 @@ export function ViewErrorPanel({
               key={image.id}
               className={cn(
                 'flex items-center gap-3 rounded-md border px-2.5 py-2 transition-colors',
-                excluded ? 'border-signal-300/10 bg-ink-950/20 opacity-60' : outlier ? 'border-amber-glow/25 bg-amber-glow/[0.04]' : 'border-signal-300/15 bg-ink-950/35',
+                excluded ? 'border-line/50 bg-paper/20 opacity-60' : outlier ? 'border-warn/25 bg-warn/[0.04]' : 'border-line/60 bg-paper/35',
               )}
             >
               <ViewThumb image={image} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-mist-100">
-                  <span className="num mr-1.5 text-xs text-mist-500">{String(index + 1).padStart(2, '0')}</span>
+                <p className="truncate text-sm font-medium text-ink">
+                  <span className="num mr-1.5 text-xs text-ink-faint">{String(index + 1).padStart(2, '0')}</span>
                   {image.name}
                 </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mist-500">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
                   {view ? (
                     <>
-                      <span className={cn('num font-medium', outlier ? 'text-amber-glow' : 'text-mist-300')}>{fmt(view.rmsErrorPx, 3)} px</span>
+                      <span className={cn('num font-medium', outlier ? 'text-warn' : 'text-ink-mid')}>{fmt(view.rmsErrorPx, 3)} px</span>
                       <span>· {fmt(view.distanceMm, 0)} mm away · {fmt(view.tiltDeg, 1)}° tilt</span>
-                      {outlier && <span className="font-semibold text-amber-glow">outlier</span>}
+                      {outlier && <span className="font-semibold text-warn">outlier</span>}
                     </>
                   ) : excluded ? (
                     <span>Excluded from the solve</span>
@@ -198,9 +198,9 @@ export function ExtrinsicsPanel({
     <Panel className="space-y-4">
       <div>
         <h3 className="text-lg font-semibold tracking-[-0.02em]">Where the board was in each photo</h3>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-mist-400">
-          One rigid pose per view: <span className="text-mist-200">rvec</span> and{' '}
-          <span className="text-mist-200">tvec</span> move the board into camera coordinates, in millimetres. Pin a view to
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-mute">
+          One rigid pose per view: <span className="text-ink-soft">rvec</span> and{' '}
+          <span className="text-ink-soft">tvec</span> move the board into camera coordinates, in millimetres. Pin a view to
           define a single world frame for the camera extrinsic.
         </p>
       </div>
@@ -208,7 +208,7 @@ export function ExtrinsicsPanel({
       <div className="scrollbar-thin overflow-x-auto">
         <table className="w-full min-w-[58rem] border-separate border-spacing-0 text-left text-xs">
           <thead>
-            <tr className="text-[0.65rem] uppercase tracking-[0.12em] text-mist-500">
+            <tr className="text-[0.72rem] font-medium text-ink-faint">
               <th className="px-3 py-2 font-medium">View</th>
               <th className="px-3 py-2 font-medium">rvec (rad)</th>
               <th className="px-3 py-2 font-medium">tvec (mm)</th>
@@ -226,32 +226,32 @@ export function ExtrinsicsPanel({
                 <tr
                   key={view.imageId}
                   className={cn(
-                    'border-t border-signal-300/10 align-middle',
-                    isRef ? 'bg-signal-950/30' : 'hover:bg-white/[0.025]',
+                    'border-t border-line/50 align-middle',
+                    isRef ? 'bg-accent-soft/30' : 'hover:bg-paper-deep/50',
                   )}
                 >
                   <td className="max-w-[12rem] px-3 py-2.5">
                     <span className="flex items-center gap-2">
                       <ViewThumb image={meta?.image} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[0.78rem] font-medium text-mist-100">
+                        <span className="block truncate text-[0.78rem] font-medium text-ink">
                           {String((meta?.index ?? 0) + 1).padStart(2, '0')} · {meta?.image.name ?? 'View'}
                         </span>
                         {isRef && <Badge tone="signal" className="mt-1 px-1.5 py-0.5 text-[0.55rem]">Reference</Badge>}
                       </span>
                     </span>
                   </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-mist-200">
+                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
                     ({view.rvec.map((v) => fmt(v, 3)).join(', ')})
                   </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-mist-200">
+                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
                     ({view.tvec.map((v) => fmt(v, 1)).join(', ')})
                   </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-mist-200">
+                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
                     ({view.cameraCenter.map((v) => fmt(v, 1)).join(', ')})
                   </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-mist-200">{fmt(view.distanceMm, 0)} mm</td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-mist-200">{fmt(view.tiltDeg, 1)}°</td>
+                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">{fmt(view.distanceMm, 0)} mm</td>
+                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">{fmt(view.tiltDeg, 1)}°</td>
                   <td className="px-3 py-2.5 text-right">
                     <Button
                       variant="ghost"
@@ -272,21 +272,21 @@ export function ExtrinsicsPanel({
       </div>
 
       {reference ? (
-        <div className="grid gap-3 rounded-lg border border-signal-400/20 bg-signal-950/25 p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl border border-line/70 bg-paper/50 p-4 sm:grid-cols-2">
           <div>
-            <p className="text-xs font-medium text-signal-300">Pinned reference · camera in board frame</p>
-            <p className="mt-2 text-xs leading-5 text-mist-400">
-              With the sheet fixed where it was in <span className="text-mist-200">{byId.get(reference.imageId)?.image.name ?? 'this view'}</span>,
-              this is the camera pose <span className="font-mono text-mist-300">[Rᵀ | −Rᵀt]</span> in that world frame.
+            <p className="text-xs font-medium text-accent">Pinned reference · camera in board frame</p>
+            <p className="mt-2 text-xs leading-5 text-ink-mute">
+              With the sheet fixed where it was in <span className="text-ink-soft">{byId.get(reference.imageId)?.image.name ?? 'this view'}</span>,
+              this is the camera pose <span className="font-mono text-ink-mid">[Rᵀ | −Rᵀt]</span> in that world frame.
             </p>
-            <div className="mt-2 space-y-1 font-mono text-xs text-mist-200">
+            <div className="mt-2 space-y-1 font-mono text-xs text-ink-soft">
               <p>C = ({reference.cameraCenter.map((v) => fmt(v, 1)).join(', ')}) mm</p>
             </div>
           </div>
           <RotationGrid rotation={referenceForCameraRotation(reference)} />
         </div>
       ) : (
-        <p className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-500">
+        <p className="rounded-xl border border-line/70 bg-paper/45 px-4 py-3 text-xs leading-5 text-ink-faint">
           Pin a view to define a world frame. Pinning changes the reported camera pose, not the lens fit.
         </p>
       )}
@@ -304,7 +304,7 @@ function RotationGrid({ rotation }: { rotation: number[] }) {
   return (
     <div className="grid grid-cols-3 gap-2 self-center font-mono text-xs">
       {rotation.map((value, index) => (
-        <span key={index} className="rounded-lg border border-signal-300/15 bg-ink-950/35 px-2.5 py-2 text-center text-mist-200">
+        <span key={index} className="rounded-lg border border-line/70 bg-surface px-2.5 py-2 text-center text-ink-soft">
           {fmt(value, 4)}
         </span>
       ))}

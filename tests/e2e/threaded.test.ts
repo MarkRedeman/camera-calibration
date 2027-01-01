@@ -16,7 +16,7 @@ test('auto-selects the multi-threaded WASM engine when cross-origin isolated', a
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   expect(await page.evaluate(() => typeof SharedArrayBuffer)).toBe('function');
 
-  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
   await page.getByRole('button', { name: 'Load 18 demo photos' }).click();
   await expect(page.getByText('18 / 15 target')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue to calibration' }).click();

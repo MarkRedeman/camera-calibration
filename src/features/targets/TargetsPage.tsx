@@ -172,7 +172,7 @@ interface PendingChange {
 
 type PrintMode = 'paper' | 'plate';
 
-export function TargetsPage() {
+export function TargetsPage({ onContinue }: { onContinue?: () => void } = {}) {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
   const spec = workspace.targetSpec;
@@ -393,21 +393,25 @@ export function TargetsPage() {
   const displayDepth = stlOptions.baseThicknessMm + stlOptions.padReliefMm;
 
   return (
-    <div className="mx-auto max-w-[70rem] space-y-5">
+    <div className="mx-auto w-full max-w-[70rem] space-y-5">
       <SectionHeading
         title="Pick a target. Print it flat, or print it in 3D."
         actions={
           <Button
             variant="primary"
             iconAfter={<ArrowRight className="size-4" aria-hidden />}
-            onClick={() => dispatch({ type: 'setStep', step: 'capture' })}
+            onClick={() => {
+              dispatch({ type: 'setStep', step: 'capture' });
+              onContinue?.();
+            }}
             disabled={specErrors.length > 0}
           >
             Continue to capture
           </Button>
         }
       >
-        Choose the board you want to print. One geometry drives both the PDF sheet and the 3D plate.
+        Make one sheet and reuse it with every camera you calibrate. One geometry drives both the PDF sheet and the 3D
+        plate.
       </SectionHeading>
 
       <Panel className="space-y-5">
@@ -417,19 +421,19 @@ export function TargetsPage() {
             role="radio"
             aria-checked={!charuco}
             onClick={() => switchKind('checkerboard')}
-            className={`rounded-[4px] border p-4 text-left transition-colors ${
+            className={`rounded-lg border p-4 text-left transition-colors ${
               !charuco
-                ? 'border-signal-400/50 bg-signal-950/40'
-                : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
+                ? 'border-ink/50 bg-surface'
+                : 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/70'
             }`}
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-mist-100">Checkerboard</span>
-              <span className={`grid size-5 place-items-center rounded-full border ${!charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
+              <span className="text-sm font-semibold text-ink">Checkerboard</span>
+              <span className={`grid size-5 place-items-center rounded-full border ${!charuco ? 'border-ink bg-ink text-surface' : 'border-line-strong text-transparent'}`}>
                 <Check className="size-3" aria-hidden />
               </span>
             </span>
-            <span className="mt-2 block text-xs leading-5 text-mist-400">
+            <span className="mt-2 block text-xs leading-5 text-ink-mute">
               Classic squares, simplest to print. The whole board must be visible in every photo.
             </span>
           </button>
@@ -438,26 +442,26 @@ export function TargetsPage() {
             role="radio"
             aria-checked={charuco}
             onClick={() => switchKind('charuco')}
-            className={`rounded-[4px] border p-4 text-left transition-colors ${
+            className={`rounded-lg border p-4 text-left transition-colors ${
               charuco
-                ? 'border-signal-400/50 bg-signal-950/40'
-                : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/35'
+                ? 'border-ink/50 bg-surface'
+                : 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/70'
             }`}
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-mist-100">ChArUco · AprilTag 36h11</span>
-              <span className={`grid size-5 place-items-center rounded-full border ${charuco ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/30 text-transparent'}`}>
+              <span className="text-sm font-semibold text-ink">ChArUco · AprilTag 36h11</span>
+              <span className={`grid size-5 place-items-center rounded-full border ${charuco ? 'border-ink bg-ink text-surface' : 'border-line-strong text-transparent'}`}>
                 <Check className="size-3" aria-hidden />
               </span>
             </span>
-            <span className="mt-2 block text-xs leading-5 text-mist-400">
+            <span className="mt-2 block text-xs leading-5 text-ink-mute">
               AprilTag markers tolerate partial views, glare and rotation.
             </span>
           </button>
         </div>
 
         <div className="space-y-2.5">
-          <p className="text-xs font-medium text-mist-300">Presets</p>
+          <p className="text-xs font-medium text-ink-mid">Presets</p>
           <div className="grid gap-2.5 md:grid-cols-3">
             {presets.map((preset) => {
               const active = activePresetId === preset.id;
@@ -466,25 +470,25 @@ export function TargetsPage() {
                   key={preset.id}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className={`rounded-[4px] border px-3.5 py-3 text-left transition-colors ${
+                  className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
                     active
-                      ? 'border-signal-400/45 bg-signal-950/45'
-                      : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/30 hover:bg-white/[0.035]'
+                      ? 'border-ink/50 bg-surface'
+                      : 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/70'
                   }`}
                 >
-                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
                     {preset.name}
-                    {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
+                    {active && <Check className="size-3.5 text-accent" aria-hidden />}
                   </span>
-                  <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
+                  <span className="mt-1 block text-xs leading-5 text-ink-mute">{preset.tagline}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-4 py-3">
-          <summary className="cursor-pointer font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-signal-300">
+        <details className="rounded-xl border border-line/70 bg-paper/40 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium text-ink-soft">
             Advanced options
           </summary>
           <div className="mt-4 space-y-4">
@@ -554,10 +558,10 @@ export function TargetsPage() {
               )}
             </div>
 
-            <div className="flex items-start gap-2 rounded-[4px] border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-400">
-              <Info className="mt-0.5 size-3.5 shrink-0 text-signal-400" aria-hidden />
+            <div className="flex items-start gap-2 rounded-lg border border-line/70 bg-paper/45 px-4 py-3 text-xs leading-5 text-ink-mute">
+              <Info className="mt-0.5 size-3.5 shrink-0 text-accent-bright" aria-hidden />
               <p>
-                <strong className="text-mist-200">Why change these?</strong> More corners strengthen the solve but enlarge
+                <strong className="text-ink-soft">Why change these?</strong> More corners strengthen the solve but enlarge
                 the board; keep it inside the paper or bed. Measure the printed squares and enter their true size so poses
                 stay in millimetres.
               </p>
@@ -589,10 +593,10 @@ export function TargetsPage() {
           </Alert>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-signal-300/10 pt-4 text-xs text-mist-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/60 pt-4 text-xs text-ink-faint">
           <span className="inline-flex items-center gap-1.5">
-            <Ruler className="size-3.5 text-signal-400" aria-hidden />
-            <strong className="font-semibold text-mist-300">{patternWidth} × {patternHeight} mm</strong>
+            <Ruler className="size-3.5 text-accent-bright" aria-hidden />
+            <strong className="font-semibold text-ink-mid">{patternWidth} × {patternHeight} mm</strong>
           </span>
           <span>{cols} × {rows} squares</span>
           <span>{charuco ? `Markers: ${spec.markerSizeMm} mm inside ${spec.squareSizeMm} mm squares` : `${totalCorners} inner corners per view`}</span>
@@ -609,26 +613,15 @@ export function TargetsPage() {
         )}
       </Panel>
 
-      <Panel
-        padded={false}
-        className={`flex flex-col overflow-hidden border-t-2 ${
-          printMode === 'paper'
-            ? 'border-t-[#f7f7f4]/80 shadow-[0_0_70px_-50px_rgba(247,247,244,0.7)]'
-            : 'border-t-signal-400/80 shadow-[0_0_70px_-45px_rgba(0,199,253,0.9)]'
-        }`}
-      >
-        <div
-          className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 ${
-            printMode === 'paper' ? 'bg-[#f7f7f4]/[0.045]' : 'bg-signal-950/25'
-          }`}
-        >
+      <Panel padded={false} className="flex flex-col overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 bg-paper/50 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             {printMode === 'paper' ? (
-              <FileText className="size-5 shrink-0 text-mist-200" aria-hidden />
+              <FileText className="size-5 shrink-0 text-ink-soft" aria-hidden />
             ) : (
-              <Box className="size-5 shrink-0 text-signal-300" aria-hidden />
+              <Box className="size-5 shrink-0 text-accent" aria-hidden />
             )}
-            <h3 className="text-lg font-semibold tracking-[-0.02em] text-mist-100">
+            <h3 className="text-lg font-semibold tracking-[-0.02em] text-ink">
               {printMode === 'paper' ? 'Print a PDF sheet' : 'Print an STL plate'}
             </h3>
           </div>
@@ -643,15 +636,15 @@ export function TargetsPage() {
             <div
               role="radiogroup"
               aria-label="Print format"
-              className="inline-flex rounded-[4px] border border-signal-300/20 bg-ink-950/45 p-1"
+              className="inline-flex rounded-full border border-line/70 bg-paper/70 p-1"
             >
               <button
                 type="button"
                 role="radio"
                 aria-checked={printMode === 'paper'}
                 onClick={() => setPrintMode('paper')}
-                className={`inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] transition-colors ${
-                  printMode === 'paper' ? 'bg-[#f7f7f4] text-[#0a0a0c]' : 'text-mist-400 hover:text-mist-100'
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  printMode === 'paper' ? 'bg-ink text-surface' : 'text-ink-mute hover:text-ink'
                 }`}
               >
                 <FileText className="size-3.5" aria-hidden /> 2D · Paper
@@ -661,8 +654,8 @@ export function TargetsPage() {
                 role="radio"
                 aria-checked={printMode === 'plate'}
                 onClick={() => setPrintMode('plate')}
-                className={`inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] transition-colors ${
-                  printMode === 'plate' ? 'bg-signal-400 text-[#021a30]' : 'text-mist-400 hover:text-mist-100'
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  printMode === 'plate' ? 'bg-ink text-surface' : 'text-ink-mute hover:text-ink'
                 }`}
               >
                 <Box className="size-3.5" aria-hidden /> 3D · Printer
@@ -672,13 +665,13 @@ export function TargetsPage() {
         </div>
 
         {printMode === 'paper' ? (
-          <div className="grid gap-0 border-t border-[#f7f7f4]/10 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-            <div className="flex items-center bg-[#f7f7f4]/[0.025] px-5 py-5 sm:px-6">
+          <div className="grid gap-0 border-t border-line/60 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+            <div className="flex items-center bg-paper/30 px-5 py-5 sm:px-6">
               <PdfPagePreview spec={spec} options={pdfOptions} charucoImageUrl={activePreview?.url} />
             </div>
-            <div className="flex flex-col gap-4 border-t border-[#f7f7f4]/10 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
-              <p className="text-sm leading-6 text-mist-400">
-                Print at <strong className="text-mist-200">100% / Actual size</strong> and check the 100 mm ruler before
+            <div className="flex flex-col gap-4 border-t border-line/60 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
+              <p className="text-sm leading-6 text-ink-mute">
+                Print at <strong className="text-ink-soft">100% / Actual size</strong> and check the 100 mm ruler before
                 calibrating.
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -726,16 +719,16 @@ export function TargetsPage() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-0 border-t border-signal-300/15 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-            <div className="bg-[#02182f]/40 px-5 py-5 sm:px-6">
+          <div className="grid gap-0 border-t border-line/60 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+            <div className="bg-paper/30 px-5 py-5 sm:px-6">
               {geometry ? (
                 <StlPlatePreview spec={spec} options={effectiveStlOptions} geometry={geometry} />
               ) : (
-                <div className="flex min-h-64 items-center justify-center rounded-lg border border-signal-300/15 blueprint-well p-6 text-center text-xs leading-5 text-mist-400">
+                <div className="flex min-h-64 items-center justify-center rounded-lg border border-line/60 preview-well p-6 text-center text-xs leading-5 text-ink-mute">
                   {stlUnavailableReason ?? 'Rendering the ChArUco pattern…'}
                 </div>
               )}
-              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-mist-500">
+              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-faint">
                 <span>
                   {charuco
                     ? geometry
@@ -748,8 +741,8 @@ export function TargetsPage() {
                 </span>
               </div>
             </div>
-            <div className="flex flex-col gap-4 border-t border-signal-300/15 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
-              <p className="text-sm leading-6 text-mist-400">
+            <div className="flex flex-col gap-4 border-t border-line/60 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
+              <p className="text-sm leading-6 text-ink-mute">
                 {charuco
                   ? 'A flat light plate with the ChArUco pattern raised in a contrasting filament — the same geometry as the PDF.'
                   : 'A flat light plate with the dark squares raised in a contrasting filament — the same geometry as the PDF.'}
@@ -761,8 +754,8 @@ export function TargetsPage() {
                   </option>
                 ))}
               </SelectField>
-              <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-3.5 py-2.5">
-                <summary className="cursor-pointer text-xs font-medium text-mist-300">Plate dimensions</summary>
+              <details className="rounded-lg border border-line/60 bg-paper/30 px-3.5 py-2.5">
+                <summary className="cursor-pointer text-xs font-medium text-ink-mid">Plate dimensions</summary>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <NumberField
                     label="Quiet border"
@@ -834,7 +827,7 @@ export function TargetsPage() {
                   Pads
                 </Button>
               </div>
-              <p className="text-xs leading-5 text-mist-500">
+              <p className="text-xs leading-5 text-ink-faint">
                 PrusaSlicer 3MF is a 2-color project: base on extruder 1, raised pattern on extruder 2.
               </p>
             </div>
@@ -849,30 +842,30 @@ export function TargetsPage() {
       )}
 
       {printMode === 'plate' && (
-        <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-4 py-3 text-xs text-mist-400">
-          <summary className="cursor-pointer font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-signal-300">
+        <details className="rounded-xl border border-line/70 bg-paper/40 px-4 py-3 text-xs text-ink-mute">
+          <summary className="cursor-pointer text-sm font-medium text-ink-soft">
             3D printing notes
           </summary>
           <ul className="mt-2 grid gap-1.5 leading-5 sm:grid-cols-2">
             <li>
-              <strong className="text-mist-200">Single extruder:</strong> print the combined STL and swap filament at the
+              <strong className="text-ink-soft">Single extruder:</strong> print the combined STL and swap filament at the
               base height.
             </li>
             <li>
-              <strong className="text-mist-200">Multi-material:</strong> print Base and Pads separately and keep the same
+              <strong className="text-ink-soft">Multi-material:</strong> print Base and Pads separately and keep the same
               orientation.
             </li>
             <li>
-              <strong className="text-mist-200">Surface:</strong> matte filament, no ironing, flat with solid infill.
+              <strong className="text-ink-soft">Surface:</strong> matte filament, no ironing, flat with solid infill.
             </li>
             {charuco ? (
               <li>
-                <strong className="text-mist-200">Markers:</strong> keep markers at 75% of the square so AprilTag modules
+                <strong className="text-ink-soft">Markers:</strong> keep markers at 75% of the square so AprilTag modules
                 print cleanly.
               </li>
             ) : (
               <li>
-                <strong className="text-mist-200">Scale:</strong> measure ten squares, divide by ten, and enter the true
+                <strong className="text-ink-soft">Scale:</strong> measure ten squares, divide by ten, and enter the true
                 square size.
               </li>
             )}

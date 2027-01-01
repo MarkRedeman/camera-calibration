@@ -47,7 +47,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
               return (
                 <li
                   key={item.id}
-                  className={`rounded-lg border p-3.5 ${isActive ? 'border-signal-400/30 bg-signal-950/25' : 'border-signal-300/15 bg-ink-950/30'}`}
+                  className={`rounded-xl border p-4 ${isActive ? 'border-ink/35 bg-surface' : 'border-line/70 bg-paper/40'}`}
                 >
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-[12rem] flex-1">
@@ -56,7 +56,7 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
                         onCommit={(name) => dispatch({ type: 'renameCalibration', calibrationId: item.id, name })}
                         className="h-9 text-sm font-semibold"
                       />
-                      <p className="mt-1.5 text-xs text-mist-500">
+                      <p className="mt-1.5 text-xs text-ink-faint">
                         {new Date(item.createdAt).toLocaleString()} · {targetLabel(item.target)} · {item.model} model
                       </p>
                     </div>
@@ -87,31 +87,31 @@ export function LibraryDialog({ open, onClose }: { open: boolean; onClose: () =>
                       </Button>
                     </div>
                   </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-signal-300/10 pt-3 text-xs sm:grid-cols-4">
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/50 pt-3 text-xs sm:grid-cols-4">
                     <div>
-                      <dt className="text-mist-500">RMS error</dt>
-                      <dd className="num mt-0.5 text-mist-200">{formatNumber(item.rmsReprojectionError, 3)} px</dd>
+                      <dt className="text-ink-faint">RMS error</dt>
+                      <dd className="num mt-0.5 text-ink-soft">{formatNumber(item.rmsReprojectionError, 3)} px</dd>
                     </div>
                     <div>
-                      <dt className="text-mist-500">Views / corners</dt>
-                      <dd className="num mt-0.5 text-mist-200">
+                      <dt className="text-ink-faint">Views / corners</dt>
+                      <dd className="num mt-0.5 text-ink-soft">
                         {item.quality.viewsIncluded} / {item.quality.totalCorners}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-mist-500">Calibration frame</dt>
-                      <dd className="num mt-0.5 text-mist-200">
+                      <dt className="text-ink-faint">Calibration frame</dt>
+                      <dd className="num mt-0.5 text-ink-soft">
                         {item.imageSize.width} × {item.imageSize.height} px
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-mist-500">World reference</dt>
-                      <dd className="mt-0.5 truncate text-mist-200">
+                      <dt className="text-ink-faint">World reference</dt>
+                      <dd className="mt-0.5 truncate text-ink-soft">
                         {reference ? `View ${item.views.indexOf(reference) + 1}` : 'Not pinned'}
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-2 text-[0.68rem] text-mist-500">
+                  <p className="mt-2 text-[0.68rem] text-ink-faint">
                     {isCurrent ? 'Current workspace solve' : 'Saved calibration'}
                   </p>
                 </li>

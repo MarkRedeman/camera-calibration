@@ -1,6 +1,5 @@
 import { expect, test } from '@rstest/playwright';
 import { fileURLToPath } from 'node:url';
-import { enterWorkbench } from './helpers';
 
 const DEMO_TEST_PHOTO = fileURLToPath(new URL('../../public/demo/test-scene.jpg', import.meta.url));
 
@@ -9,7 +8,6 @@ test('calibrates the demo set, compares straight lines, exports and persists', a
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
-  await enterWorkbench(page);
 
   await expect(page.getByText('Fits page')).toBeVisible();
   await page.getByRole('radio', { name: /3D · Printer/ }).click();

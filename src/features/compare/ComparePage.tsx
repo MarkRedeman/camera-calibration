@@ -429,7 +429,7 @@ export function ComparePage() {
   const liveRectifierActive = source === 'live' && !!rectifier;
   const frameTransform = { transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` };
   const paneBodyClass =
-    'relative flex h-[44vh] min-h-[19rem] items-center justify-center overflow-hidden blueprint-well md:h-[56vh]';
+    'relative flex h-[44vh] min-h-[19rem] items-center justify-center overflow-hidden preview-well md:h-[56vh]';
 
   const stageTransformHandlers = zoom > 1
     ? {
@@ -450,11 +450,11 @@ export function ComparePage() {
       <img src={beforeUrl} alt="Original test source" className="max-h-full max-w-full object-contain" draggable={false} style={frameTransform} />
     ) : (
       <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
-        <span className="grid size-11 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
+        <span className="grid size-11 place-items-center rounded-lg bg-paper-deep text-accent">
           <ImagePlus className="size-5" aria-hidden />
         </span>
-        <p className="text-sm font-medium text-mist-200">Add a test photo</p>
-        <p className="text-xs leading-5 text-mist-500">
+        <p className="text-sm font-medium text-ink-soft">Add a test photo</p>
+        <p className="text-xs leading-5 text-ink-faint">
           Any photo from the same camera and aspect ratio works — a room with straight edges shows the correction best.
         </p>
         <Button variant="secondary" size="sm" icon={<ImagePlus className="size-3.5" aria-hidden />} onClick={() => testInputRef.current?.click()}>
@@ -481,17 +481,17 @@ export function ComparePage() {
     beforeContent = (
       <div className="flex flex-col items-center gap-2 px-6 text-center">
         <Spinner className="size-5" />
-        <p className="text-sm text-mist-300">Waiting for camera permission…</p>
+        <p className="text-sm text-ink-mid">Waiting for camera permission…</p>
       </div>
     );
   } else {
     beforeContent = (
       <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
-        <span className="grid size-11 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
+        <span className="grid size-11 place-items-center rounded-lg bg-paper-deep text-accent">
           <CameraOff className="size-5" aria-hidden />
         </span>
-        <p className="text-sm font-medium text-mist-200">{cameraSnapshot.error ? cameraSnapshot.error.message : 'Live camera is off'}</p>
-        <p className="text-xs leading-5 text-mist-500">
+        <p className="text-sm font-medium text-ink-soft">{cameraSnapshot.error ? cameraSnapshot.error.message : 'Live camera is off'}</p>
+        <p className="text-xs leading-5 text-ink-faint">
           {cameraSnapshot.error ? cameraSnapshot.error.hint : 'Start the camera to see the calibration applied to every frame.'}
         </p>
         <Button variant="primary" size="sm" icon={<Video className="size-3.5" aria-hidden />} onClick={() => void camera.connect()}>
@@ -504,18 +504,18 @@ export function ComparePage() {
   let afterPlaceholder: ReactNode = null;
   if (source === 'live') {
     if (!liveRectifierActive && !liveError) {
-      afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-mist-500">The corrected live feed appears here once the camera is running.</p>;
+      afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-ink-faint">The corrected live feed appears here once the camera is running.</p>;
     }
   } else if (processing) {
     afterPlaceholder = (
-      <span className="flex items-center gap-2 text-sm text-mist-300">
+      <span className="flex items-center gap-2 text-sm text-ink-mid">
         <Spinner className="size-4" /> Undistorting with cv.undistort…
       </span>
     );
   } else if (!sourceBlob) {
-    afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-mist-500">Choose an image to see the corrected result.</p>;
+    afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-ink-faint">Choose an image to see the corrected result.</p>;
   } else if (processError) {
-    afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-amber-glow">No corrected image — see the message above.</p>;
+    afterPlaceholder = <p className="px-6 text-center text-xs leading-5 text-warn">No corrected image — see the message above.</p>;
   }
 
   return (
@@ -548,7 +548,7 @@ export function ComparePage() {
               ))}
             </SelectField>
           </div>
-          <div className="flex flex-wrap items-center gap-2 pb-0.5 text-xs text-mist-500">
+          <div className="flex flex-wrap items-center gap-2 pb-0.5 text-xs text-ink-faint">
             <Badge tone="neutral">{targetLabel(calibration.target)}</Badge>
             <Badge tone="neutral">{calibration.target.squareSizeMm} mm squares</Badge>
             <span>
@@ -560,7 +560,7 @@ export function ComparePage() {
 
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Comparison image source" className="flex flex-wrap gap-1 rounded-lg border border-signal-300/15 bg-ink-950/40 p-1">
+          <div role="tablist" aria-label="Comparison image source" className="flex flex-wrap gap-1 rounded-full border border-line/70 bg-paper/60 p-1">
             {(
               [
                 { id: 'calibration' as const, label: 'Calibration photo', icon: ScanLine, disabled: calPhotos.length === 0 },
@@ -582,8 +582,8 @@ export function ComparePage() {
                     setDownloadNote(null);
                   }}
                   className={cn(
-                    'inline-flex h-9 items-center gap-2 rounded-md px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35',
-                    active ? 'bg-signal-400 text-[#021a30]' : 'text-mist-300 hover:bg-white/[0.06] hover:text-mist-100',
+                    'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35',
+                    active ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-paper-deep hover:text-ink',
                   )}
                 >
                   <Icon className="size-3.5" aria-hidden /> {tab.label}
@@ -597,7 +597,7 @@ export function ComparePage() {
               aria-label="Calibration photo"
               value={selectedPhoto?.id ?? ''}
               onValueChange={setSelectedPhotoId}
-              className="h-9 min-w-[12rem] max-w-[18rem] rounded-md text-xs"
+              className="h-9 min-w-[12rem] max-w-[18rem] rounded-lg text-xs"
             >
               {calPhotos.map((image, index) => (
                 <option key={image.id} value={image.id}>
@@ -617,7 +617,7 @@ export function ComparePage() {
               >
                 {testBlob ? 'Choose another photo' : 'Choose photo'}
               </Button>
-              {testName && <span className="max-w-[14rem] truncate text-xs text-mist-400">{testName}</span>}
+              {testName && <span className="max-w-[14rem] truncate text-xs text-ink-mute">{testName}</span>}
             </>
           )}
           <input
@@ -635,8 +635,8 @@ export function ComparePage() {
             <>
               {cameraSnapshot.status === 'connected' ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-signal-300">
-                    <span className="size-1.5 animate-pulse rounded-full bg-signal-400" />
+                  <span className="inline-flex items-center gap-1.5 text-xs text-accent">
+                    <span className="size-1.5 animate-pulse rounded-full bg-accent-bright" />
                     {liveRectifierActive ? 'Live undistortion running' : cameraSnapshot.status === 'connected' ? 'Camera connected' : ''}
                   </span>
                   <Button variant="ghost" size="sm" onClick={() => camera.stop()}>
@@ -656,7 +656,7 @@ export function ComparePage() {
               )}
             </>
           )}
-          <span className="ml-auto text-xs text-mist-500">
+          <span className="ml-auto text-xs text-ink-faint">
             {source === 'calibration'
               ? selectedPhoto
                 ? `${selectedPhoto.width} × ${selectedPhoto.height} px original`
@@ -679,19 +679,19 @@ export function ComparePage() {
           </Alert>
         )}
         {source === 'test' && (
-          <p className="flex items-start gap-2 text-xs leading-5 text-mist-500">
+          <p className="flex items-start gap-2 text-xs leading-5 text-ink-faint">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             Use a photo from the same camera and aspect ratio. Straight edges make the correction easiest to see.
           </p>
         )}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <figure className="overflow-hidden rounded-lg border border-signal-300/15 bg-ink-950/45">
-            <figcaption className="flex items-center justify-between gap-2 border-b border-signal-300/15 px-4 py-2.5">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-mist-300">
-                <span className="size-1.5 rounded-[1px] bg-mist-400" /> Before · original
+          <figure className="overflow-hidden rounded-xl border border-line/70 bg-surface/60">
+            <figcaption className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-2.5">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-mid">
+                <span className="size-1.5 rounded-full bg-ink-mute" /> Before · original
               </span>
-              <span className="truncate text-[0.68rem] text-mist-500">
+              <span className="truncate text-[0.68rem] text-ink-faint">
                 {source === 'test' && testName ? testName : source === 'live' ? 'Raw camera frame' : selectedPhoto?.name ?? 'Original'}
               </span>
             </figcaption>
@@ -704,12 +704,12 @@ export function ComparePage() {
             </div>
           </figure>
 
-          <figure className="overflow-hidden rounded-lg border border-signal-400/20 bg-ink-950/45">
-            <figcaption className="flex items-center justify-between gap-2 border-b border-signal-300/15 px-4 py-2.5">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-signal-300">
-                <span className="size-1.5 rounded-[1px] bg-signal-400" /> After · undistorted
+          <figure className="overflow-hidden rounded-xl border border-accent-bright/30 bg-surface/60">
+            <figcaption className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-2.5">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
+                <span className="size-1.5 rounded-full bg-accent-bright" /> After · undistorted
               </span>
-              <span className="num truncate text-[0.68rem] text-mist-500">
+              <span className="num truncate text-[0.68rem] text-ink-faint">
                 {afterInfo ? `${afterInfo.outputWidth} × ${afterInfo.outputHeight} px` : source === 'live' && liveFrames > 0 ? `${liveFrames} frames` : 'Waiting'}
               </span>
             </figcaption>
@@ -729,7 +729,7 @@ export function ComparePage() {
           </figure>
         </div>
 
-        <div className="grid gap-5 rounded-lg border border-signal-300/15 bg-ink-950/35 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-5 rounded-xl border border-line/70 bg-paper/45 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
           <div className="space-y-4">
             <Slider
               label="Field of view ↔ black borders (alpha)"
@@ -751,8 +751,8 @@ export function ComparePage() {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[0.82rem] font-medium text-mist-200">Zoom & pan</span>
-              <span className="num text-xs text-signal-300">{zoom.toFixed(2)}×</span>
+              <span className="text-[0.82rem] font-medium text-ink-soft">Zoom & pan</span>
+              <span className="num text-xs text-accent">{zoom.toFixed(2)}×</span>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -779,7 +779,7 @@ export function ComparePage() {
                   setZoom(next);
                   if (next === 1) setPan({ x: 0, y: 0 });
                 }}
-                className="range-signal w-full cursor-pointer"
+                className="range-field w-full cursor-pointer"
                 style={{ '--range-progress': `${((zoom - 1) / 3) * 100}%` } as React.CSSProperties}
               />
               <Button
@@ -795,7 +795,7 @@ export function ComparePage() {
                 Reset
               </Button>
             </div>
-            <p className="text-xs leading-5 text-mist-500">
+            <p className="text-xs leading-5 text-ink-faint">
               Both panes zoom and pan together. Zoom in to inspect the corners where distortion is strongest.
             </p>
           </div>

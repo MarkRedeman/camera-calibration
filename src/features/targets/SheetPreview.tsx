@@ -52,9 +52,9 @@ export function PdfPagePreview({
   const aspect = page.width / page.height;
 
   return (
-    <div className="flex w-full justify-center rounded-[4px] border border-[#f7f7f4]/20 bg-[#02182f]/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:p-5">
+    <div className="flex w-full justify-center rounded-xl border border-line/70 bg-paper/50 p-4 sm:p-5">
       <div
-        className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-[4px] bg-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] ring-1 ring-black/20"
+        className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-md bg-white shadow-[0_18px_44px_-24px_rgba(27,24,20,0.4)] ring-1 ring-black/10"
         style={{ aspectRatio: `${aspect}` }}
         role="img"
         aria-label={
@@ -71,7 +71,7 @@ export function PdfPagePreview({
             charucoImageUrl ? (
               <img src={charucoImageUrl} alt="" aria-hidden className="h-full w-full object-fill" draggable={false} />
             ) : (
-              <div className="grid h-full w-full place-items-center bg-white font-mono text-[0.6rem] uppercase tracking-[0.12em] text-neutral-400">
+              <div className="grid h-full w-full place-items-center bg-white text-[0.65rem] text-neutral-400">
                 Rendering AprilTag board…
               </div>
             )
@@ -88,7 +88,7 @@ export function PdfPagePreview({
           <div className="mt-1 h-[3px] w-1/2 rounded-full bg-neutral-200" />
         </div>
         <div className="absolute inset-0 ring-1 ring-inset ring-black/5" />
-        <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 text-[0.65rem] text-mist-500">
+        <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 text-[0.65rem] text-ink-faint">
           {quiet} mm quiet border
         </div>
       </div>
@@ -155,7 +155,7 @@ function PlateModel({
     <>
       <ambientLight intensity={0.85} />
       <directionalLight position={[90, 130, 190]} intensity={2.3} />
-      <directionalLight position={[-140, -90, 110]} intensity={0.75} color="#8ce8ff" />
+      <directionalLight position={[-140, -90, 110]} intensity={0.75} color="#f2c8b8" />
       <group rotation={[pitch, yaw, 0]}>
         <mesh position={[0, 0, -geometry.baseThicknessMm / 2]}>
           <boxGeometry args={[geometry.totalWidthMm, geometry.totalHeightMm, geometry.baseThicknessMm]} />
@@ -260,15 +260,15 @@ export function StlPlatePreview({
 
   if (!webglAvailable) {
     return (
-      <div className="flex min-h-64 items-center justify-center rounded-lg border border-signal-400/25 blueprint-well p-6 text-center text-xs leading-5 text-mist-400">
+      <div className="flex min-h-64 items-center justify-center rounded-xl border border-line/70 preview-well p-6 text-center text-xs leading-5 text-ink-mute">
         Interactive 3D preview is unavailable in this browser. The STL files still download normally.
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-signal-400/30 blueprint-well p-3 sm:p-4">
-      <div className="relative overflow-hidden rounded-[4px] border border-signal-300/20 bg-[#02182f]/80">
+    <div className="rounded-xl border border-line/70 preview-well p-3 sm:p-4">
+      <div className="relative overflow-hidden rounded-lg border border-line/70 bg-paper-deep/60">
         <div
           role="application"
           tabIndex={0}
@@ -280,7 +280,7 @@ export function StlPlatePreview({
           onDoubleClick={resetView}
           onKeyDown={handleKeyDown}
           className={cn(
-            'relative h-64 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-signal-300 sm:h-72',
+            'relative h-64 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:h-72',
             dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
         >
@@ -290,7 +290,7 @@ export function StlPlatePreview({
             gl={{ alpha: true, antialias: true }}
             camera={{ position: [0, 0, cameraDistance], fov: 32, near: 1, far: cameraDistance * 8 }}
             fallback={
-              <div className="grid h-full place-items-center px-6 text-center text-xs text-mist-400">
+              <div className="grid h-full place-items-center px-6 text-center text-xs text-ink-mute">
                 Interactive 3D preview is unavailable in this browser.
               </div>
             }
@@ -299,17 +299,17 @@ export function StlPlatePreview({
             <PlateModel geometry={geometry} options={options} pitch={pitch} yaw={yaw} />
           </Canvas>
         </div>
-        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-[3px] border border-signal-300/25 bg-ink-950/70 px-2 py-1 font-mono text-[0.58rem] uppercase tracking-[0.14em] text-signal-300 backdrop-blur">
+        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-mute backdrop-blur">
           <Rotate3D className="size-3" aria-hidden /> Drag to rotate
         </span>
         <button
           type="button"
           onClick={resetView}
-          className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-[3px] border border-signal-300/25 bg-ink-950/75 px-2 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-mist-300 backdrop-blur transition-colors hover:border-signal-300/50 hover:text-mist-100"
+          className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-soft backdrop-blur transition-colors hover:border-ink/30 hover:text-ink"
         >
           <RotateCcw className="size-3" aria-hidden /> Reset view
         </button>
-        <span className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[0.56rem] uppercase tracking-[0.12em] text-mist-500">
+        <span className="pointer-events-none absolute bottom-2.5 left-3 text-[0.68rem] text-ink-faint">
           Arrow keys rotate · double-click resets
         </span>
       </div>

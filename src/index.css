@@ -5,54 +5,52 @@
   --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* Blueprint "ink": deep navy drafting surfaces built around Intel Blue. */
-  --color-ink-950: #02152b;
-  --color-ink-900: #042242;
-  --color-ink-850: #062c52;
-  --color-ink-800: #0a3a66;
-  --color-ink-750: #0e4677;
-  --color-ink-700: #145489;
-  --color-ink-600: #22699e;
-  --color-ink-500: #3f82b3;
+  /* Warm paper surfaces. */
+  --color-paper: #f5f0e6;
+  --color-paper-deep: #ece4d6;
+  --color-surface: #fcfaf5;
+  --color-surface-2: #eae1d2;
+  --color-surface-3: #e0d4c2;
+  --color-line-strong: #cec1ad;
+  --color-line: #b7a892;
+  --color-line-soft: #d8cdbd;
 
-  /* Drafting text and line tints. */
-  --color-mist-100: #f2fbff;
-  --color-mist-200: #d3ebfb;
-  --color-mist-300: #a9d6f2;
-  --color-mist-400: #7fb8dc;
-  --color-mist-500: #5f9cc4;
+  /* Ink and reading text. */
+  --color-ink: #1b1814;
+  --color-ink-soft: #37322b;
+  --color-ink-mid: #554e44;
+  --color-ink-mute: #736a5d;
+  --color-ink-faint: #948a7b;
 
-  /* Intel Cyan (#00C7FD) is the signal colour; Intel Blue (#0068B5) is the base. */
-  --color-signal-300: #8ce8ff;
-  --color-signal-400: #00c7fd;
-  --color-signal-500: #00a6db;
-  --color-signal-600: #007fb4;
-  --color-signal-950: #05385a;
+  /* Vermilion signal colour, paired with deep teal. */
+  --color-accent: #bf3b25;
+  --color-accent-bright: #d84a30;
+  --color-accent-deep: #9d2c1a;
+  --color-accent-soft: #f6ddd5;
 
-  --color-intel-blue: #0068b5;
-  --color-intel-blue-dark: #004a86;
-  --color-intel-cyan: #00c7fd;
+  --color-teal: #1f5a63;
+  --color-teal-deep: #17464d;
+  --color-teal-bright: #2e7d86;
 
-  --color-amber-glow: #ffc857;
-  --color-danger-400: #ff8a7a;
-  --color-danger-950: #3d1724;
+  --color-warn: #96590a;
+  --color-danger: #b3261a;
+  --color-danger-soft: #f7dfdc;
 
-  --radius-panel: 0.5rem;
+  --radius-panel: 0.75rem;
 }
 
 @layer base {
   :root {
-    color-scheme: dark;
-    --page-bg: var(--color-ink-950);
-    --panel-bg: color-mix(in srgb, var(--color-ink-850) 82%, transparent);
-    --panel-line: color-mix(in srgb, var(--color-mist-300) 20%, transparent);
-    --text-main: var(--color-mist-100);
-    --text-soft: var(--color-mist-300);
-    --text-faint: var(--color-mist-400);
-    --accent: var(--color-signal-400);
-    --accent-strong: var(--color-signal-300);
-    --accent-ink: #021a30;
-    --grid-line: color-mix(in srgb, var(--color-signal-300) 6%, transparent);
+    color-scheme: light;
+    --page-bg: var(--color-paper);
+    --panel-bg: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    --panel-line: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    --text-main: var(--color-ink);
+    --text-soft: var(--color-ink-mid);
+    --text-faint: var(--color-ink-mute);
+    --accent: var(--color-accent-bright);
+    --accent-strong: var(--color-accent);
+    --accent-ink: #fffdf8;
     font-family: var(--font-sans);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -60,8 +58,8 @@
   }
 
   html {
-    background: var(--page-bg);
-    scrollbar-color: var(--color-ink-600) var(--color-ink-900);
+    background: #02152b;
+    scrollbar-color: var(--color-line-strong) #042242;
   }
 
   body {
@@ -70,19 +68,19 @@
     min-height: 100dvh;
     color: var(--text-main);
     background:
-      radial-gradient(1200px 640px at 8% -12%, color-mix(in srgb, var(--color-intel-cyan) 18%, transparent), transparent 62%),
-      radial-gradient(1000px 760px at 96% 4%, color-mix(in srgb, var(--color-intel-blue) 58%, transparent), transparent 64%),
-      linear-gradient(180deg, #02152b 0%, #04264a 46%, #031c38 100%);
+      radial-gradient(1100px 620px at 88% -10%, color-mix(in srgb, var(--color-accent-bright) 9%, transparent), transparent 60%),
+      radial-gradient(900px 520px at 4% 0%, color-mix(in srgb, var(--color-teal-bright) 10%, transparent), transparent 58%),
+      var(--color-paper);
     background-attachment: fixed;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-intel-cyan) 38%, transparent);
-    color: #fff;
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-signal-300);
+    outline: 2px solid var(--color-accent-bright);
     outline-offset: 2px;
   }
 
@@ -101,32 +99,66 @@
 }
 
 @layer components {
-  /* Two-scale drafting grid: 24 px minor cells, 120 px major cells. */
-  .tech-grid {
+  /* The welcome cover uses the original deep-navy optical-bench palette while
+     the workbench stays on warm paper. All classes still read the same tokens. */
+  .theme-night {
+    color-scheme: dark;
+    --color-paper: #02152b;
+    --color-paper-deep: #042242;
+    --color-surface: #062c52;
+    --color-surface-2: #0a3a66;
+    --color-surface-3: #0e4677;
+    --color-line-strong: #145489;
+    --color-line: #22699e;
+    --color-line-soft: #3f82b3;
+    --color-ink: #f2fbff;
+    --color-ink-soft: #d3ebfb;
+    --color-ink-mid: #a9d6f2;
+    --color-ink-mute: #7fb8dc;
+    --color-ink-faint: #5f9cc4;
+    --color-accent: #8ce8ff;
+    --color-accent-bright: #00c7fd;
+    --color-accent-deep: #00a6db;
+    --color-accent-soft: #05385a;
+    --color-teal: #0068b5;
+    --color-teal-deep: #004a86;
+    --color-teal-bright: #00c7fd;
+    --color-warn: #ffc857;
+    --color-danger: #ff8a7a;
+    --color-danger-soft: #3d1724;
+    --panel-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    --panel-line: color-mix(in srgb, var(--color-ink-mid) 20%, transparent);
+    --text-main: var(--color-ink);
+    --text-soft: var(--color-ink-mid);
+    --text-faint: var(--color-ink-mute);
+    color: var(--color-ink);
+    background-color: #02152b;
+    background-image:
+      radial-gradient(1200px 640px at 8% -12%, rgba(0, 199, 253, 0.18), transparent 62%),
+      radial-gradient(1000px 760px at 96% 4%, rgba(0, 104, 181, 0.58), transparent 64%),
+      linear-gradient(180deg, #02152b 0%, #04264a 46%, #031c38 100%);
+    background-attachment: fixed;
+  }
+
+  .theme-night .app-ground {
     background-image:
       linear-gradient(rgba(140, 232, 255, 0.06) 1px, transparent 1px),
       linear-gradient(90deg, rgba(140, 232, 255, 0.06) 1px, transparent 1px),
       linear-gradient(rgba(140, 232, 255, 0.13) 1px, transparent 1px),
       linear-gradient(90deg, rgba(140, 232, 255, 0.13) 1px, transparent 1px);
     background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    mask-image: none;
   }
 
-  .panel {
-    position: relative;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 42%),
-      var(--panel-bg);
-    border: 1px solid var(--panel-line);
-    border-radius: var(--radius-panel);
+  .theme-night .panel {
     box-shadow:
       0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
       0 24px 60px -38px rgba(0, 0, 0, 0.85);
     backdrop-filter: blur(10px);
   }
 
-  /* Registration brackets: cyan corner ticks like a drawing sheet. */
-  .panel::before,
-  .panel::after {
+  .theme-night .panel::before,
+  .theme-night .panel::after {
     content: '';
     position: absolute;
     width: 11px;
@@ -135,23 +167,23 @@
     z-index: 1;
   }
 
-  .panel::before {
+  .theme-night .panel::before {
     top: -1px;
     left: -1px;
-    border-top: 2px solid var(--color-signal-400);
-    border-left: 2px solid var(--color-signal-400);
+    border-top: 2px solid var(--color-accent-bright);
+    border-left: 2px solid var(--color-accent-bright);
     border-top-left-radius: var(--radius-panel);
   }
 
-  .panel::after {
+  .theme-night .panel::after {
     right: -1px;
     bottom: -1px;
-    border-right: 2px solid var(--color-signal-400);
-    border-bottom: 2px solid var(--color-signal-400);
+    border-right: 2px solid var(--color-accent-bright);
+    border-bottom: 2px solid var(--color-accent-bright);
     border-bottom-right-radius: var(--radius-panel);
   }
 
-  .blueprint-well {
+  .theme-night .preview-well {
     background-color: #031a33;
     background-image:
       linear-gradient(rgba(140, 232, 255, 0.055) 1px, transparent 1px),
@@ -160,18 +192,38 @@
     background-size: 22px 22px, 22px 22px, 100% 100%;
   }
 
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-signal-300);
+  /* A quiet dot matrix, like a measurement mat under the page. */
+  .app-ground {
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 8%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(ellipse 100% 70% at 50% 0%, #000 20%, transparent 78%);
   }
 
-  .eyebrow::before {
-    content: '// ';
-    color: var(--color-signal-400);
+  .panel {
+    position: relative;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius-panel);
+    box-shadow:
+      0 1px 2px rgba(27, 24, 20, 0.035),
+      0 18px 44px -34px rgba(27, 24, 20, 0.35);
+  }
+
+  .preview-well {
+    background-color: color-mix(in srgb, var(--color-paper-deep) 78%, var(--color-surface));
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow: inset 0 1px 3px rgba(27, 24, 20, 0.06);
+  }
+
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-mute);
   }
 
   .num {
@@ -179,44 +231,15 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Fixed drawing-sheet rulers, shown on wide screens only. */
-  .blueprint-ruler-y {
-    background-image:
-      repeating-linear-gradient(to bottom, rgba(140, 232, 255, 0.38) 0 1px, transparent 1px 40px),
-      repeating-linear-gradient(to bottom, rgba(140, 232, 255, 0.2) 0 1px, transparent 1px 8px);
-    background-repeat: no-repeat;
-    background-size: 100% 100%, 55% 100%;
-  }
-
-  .blueprint-ruler-x {
-    background-image:
-      repeating-linear-gradient(to right, rgba(140, 232, 255, 0.38) 0 1px, transparent 1px 40px),
-      repeating-linear-gradient(to right, rgba(140, 232, 255, 0.2) 0 1px, transparent 1px 8px);
-    background-repeat: no-repeat;
-    background-size: 100% 100%, 100% 55%;
-  }
-
-  .blueprint-barcode {
-    background-image: repeating-linear-gradient(
-      to right,
-      currentColor 0 1px,
-      transparent 1px 4px,
-      currentColor 4px 5px,
-      transparent 5px 7px,
-      currentColor 7px 10px,
-      transparent 10px 12px
-    );
-  }
-
-  .blueprint-check {
+  .check-field {
     appearance: none;
-    width: 1rem;
-    height: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
     flex-shrink: 0;
     cursor: pointer;
-    border: 1px solid color-mix(in srgb, var(--color-signal-300) 40%, transparent);
-    border-radius: 2px;
-    background-color: color-mix(in srgb, var(--color-ink-950) 65%, transparent);
+    border: 1.5px solid var(--color-line);
+    border-radius: 4px;
+    background-color: var(--color-surface);
     background-position: center;
     background-repeat: no-repeat;
     transition:
@@ -224,47 +247,47 @@
       border-color 120ms ease;
   }
 
-  .blueprint-check:hover {
-    border-color: color-mix(in srgb, var(--color-signal-300) 75%, transparent);
+  .check-field:hover {
+    border-color: var(--color-ink-mute);
   }
 
-  .blueprint-check:checked {
-    border-color: var(--color-signal-300);
-    background-color: var(--color-signal-400);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23021a30' stroke-width='2.4' stroke-linecap='square' d='M3.2 8.4l3.1 3.2 6.4-7'/%3E%3C/svg%3E");
+  .check-field:checked {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fcfaf5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.4 8.3l3 3 6.2-6.6'/%3E%3C/svg%3E");
     background-size: 100% 100%;
   }
 
-  .range-signal {
+  .range-field {
     appearance: none;
-    height: 0.35rem;
+    height: 0.3rem;
     border-radius: 999px;
     background: linear-gradient(
       to right,
-      var(--color-signal-400) 0%,
-      var(--color-signal-400) var(--range-progress, 50%),
-      var(--color-ink-700) var(--range-progress, 50%),
-      var(--color-ink-700) 100%
+      var(--color-accent-bright) 0%,
+      var(--color-accent-bright) var(--range-progress, 50%),
+      var(--color-line-soft) var(--range-progress, 50%),
+      var(--color-line-soft) 100%
     );
   }
 
-  .range-signal::-webkit-slider-thumb {
+  .range-field::-webkit-slider-thumb {
     appearance: none;
-    width: 1rem;
-    height: 1rem;
+    width: 1.05rem;
+    height: 1.05rem;
     border-radius: 999px;
-    background: var(--color-mist-100);
-    border: 3px solid var(--color-signal-400);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    background: var(--color-surface);
+    border: 2.5px solid var(--color-accent-bright);
+    box-shadow: 0 2px 6px rgba(27, 24, 20, 0.18);
     cursor: pointer;
   }
 
-  .range-signal::-moz-range-thumb {
-    width: 0.7rem;
-    height: 0.7rem;
+  .range-field::-moz-range-thumb {
+    width: 0.8rem;
+    height: 0.8rem;
     border-radius: 999px;
-    background: var(--color-mist-100);
-    border: 3px solid var(--color-signal-400);
+    background: var(--color-surface);
+    border: 2.5px solid var(--color-accent-bright);
     cursor: pointer;
   }
 }
@@ -276,6 +299,23 @@
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+}
+
+/* Unlayered so it wins over Tailwind's utility layer inside the night cover. */
+.theme-night [data-variant='primary'] {
+  border-color: var(--color-accent-bright);
+  background-color: var(--color-accent-bright);
+  color: #021a30;
+  box-shadow: 0 10px 30px -16px rgba(0, 199, 253, 0.75);
+}
+
+.theme-night [data-variant='primary']:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
+.theme-night [data-variant='primary']:active {
+  background-color: var(--color-accent-deep);
 }
 
 @media (prefers-reduced-motion: reduce) {

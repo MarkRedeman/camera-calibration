@@ -55,7 +55,7 @@ function liveFrameSize(width: number, height: number): { width: number; height: 
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-export function CapturePage() {
+export function CapturePage({ onOpenTarget }: { onOpenTarget?: () => void }) {
   const { workspace, dispatch } = useWorkspace();
   const engine = useVisionEngine();
   const { controller, snapshot, connect, switchTo } = useCamera();
@@ -161,7 +161,7 @@ export function CapturePage() {
       };
       if (manifest.target && targetDetectionKey(manifest.target) !== targetDetectionKey(spec)) {
         setImportError(
-          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry on the Target step first, or simply upload your own photos.`,
+          `The demo set uses ${targetLabel(manifest.target)}. Apply that target geometry on the welcome page first, or simply upload your own photos.`,
         );
         return;
       }
@@ -422,7 +422,7 @@ export function CapturePage() {
             <ul className="space-y-1">
               {rejects.slice(0, 4).map((reject) => (
                 <li key={`${reject.name}-${reject.reason}`}>
-                  <span className="font-medium text-mist-100">{reject.name}:</span> {reject.reason}
+                  <span className="font-medium text-ink">{reject.name}:</span> {reject.reason}
                 </li>
               ))}
               {rejects.length > 4 && <li>…and {rejects.length - 4} more.</li>}
@@ -434,13 +434,13 @@ export function CapturePage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,23.5rem)]">
         <div className="min-w-0 space-y-4">
           <Panel padded={false} className="overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-signal-300/15 px-4 py-3">
-              <span className="flex items-center gap-2 text-sm font-semibold text-mist-100">
-                {viewingLive ? <Video className="size-4 text-signal-300" aria-hidden /> : <ScanLine className="size-4 text-signal-300" aria-hidden />}
+            <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
+              <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                {viewingLive ? <Video className="size-4 text-accent" aria-hidden /> : <ScanLine className="size-4 text-accent" aria-hidden />}
                 {viewingLive ? 'Live camera' : 'Photo review'}
               </span>
               {snapshot.status === 'connected' && viewingLive && (
-                <span className="hidden items-center gap-2 rounded-[3px] border border-signal-300/20 bg-ink-950/40 px-2.5 py-1 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-mist-400 sm:inline-flex">
+                <span className="hidden items-center gap-2 rounded-full border border-line/70 bg-paper/60 px-2.5 py-1 text-xs text-ink-mute sm:inline-flex">
                   <StatusDot tone="signal" pulse /> {activeDeviceLabel}
                 </span>
               )}
@@ -500,7 +500,7 @@ export function CapturePage() {
               </div>
             </div>
 
-            <div className="relative flex min-h-[22rem] items-center justify-center blueprint-well sm:min-h-[30rem]">
+            <div className="relative flex min-h-[22rem] items-center justify-center preview-well sm:min-h-[30rem]">
               {reviewImage ? (
                 <ReviewStage image={reviewImage} target={spec} />
               ) : snapshot.status === 'connected' ? (
@@ -532,8 +532,8 @@ export function CapturePage() {
                       <span
                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md ${
                           live?.found
-                            ? 'border-signal-400/35 bg-ink-950/75 text-signal-300'
-                            : 'border-signal-300/20 bg-ink-950/70 text-mist-300'
+                            ? 'border-accent-bright/40 bg-surface/90 text-accent'
+                            : 'border-line/70 bg-surface/85 text-ink-soft'
                         }`}
                       >
                         {live?.found ? <Check className="size-3.5" aria-hidden /> : <ScanLine className="size-3.5" aria-hidden />}
@@ -544,13 +544,13 @@ export function CapturePage() {
                             : 'Looking for ChArUco markers…'}
                       </span>
                       {autoCapture && (
-                        <span className="inline-flex items-center gap-2 rounded-[3px] border border-amber-glow/35 bg-ink-950/75 px-3 py-1.5 font-mono text-[0.64rem] font-medium uppercase tracking-[0.08em] text-amber-glow backdrop-blur-md">
-                          <span className="size-1.5 animate-pulse rounded-full bg-amber-glow" /> Hands-free on
+                        <span className="inline-flex items-center gap-2 rounded-full border border-warn/30 bg-surface/90 px-3 py-1.5 text-xs font-medium text-warn backdrop-blur-md">
+                          <span className="size-1.5 animate-pulse rounded-full bg-warn" /> Hands-free on
                         </span>
                       )}
                     </div>
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3">
-                      <span className="rounded-[3px] border border-signal-300/15 bg-ink-950/70 px-3 py-1 font-mono text-[0.62rem] tracking-[0.02em] text-mist-300 backdrop-blur-md">
+                      <span className="rounded-full border border-line/70 bg-surface/85 px-3 py-1.5 text-xs text-ink-soft backdrop-blur-md">
                         {autoCapture ? 'Hold the board steady to capture automatically' : 'Tilt the board and move it into the frame corners'}
                       </span>
                     </div>
@@ -558,24 +558,24 @@ export function CapturePage() {
                 </div>
               ) : snapshot.status === 'requesting' ? (
                 <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-                  <span className="grid size-12 place-items-center rounded-lg bg-signal-950/70 text-signal-300">
+                  <span className="grid size-12 place-items-center rounded-lg bg-accent-soft/70 text-accent">
                     <Spinner className="size-5" />
                   </span>
                   <div>
-                    <p className="font-semibold text-mist-100">Waiting for camera permission…</p>
-                    <p className="mt-1 max-w-sm text-sm leading-6 text-mist-400">
+                    <p className="font-semibold text-ink">Waiting for camera permission…</p>
+                    <p className="mt-1 max-w-sm text-sm leading-6 text-ink-mute">
                       Allow camera access in the browser prompt. You can also add photos from disk at any time.
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="flex max-w-md flex-col items-center gap-3 px-6 py-14 text-center">
-                  <span className="grid size-12 place-items-center rounded-lg bg-white/[0.05] text-signal-300">
+                  <span className="grid size-12 place-items-center rounded-lg bg-paper-deep text-accent">
                     <CameraOff className="size-5" aria-hidden />
                   </span>
                   <div>
-                    <p className="font-semibold text-mist-100">{cameraError ? cameraError.message : 'Bring your own camera'}</p>
-                    <p className="mt-1.5 text-sm leading-6 text-mist-400">
+                    <p className="font-semibold text-ink">{cameraError ? cameraError.message : 'Bring your own camera'}</p>
+                    <p className="mt-1.5 text-sm leading-6 text-ink-mute">
                       {cameraError
                         ? cameraError.hint
                         : 'Connect a webcam, or add photos you have already taken with your phone or camera.'}
@@ -593,7 +593,7 @@ export function CapturePage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-signal-300/15 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line/60 px-4 py-3">
               {reviewImage ? (
                 <>
                   <Button variant="primary" icon={<Video className="size-4" aria-hidden />} onClick={() => setReviewId(null)}>
@@ -611,7 +611,7 @@ export function CapturePage() {
                   </Button>
                   <div className="ml-auto text-right">
                     <QualityNotes image={reviewImage} />
-                    <span className="mt-1 block truncate text-xs text-mist-500">
+                    <span className="mt-1 block truncate text-xs text-ink-faint">
                       {reviewImage.name} · {reviewImage.width}×{reviewImage.height} · {reviewImage.source}
                     </span>
                   </div>
@@ -637,7 +637,7 @@ export function CapturePage() {
                     disabled={snapshot.status !== 'connected'}
                     hint="Steady board + new position"
                   />
-                  <span className="ml-auto text-xs text-mist-500">
+                  <span className="ml-auto text-xs text-ink-faint">
                     {snapshot.status === 'connected' ? 'Still photos at the camera’s highest available resolution' : 'Camera not connected'}
                   </span>
                 </>
@@ -653,7 +653,7 @@ export function CapturePage() {
                   {workspace.images.length} / 15 target
                 </Badge>
                 {importing && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-mist-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-mute">
                     <Spinner className="size-3.5" /> Detecting corners…
                   </span>
                 )}
@@ -665,9 +665,9 @@ export function CapturePage() {
               )}
             </div>
             {workspace.images.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-signal-300/25 bg-ink-950/30 px-4 py-7 text-center">
-                <p className="text-sm font-medium text-mist-200">No photos yet</p>
-                <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-mist-500">
+              <div className="rounded-xl border border-dashed border-line bg-paper/50 px-4 py-7 text-center">
+                <p className="text-sm font-medium text-ink-soft">No photos yet</p>
+                <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-ink-faint">
                   {boardOnly
                     ? `Capture with the camera or add photos. Each photo is checked for the full ${spec.innerCols} × ${spec.innerRows} inner-corner grid.`
                     : 'Capture with the camera or add photos. Photos need at least 6 detected ChArUco corners.'}
@@ -683,7 +683,7 @@ export function CapturePage() {
                   >
                     {boardOnly ? 'Load 18 demo photos' : 'Load ChArUco demo photos'}
                   </Button>
-                  <span className="text-[0.68rem] text-mist-500">
+                  <span className="text-[0.68rem] text-ink-faint">
                     {boardOnly ? 'Synthetic wide-angle set with known ground truth' : 'Synthetic ChArUco set with known ground truth'}
                   </span>
                 </div>
@@ -712,29 +712,29 @@ export function CapturePage() {
           <Panel className="space-y-3" data-testid="capture-target">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-mist-400">Target in use</p>
-                <p className="mt-1 truncate font-semibold text-mist-100">{workspace.targetName || 'Checkerboard'}</p>
-                <p className="num mt-1 text-xs text-mist-400">
+                <p className="text-xs font-medium text-ink-mute">Target in use</p>
+                <p className="mt-1 truncate font-semibold text-ink">{workspace.targetName || 'Checkerboard'}</p>
+                <p className="num mt-1 text-xs text-ink-mute">
                   {summary.primary} · {summary.secondary}
                 </p>
               </div>
-              <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'setStep', step: 'target' })}>
+              <Button variant="secondary" size="sm" onClick={onOpenTarget}>
                 Change
               </Button>
             </div>
-            <p className="text-xs leading-5 text-mist-500">Changing the target geometry clears the captured photos.</p>
+            <p className="text-xs leading-5 text-ink-faint">Changing the target geometry clears the captured photos.</p>
           </Panel>
 
           <Panel className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-mist-100">Shot checks</p>
+              <p className="text-sm font-semibold text-ink">Shot checks</p>
               {engine.state.status === 'ready' && engine.state.info && (
                 <Badge tone="signal">{engine.state.info.variant === 'threaded' ? 'Multi-thread' : 'Single-thread'}</Badge>
               )}
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-ink-700">
+            <div className="h-1.5 overflow-hidden rounded-full bg-line-strong">
               <div
-                className="h-full rounded-full bg-signal-400 transition-[width] duration-500"
+                className="h-full rounded-full bg-accent-bright transition-[width] duration-500"
                 style={{ width: `${Math.min(100, (workspace.images.length / 15) * 100)}%` }}
               />
             </div>
@@ -742,15 +742,15 @@ export function CapturePage() {
               {checks.map((check) => (
                 <li key={check.label} className="flex items-start gap-2.5 text-sm">
                   <span
-                    className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-[2px] border ${
-                      check.ok ? 'border-signal-400/40 bg-signal-950/70 text-signal-300' : 'border-signal-300/25 text-transparent'
+                    className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border ${
+                      check.ok ? 'border-accent-bright/50 bg-accent-soft text-accent' : 'border-line-strong text-transparent'
                     }`}
                   >
                     <Check className="size-2.5" aria-hidden />
                   </span>
                   <span className="min-w-0">
-                    <span className={check.ok ? 'text-mist-200' : 'text-mist-300'}>{check.label}</span>
-                    <span className="mt-0.5 block text-xs text-mist-500">{check.detail}</span>
+                    <span className={check.ok ? 'text-ink-soft' : 'text-ink-mid'}>{check.label}</span>
+                    <span className="mt-0.5 block text-xs text-ink-faint">{check.detail}</span>
                   </span>
                 </li>
               ))}
@@ -759,16 +759,16 @@ export function CapturePage() {
 
           <Panel className="space-y-4">
             <div>
-              <p className="text-sm font-semibold text-mist-100">Frame coverage</p>
-              <p className="mt-1 text-xs text-mist-400">Where the board’s centre landed in each photo.</p>
+              <p className="text-sm font-semibold text-ink">Frame coverage</p>
+              <p className="mt-1 text-xs text-ink-mute">Where the board’s centre landed in each photo.</p>
             </div>
             <div className="flex items-center gap-4">
               <CoverageGrid cells={coverage} />
-              <div className="space-y-1.5 text-sm text-mist-300">
-                <p className="font-medium text-mist-100">
-                  {coveredCells} <span className="font-normal text-mist-400">of 9 regions</span>
+              <div className="space-y-1.5 text-sm text-ink-mid">
+                <p className="font-medium text-ink">
+                  {coveredCells} <span className="font-normal text-ink-mute">of 9 regions</span>
                 </p>
-                <p className="text-xs leading-5 text-mist-500">
+                <p className="text-xs leading-5 text-ink-faint">
                   Aim for the outer regions. Distortion grows toward the edges.
                 </p>
               </div>
@@ -778,11 +778,11 @@ export function CapturePage() {
       </div>
 
       {dragActive && (
-        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-ink-950/80 p-8 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-signal-400/60 bg-ink-850/90 px-10 py-8 text-center">
-            <ImagePlus className="size-7 text-signal-300" aria-hidden />
+        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-paper/85 p-8 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-accent-bright/50 bg-surface/95 px-10 py-8 text-center">
+            <ImagePlus className="size-7 text-accent" aria-hidden />
             <p className="text-lg font-semibold">Drop photos to add them</p>
-            <p className="text-sm text-mist-400">The same camera and orientation for every photo, please.</p>
+            <p className="text-sm text-ink-mute">The same camera and orientation for every photo, please.</p>
           </div>
         </div>
       )}

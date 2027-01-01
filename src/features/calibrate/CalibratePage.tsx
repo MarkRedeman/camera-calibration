@@ -156,11 +156,11 @@ export function CalibratePage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-mist-400">
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-mute">
               Start with Standard. Choose Rational only if straight lines stay bent near the edges with a wide lens.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-mist-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-mute">
             <Badge tone={enoughViews ? 'signal' : 'amber'}>{includedImages.length} views included</Badge>
             {excludedImages.length > 0 && <Badge tone="muted">{excludedImages.length} excluded</Badge>}
             <Badge tone="neutral">
@@ -197,22 +197,22 @@ export function CalibratePage() {
                 onClick={() => setModel(option.id)}
                 className={`rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed ${
                   selected
-                    ? 'border-signal-400/45 bg-signal-950/40 shadow-[inset_0_0_0_1px_rgba(0,199,253,0.18)]'
-                    : 'border-signal-300/15 bg-ink-950/30 hover:border-signal-300/35 hover:bg-white/[0.03]'
+                    ? 'border-ink/50 bg-surface shadow-[0_1px_2px_rgba(27,24,20,0.04)]'
+                    : 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/60'
                 }`}
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-mist-100">{option.title}</span>
+                  <span className="text-sm font-semibold text-ink">{option.title}</span>
                   <span
                     className={`grid size-5 place-items-center rounded-full border ${
-                      selected ? 'border-signal-400 bg-signal-400 text-[#021a30]' : 'border-signal-300/25 text-transparent'
+                      selected ? 'border-ink bg-ink text-surface' : 'border-line-strong text-transparent'
                     }`}
                   >
                     <Check className="size-3" aria-hidden />
                   </span>
                 </span>
-                <span className="mt-1 block text-xs font-medium text-signal-300">{option.tag}</span>
-                <span className="mt-2 block text-xs leading-5 text-mist-400">{option.detail}</span>
+                <span className="mt-1 block text-xs font-medium text-accent">{option.tag}</span>
+                <span className="mt-2 block text-xs leading-5 text-ink-mute">{option.detail}</span>
               </button>
             );
           })}
@@ -274,7 +274,7 @@ export function CalibratePage() {
                     className="h-11 text-base font-semibold"
                   />
                 </div>
-                <p className="mt-2 text-xs text-mist-500">
+                <p className="mt-2 text-xs text-ink-faint">
                   {targetLabel(result.target)} · OpenCV {result.engine.opencvVersion}{' '}
                   {result.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'} WASM ·{' '}
                   {new Date(result.createdAt).toLocaleDateString()}
@@ -326,7 +326,7 @@ export function CalibratePage() {
 
           <WarningsList result={result} />
 
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid items-start gap-5 xl:grid-cols-2">
             <ViewErrorPanel
               images={workspace.images}
               result={result}

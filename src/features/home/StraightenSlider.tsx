@@ -17,12 +17,12 @@ export function StraightenSlider() {
   return (
     <figure className="space-y-3">
       <Panel padded={false} className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-mist-400 sm:px-5">
-          <span className="font-medium text-mist-200">Before and after</span>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-ink-mute sm:px-5">
+          <span className="font-semibold text-ink">Before and after</span>
           <span>Drag the handle</span>
         </div>
 
-        <div className="group relative aspect-[4/3] w-full select-none overflow-hidden border-t border-signal-300/10 bg-ink-950 outline-none focus-within:ring-2 focus-within:ring-signal-300 focus-within:ring-inset">
+        <div className="group relative aspect-[4/3] w-full select-none overflow-hidden border-t border-line/60 bg-paper outline-none focus-within:ring-2 focus-within:ring-accent-bright focus-within:ring-inset">
           <img
             src={DEMO_IMAGES.distorted}
             alt="Distorted camera frame of a grid with bowed lines"
@@ -40,18 +40,18 @@ export function StraightenSlider() {
           </div>
 
           <div
-            className="pointer-events-none absolute inset-y-0 z-10 w-px bg-signal-300 shadow-[0_0_18px_rgba(0,199,253,0.65)]"
+            className="pointer-events-none absolute inset-y-0 z-10 w-px bg-accent-bright shadow-[0_0_18px_rgba(0,199,253,0.65)]"
             style={{ left: `${split}%` }}
             aria-hidden
           >
-            <span className="absolute left-1/2 top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-signal-300 bg-ink-950/85 text-signal-300 shadow-[0_0_22px_-6px_rgba(0,199,253,0.7)] transition-transform group-hover:scale-110">
+            <span className="absolute left-1/2 top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-accent-bright bg-surface/85 text-accent shadow-[0_0_22px_-6px_rgba(0,199,253,0.7)] transition-transform group-hover:scale-110">
               <ChevronsLeftRight className="size-4" aria-hidden />
             </span>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 bg-gradient-to-t from-ink-950/90 via-ink-950/40 to-transparent px-4 pb-3 pt-12 font-mono text-[0.62rem] uppercase tracking-[0.12em]">
-            <span className="rounded-[3px] border border-signal-300/20 bg-ink-950/70 px-2 py-1 text-mist-300">Original</span>
-            <span className="rounded-[3px] border border-signal-400/45 bg-ink-950/70 px-2 py-1 text-signal-300">Undistorted</span>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 bg-gradient-to-t from-paper/90 via-paper/40 to-transparent px-4 pb-3 pt-12 text-xs font-medium">
+            <span className="rounded-full border border-line/60 bg-surface/75 px-3 py-1.5 text-ink-mid backdrop-blur-sm">Original</span>
+            <span className="rounded-full border border-accent-bright/45 bg-surface/75 px-3 py-1.5 text-accent backdrop-blur-sm">Undistorted</span>
           </div>
 
           <input
@@ -67,7 +67,7 @@ export function StraightenSlider() {
           />
         </div>
       </Panel>
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs leading-5 text-mist-500">
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs leading-5 text-ink-faint">
         <span>Same frame, same camera. The right side is corrected with the solved lens model.</span>
         <span>Drag or use the arrow keys</span>
       </figcaption>

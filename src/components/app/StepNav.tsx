@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Camera, Check, FileDown, FlipHorizontal2, FolderOpen, ScanLine } from 'lucide-react';
+import { Aperture, Camera, Check, FlipHorizontal2, FolderOpen, ScanLine } from 'lucide-react';
 import type { StepId } from '@/domain/workspace';
 import { cn } from '@/lib/cn';
 import { useWorkspace } from '@/app/WorkspaceContext';
 
 const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
-  { id: 'target', label: 'Target', icon: FileDown },
   { id: 'capture', label: 'Capture', icon: Camera },
   { id: 'calibrate', label: 'Calibrate', icon: ScanLine },
   { id: 'compare', label: 'Compare', icon: FlipHorizontal2 },
@@ -19,7 +18,6 @@ export function StepNav({
   libraryCount?: number;
 }) {
   const { workspace, dispatch, stale } = useWorkspace();
-  const currentIndex = STEPS.findIndex((step) => step.id === workspace.step);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
 
@@ -36,71 +34,72 @@ export function StepNav({
   }, [workspace.step]);
 
   const done = (id: StepId): boolean => {
-    const index = STEPS.findIndex((step) => step.id === id);
-    if (id === 'target') return workspace.images.length > 0 || workspace.savedCalibrations.length > 0;
     if (id === 'capture') return workspace.images.length > 0;
     if (id === 'calibrate') return !!workspace.currentResult && !stale;
     if (id === 'compare') return !!workspace.currentResult || workspace.savedCalibrations.length > 0;
-    return index < currentIndex;
+    return false;
   };
 
   return (
-    <nav aria-label="Calibration workflow" className="panel overflow-hidden p-1.5">
-      <div className="flex items-stretch gap-1">
-        <div ref={scrollerRef} className="scrollbar-thin flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto">
-          {STEPS.map((step, index) => {
-            const active = step.id === workspace.step;
-            const complete = done(step.id) && !active;
-            const Icon = step.icon;
-            return (
-              <button
-                key={step.id}
-                ref={active ? activeRef : undefined}
-                type="button"
-                onClick={() => dispatch({ type: 'setStep', step: step.id })}
-                aria-current={active ? 'step' : undefined}
-                aria-label={`Step ${index + 1}: ${step.label}`}
+    <nav aria-label="Calibration workflow" className="flex flex-wrap items-center gap-3 border-b border-line/70 pb-4">
+      <span className="hidden shrink-0 items-center gap-2.5 md:inline-flex">
+        <span className="grid size-8 place-items-center rounded-lg bg-ink text-surface">
+          <Aperture className="size-4" aria-hidden />
+        </span>
+        <span className="text-sm font-semibold tracking-[-0.02em] text-ink">Camera Calibration Lab</span>
+      </span>
+
+      <div ref={scrollerRef} className="scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:justify-center">
+        {STEPS.map((step, index) => {
+          const active = step.id === workspace.step;
+          const complete = done(step.id) && !active;
+          return (
+            <button
+              key={step.id}
+              ref={active ? activeRef : undefined}
+              type="button"
+              onClick={() => dispatch({ type: 'setStep', step: step.id })}
+              aria-current={active ? 'step' : undefined}
+              aria-label={`Step ${index + 1}: ${step.label}`}
+              className={cn(
+                'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:px-3.5',
+                active ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-paper-deep hover:text-ink',
+              )}
+            >
+              <span
                 className={cn(
-                  'group flex min-w-[8.5rem] flex-1 items-center gap-3 rounded-[4px] border px-3 py-2.5 text-left transition-colors sm:min-w-0 sm:px-4',
+                  'num grid size-5 place-items-center rounded-full text-[0.66rem] font-semibold',
                   active
-                    ? 'border-signal-300 bg-signal-400 text-[#021a30] shadow-[0_10px_28px_-16px_rgba(0,199,253,0.55)]'
-                    : 'border-transparent text-mist-300 hover:border-signal-300/25 hover:bg-intel-blue/25 hover:text-mist-100',
+                    ? 'bg-surface/15 text-surface'
+                    : complete
+                      ? 'bg-accent-soft text-accent'
+                      : 'bg-paper-deep text-ink-faint',
                 )}
               >
-                <span
-                  className={cn(
-                    'relative grid size-7 shrink-0 place-items-center rounded-[3px] border font-mono text-[0.7rem] font-semibold',
-                    active
-                      ? 'border-black/15 bg-ink-950/20'
-                      : complete
-                        ? 'border-signal-400/40 bg-signal-950/60 text-signal-300'
-                        : 'border-signal-300/25 bg-ink-950/40 text-mist-400',
-                  )}
-                >
-                  {complete ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
-                </span>
-                <span className="truncate text-sm font-semibold">{step.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        {onOpenLibrary && (
-          <button
-            type="button"
-            onClick={onOpenLibrary}
-            aria-label={libraryCount > 0 ? `Library, ${libraryCount} saved` : 'Library'}
-            className="group flex shrink-0 items-center gap-2 rounded-[4px] border border-transparent px-3 text-mist-300 transition-colors hover:border-signal-300/25 hover:bg-intel-blue/25 hover:text-mist-100 sm:px-4"
-          >
-            <FolderOpen className="size-4 text-signal-300" aria-hidden />
-            <span className="hidden text-sm font-semibold sm:inline">Library</span>
-            {libraryCount > 0 && (
-              <span className="num rounded-[2px] bg-signal-400/15 px-1.5 py-0.5 font-mono text-[0.62rem] text-signal-300">
-                {libraryCount}
+                {complete ? <Check className="size-3" aria-hidden /> : index + 1}
               </span>
-            )}
-          </button>
-        )}
+              {step.label}
+            </button>
+          );
+        })}
       </div>
+
+      {onOpenLibrary && (
+        <button
+          type="button"
+          onClick={onOpenLibrary}
+          aria-label={libraryCount > 0 ? `Library, ${libraryCount} saved` : 'Library'}
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line/80 bg-surface px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-paper-deep hover:text-ink"
+        >
+          <FolderOpen className="size-4 text-accent" aria-hidden />
+          <span className="hidden sm:inline">Library</span>
+          {libraryCount > 0 && (
+            <span className="num rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+              {libraryCount}
+            </span>
+          )}
+        </button>
+      )}
     </nav>
   );
 }

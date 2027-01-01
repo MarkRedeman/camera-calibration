@@ -29,7 +29,7 @@ test('connects to a detected camera automatically and reports unusable captures'
   await page.goto(url);
   await enterWorkbench(page);
 
-  await page.getByRole('button', { name: 'Step 2: Capture' }).click();
+  await page.getByRole('button', { name: 'Step 1: Capture' }).click();
   await expect(page.getByText('Live camera')).toBeVisible();
   const shutter = page.getByRole('button', { name: /Capture photo/ });
   await expect(shutter).toBeEnabled({ timeout: 20_000 });

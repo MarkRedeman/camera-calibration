@@ -12,6 +12,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   await expect(page.getByRole('heading', { name: /print the target/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /photograph it from every angle/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /solve and compare/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toHaveCount(0);
 
   // Both stock demo images load and the comparison handle is keyboard operable.
@@ -29,7 +30,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   await expect(slider).toHaveValue('47');
 
   await page.getByRole('button', { name: 'Open the workbench' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /photograph the board from every angle/i })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toBeVisible();
 
   // Refreshing always returns to the welcome page; the saved workspace is
@@ -39,6 +40,6 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('navigation', { name: 'Calibration workflow' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open the workbench' }).click();
-  await expect(page.getByRole('heading', { name: /pick a target/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /photograph the board from every angle/i })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

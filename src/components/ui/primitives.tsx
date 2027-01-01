@@ -14,23 +14,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const buttonBase =
-  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[4px] font-mono font-semibold uppercase leading-none tracking-[0.1em] transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45';
+  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-sans font-semibold leading-none tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45';
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    'border border-signal-300 bg-signal-400 text-[#021a30] shadow-[0_10px_30px_-16px_rgba(0,199,253,0.75)] hover:bg-signal-300 active:bg-signal-500',
-  secondary:
-    'border border-signal-300/30 bg-intel-blue/25 text-mist-100 hover:border-signal-300/60 hover:bg-intel-blue/40',
-  ghost: 'text-mist-300 hover:bg-signal-400/10 hover:text-signal-300',
-  danger:
-    'border border-danger-400/40 bg-danger-400/10 text-danger-400 hover:border-danger-400/65 hover:bg-danger-400/20',
-  quiet: 'border border-signal-300/20 bg-ink-800/70 text-mist-200 hover:border-signal-400/35 hover:bg-ink-750',
+    'border border-ink bg-ink text-surface shadow-[0_1px_2px_rgba(27,24,20,0.14)] hover:border-accent-bright hover:bg-accent-bright active:bg-accent-deep',
+  secondary: 'border border-line bg-surface text-ink hover:border-ink/35 hover:bg-paper-deep',
+  ghost: 'text-ink-mute hover:bg-ink/[0.06] hover:text-ink',
+  danger: 'border border-danger/25 bg-danger-soft text-danger hover:border-danger/50 hover:bg-danger/10',
+  quiet: 'border border-line/70 bg-paper text-ink-soft hover:border-ink/30 hover:bg-surface',
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[0.66rem]',
-  md: 'h-10 px-4 text-[0.7rem]',
-  lg: 'h-12 px-5 text-[0.76rem]',
+  sm: 'h-8 px-3 text-[0.8rem]',
+  md: 'h-10 px-4 text-sm',
+  lg: 'h-12 px-5 text-[0.95rem]',
 };
 
 export function Button({
@@ -48,6 +46,7 @@ export function Button({
   return (
     <button
       type={type}
+      data-variant={variant}
       className={cn(buttonBase, buttonVariants[variant], buttonSizes[size], className)}
       disabled={disabled || loading}
       {...rest}
@@ -70,11 +69,11 @@ export function Panel({ className, padded = true, ...rest }: PanelProps) {
 export type Tone = 'neutral' | 'signal' | 'amber' | 'danger' | 'muted';
 
 const toneClasses: Record<Tone, string> = {
-  neutral: 'border-signal-300/25 bg-ink-950/35 text-mist-200',
-  signal: 'border-signal-400/40 bg-signal-400/10 text-signal-300',
-  amber: 'border-amber-glow/35 bg-amber-glow/10 text-amber-glow',
-  danger: 'border-danger-400/35 bg-danger-950/60 text-danger-400',
-  muted: 'border-signal-300/20 bg-ink-950/25 text-mist-400',
+  neutral: 'border-line bg-paper text-ink-soft',
+  signal: 'border-accent/25 bg-accent-soft text-accent',
+  amber: 'border-warn/25 bg-warn/10 text-warn',
+  danger: 'border-danger/25 bg-danger-soft text-danger',
+  muted: 'border-line/60 bg-paper text-ink-mute',
 };
 
 export function Badge({
@@ -89,7 +88,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 font-mono text-[0.62rem] font-medium uppercase leading-4 tracking-[0.12em]',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-[0.7rem] font-medium leading-4',
         toneClasses[tone],
         className,
       )}
@@ -101,11 +100,11 @@ export function Badge({
 
 export function StatusDot({ tone = 'signal', pulse = false }: { tone?: Tone; pulse?: boolean }) {
   const colors: Record<Tone, string> = {
-    neutral: 'bg-mist-300',
-    signal: 'bg-signal-400',
-    amber: 'bg-amber-glow',
-    danger: 'bg-danger-400',
-    muted: 'bg-mist-500',
+    neutral: 'bg-ink-mute',
+    signal: 'bg-accent-bright',
+    amber: 'bg-warn',
+    danger: 'bg-danger',
+    muted: 'bg-ink-faint',
   };
   return (
     <span className="relative inline-flex size-2" aria-hidden>
@@ -123,18 +122,18 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const alertTones = {
-  info: 'border-sky-300/25 bg-[#0a3f70]/55 text-sky-50',
-  warning: 'border-amber-glow/30 bg-amber-glow/[0.08] text-amber-50',
-  danger: 'border-danger-400/35 bg-danger-950/60 text-red-50',
-  success: 'border-signal-400/30 bg-signal-950/50 text-mist-100',
+  info: 'border-teal/20 bg-teal/10 text-ink-soft',
+  warning: 'border-warn/25 bg-warn/10 text-ink-soft',
+  danger: 'border-danger/25 bg-danger-soft text-ink-soft',
+  success: 'border-teal/25 bg-teal/10 text-ink-soft',
 } as const;
 
 export function Alert({ tone = 'info', title, icon, action, className, children, ...rest }: AlertProps) {
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cn('flex gap-3 rounded-[4px] border p-3.5 text-sm', alertTones[tone], className)} {...rest}>
-      {icon && <span className="mt-0.5 shrink-0 opacity-90">{icon}</span>}
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={cn('flex gap-3 rounded-xl border p-3.5 text-sm', alertTones[tone], className)} {...rest}>
+      {icon && <span className="mt-0.5 shrink-0 opacity-80">{icon}</span>}
       <div className="min-w-0 flex-1">
-        {title && <p className="font-semibold leading-5">{title}</p>}
+        {title && <p className="font-semibold leading-5 text-ink">{title}</p>}
         {children && <div className={cn('leading-5 opacity-85', title && 'mt-0.5')}>{children}</div>}
       </div>
       {action && <div className="shrink-0 self-center">{action}</div>}
@@ -143,12 +142,12 @@ export function Alert({ tone = 'info', title, icon, action, className, children,
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <LoaderCircle className={cn('size-4 animate-spin text-signal-400', className)} aria-hidden />;
+  return <LoaderCircle className={cn('size-4 animate-spin text-accent-bright', className)} aria-hidden />;
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="num inline-flex h-5 min-w-5 items-center justify-center rounded-[3px] border border-signal-300/35 bg-ink-950/60 px-1.5 text-[0.66rem] text-signal-300">
+    <kbd className="num inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-paper px-1.5 text-[0.66rem] text-ink-mute">
       {children}
     </kbd>
   );
@@ -167,10 +166,12 @@ export function SectionHeading({
 }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h2 className="mt-2 max-w-3xl text-balance text-[1.55rem] font-semibold uppercase leading-[1.08] tracking-[-0.015em] text-mist-100 sm:text-[2rem]">{title}</h2>
-        {children && <div className="mt-3 max-w-3xl text-sm leading-6 text-mist-400">{children}</div>}
+      <div className="max-w-3xl">
+        {eyebrow && <p className="eyebrow text-accent">{eyebrow}</p>}
+        <h2 className="mt-1 max-w-3xl text-balance text-[1.85rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.35rem]">
+          {title}
+        </h2>
+        {children && <div className="mt-3 max-w-2xl text-[0.95rem] leading-6 text-ink-mute">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -191,10 +192,10 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center rounded-[4px] border border-dashed border-signal-300/25 bg-ink-950/35 px-6 py-10 text-center', className)}>
-      {icon && <div className="mb-3 flex size-11 items-center justify-center rounded-[4px] border border-signal-400/25 bg-intel-blue/25 text-signal-300">{icon}</div>}
-      <p className="font-semibold text-mist-100">{title}</p>
-      {children && <div className="mt-1.5 max-w-md text-sm leading-6 text-mist-400">{children}</div>}
+    <div className={cn('flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-paper/60 px-6 py-10 text-center', className)}>
+      {icon && <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-line/70 bg-surface text-accent">{icon}</div>}
+      <p className="font-semibold text-ink">{title}</p>
+      {children && <div className="mt-1.5 max-w-md text-sm leading-6 text-ink-mute">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -216,19 +217,19 @@ export function Metric({
   testId?: string;
 }) {
   const valueColor = {
-    neutral: 'text-mist-100',
-    signal: 'text-signal-300',
-    amber: 'text-amber-glow',
-    danger: 'text-danger-400',
+    neutral: 'text-ink',
+    signal: 'text-accent',
+    amber: 'text-warn',
+    danger: 'text-danger',
   }[tone];
   return (
-    <div data-testid={testId} className="rounded-[4px] border border-signal-300/20 border-l-2 border-l-signal-400/70 bg-ink-950/40 px-4 py-3.5">
+    <div data-testid={testId} className="rounded-xl border border-line/70 bg-paper/55 px-4 py-4">
       <p className="eyebrow">{label}</p>
       <p className="mt-1.5 flex items-baseline gap-1.5">
-        <span className={cn('num text-2xl font-semibold tracking-[-0.03em]', valueColor)}>{value}</span>
-        {unit && <span className="text-xs font-medium text-mist-400">{unit}</span>}
+        <span className={cn('num text-[1.65rem] font-semibold tracking-[-0.04em]', valueColor)}>{value}</span>
+        {unit && <span className="text-xs font-medium text-ink-mute">{unit}</span>}
       </p>
-      {hint && <p className="mt-1 text-xs leading-5 text-mist-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs leading-5 text-ink-faint">{hint}</p>}
     </div>
   );
 }

@@ -59,10 +59,10 @@ export function CornerOverlay({
             <polyline key={`c-${index}`} points={points} stroke="rgba(0,0,0,0.55)" strokeWidth={Math.max(width, height) * 0.004} />
           ))}
           {rowLines.map((points, index) => (
-            <polyline key={`rf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
+            <polyline key={`rf-${index}`} points={points} stroke="#d84a30" strokeWidth={Math.max(width, height) * 0.0017} />
           ))}
           {colLines.map((points, index) => (
-            <polyline key={`cf-${index}`} points={points} stroke="#00c7fd" strokeWidth={Math.max(width, height) * 0.0017} />
+            <polyline key={`cf-${index}`} points={points} stroke="#d84a30" strokeWidth={Math.max(width, height) * 0.0017} />
           ))}
         </g>
       )}
@@ -79,7 +79,7 @@ export function CornerOverlay({
                   cx={x}
                   cy={y}
                   r={isCorner ? dotRadius * 1.65 : dotRadius}
-                  fill={isCorner ? '#ffc857' : '#f2f6f7'}
+                  fill={isCorner ? '#f0a33a' : '#fffdf8'}
                   stroke="rgba(0,0,0,0.7)"
                   strokeWidth={dotRadius * 0.55}
                 />
@@ -91,7 +91,7 @@ export function CornerOverlay({
               return (
                 <g key={index}>
                   <circle cx={x} cy={y} r={dotRadius * 1.75} fill="rgba(0,0,0,0.65)" />
-                  <circle cx={x} cy={y} r={dotRadius * 1.25} fill="#00c7fd" stroke="#f2f6f7" strokeWidth={dotRadius * 0.4} />
+                  <circle cx={x} cy={y} r={dotRadius * 1.25} fill="#d84a30" stroke="#fffdf8" strokeWidth={dotRadius * 0.4} />
                 </g>
               );
             })}
@@ -107,15 +107,15 @@ export function CoverageGrid({ cells, compact = false }: { cells: CoverageCell[]
         <div
           key={`${cell.col}-${cell.row}`}
           className={cn(
-            'flex aspect-square items-center justify-center rounded-[3px] border text-center transition-colors',
+            'flex aspect-square items-center justify-center rounded-md border text-center transition-colors',
             compact ? 'text-[0.68rem]' : 'text-sm',
             cell.count > 0
-              ? 'border-signal-400/40 bg-signal-950/60 text-signal-300'
-              : 'border-signal-300/15 bg-ink-950/35 text-mist-500',
+              ? 'border-accent-bright/50 bg-accent-soft text-accent'
+              : 'border-line/70 bg-paper/50 text-ink-faint',
           )}
           title={`${cell.count} view${cell.count === 1 ? '' : 's'} centred in this region`}
         >
-          {cell.count > 0 ? <span className="num font-semibold">{cell.count}</span> : <span className="size-1 rounded-full bg-mist-500/60" />}
+          {cell.count > 0 ? <span className="num font-semibold">{cell.count}</span> : <span className="size-1 rounded-full bg-ink-faint/60" />}
         </div>
       ))}
     </div>
@@ -141,26 +141,26 @@ export function Thumbnail({
   return (
     <div
       className={cn(
-        'group relative w-36 shrink-0 overflow-hidden rounded-md border bg-ink-950/50 transition-colors sm:w-40',
-        active ? 'border-signal-400/70 ring-2 ring-signal-400/20' : 'border-signal-300/15 hover:border-signal-300/35',
+        'group relative w-36 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-40',
+        active ? 'border-accent-bright ring-2 ring-accent-bright/15' : 'border-line/70 hover:border-ink/30',
         excluded && 'opacity-45',
       )}
     >
       <button type="button" onClick={onSelect} className="block w-full text-left" aria-label={`Review ${image.name}`}>
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
           {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
-          <div className="absolute left-1.5 top-1.5 rounded-md bg-ink-950/75 px-1.5 py-0.5 font-mono text-[0.62rem] text-mist-200">
+          <div className="absolute left-1.5 top-1.5 rounded-full bg-ink/75 px-1.5 py-0.5 font-mono text-[0.62rem] text-surface">
             {String(index + 1).padStart(2, '0')}
           </div>
           {image.detection.metrics && assessImageMetrics(image.detection.metrics).length > 0 && (
-            <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-amber-glow text-ink-950" title="Quality warning">
+            <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-warn text-surface" title="Quality warning">
               <AlertTriangle className="size-3" aria-hidden />
             </span>
           )}
         </div>
         <div className="px-2.5 py-2">
-          <p className="truncate text-[0.72rem] font-medium text-mist-200">{image.name}</p>
-          <p className="num mt-0.5 text-[0.62rem] text-mist-500">
+          <p className="truncate text-[0.72rem] font-medium text-ink-soft">{image.name}</p>
+          <p className="num mt-0.5 text-[0.62rem] text-ink-faint">
             {image.width}×{image.height}
             {image.detection.metrics ? ` · sharpness ${formatNumber(image.detection.metrics.sharpness, 0)}` : ''}
           </p>
@@ -173,7 +173,7 @@ export function Thumbnail({
           onRemove();
         }}
         aria-label={`Remove ${image.name}`}
-        className="absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-lg bg-ink-950/75 text-mist-300 opacity-0 transition-all hover:bg-danger-950 hover:text-danger-400 focus-visible:opacity-100 group-hover:opacity-100"
+        className="absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-lg bg-ink/75 text-surface opacity-0 transition-all hover:bg-danger hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
       >
         <Trash2 className="size-3.5" aria-hidden />
       </button>
@@ -185,7 +185,7 @@ export function QualityNotes({ image }: { image: CapturedImage }) {
   const notes = assessImageMetrics(image.detection.metrics);
   if (notes.length === 0) {
     return (
-      <p className="inline-flex items-center gap-1.5 text-xs text-signal-300">
+      <p className="inline-flex items-center gap-1.5 text-xs text-accent">
         <Check className="size-3.5" aria-hidden /> Image quality looks good
       </p>
     );
@@ -193,7 +193,7 @@ export function QualityNotes({ image }: { image: CapturedImage }) {
   return (
     <div className="space-y-1">
       {notes.map((note) => (
-        <p key={note} className="flex items-start gap-1.5 text-xs leading-5 text-amber-glow">
+        <p key={note} className="flex items-start gap-1.5 text-xs leading-5 text-warn">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {note}
         </p>
       ))}

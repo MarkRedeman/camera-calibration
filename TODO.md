@@ -43,7 +43,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Multi-file upload + drag/drop, EXIF orientation, canonical working-frame normalisation, mixed-aspect rejection.
 - [x] Sharpness / exposure metrics and warnings, quality notes in review, coverage heatmap and pose-variety hints.
 - [x] Filmstrip review, remove, clear all confirmation.
-- [x] **Target in use** card on Capture shows the active name, target type and geometry (inner-corner grid or ChArUco squares/markers), with a shortcut back to the Target step.
+- [x] **Target in use** card on Capture shows the active name, target type and geometry (inner-corner grid or ChArUco squares/markers), with a shortcut back to the target planner on the welcome page.
 - [x] Bundled synthetic demo sets with known ground truth: 18 checkerboard views and 16 ChArUco (AprilTag 36h11) views, loadable from the empty Capture state.
 
 ### Calibration
@@ -68,9 +68,13 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Three-step overview (Print target → Photograph from every angle → Solve and compare) and single primary CTA; keeps the blueprint styling, stays responsive without horizontal overflow.
 - [x] Welcome page refined around a concise goal, before/after demo and below-the-fold math explainer (pinhole projection, camera matrix, distortion, extrinsics, reprojection-error solve) with pinhole/pose diagrams.
 - [x] Workbench noise pass: simplified step bar labels, target print card header, capture guidance/checks, calibration setup/copy, result panels, compare controls and library metadata; removed duplicate technical explainer panels and fingerprint jargon.
+- [x] Complete UI redesign from scratch: warm paper/ink/vermilion visual system, new rounded card and pill primitives, light dotted preview wells, sentence-case controls, new stepper bar and updated math diagrams.
+- [x] Welcome cover keeps the deep-navy optical-bench palette (`.theme-night`) with the compact split hero, three-step summary, before/after slider, embedded target planner and below-the-fold math explainer; removed the technical header detail line.
+- [x] Moved the target planner (checkerboard/ChArUco, presets, PDF/STL) onto the welcome page and reduced the workbench stepper to Capture → Calibrate → Compare; workbench state defaults to Capture and legacy `target` steps migrate to Capture.
+- [x] Extended the deep-navy optical-bench theme to all workbench pages (Capture, Calibrate, Compare, dialogs, loading) with cyan accents, corner brackets and dark preview wells; fixed inherited text contrast in the dark scope.
 
 ### Verification
-- [x] 57 Rstest unit/component tests (math, quality, workspace, checkerboard + ChArUco target validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
+- [x] 59 Rstest unit/component tests (math, quality, workspace, checkerboard + ChArUco target validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
 - [x] 10 E2E browser tests: landing page, full checkerboard demo flow + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
 
