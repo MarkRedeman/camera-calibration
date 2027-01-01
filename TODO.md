@@ -64,6 +64,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Alpha, valid-pixel crop, synchronised zoom/pan, PNG download.
 - [x] Live camera in Compare with map caching, 1280 px processing cap and frame dropping.
 - [x] Saved calibration picker; library dialog with rename, compare, export, delete confirmation.
+- [x] **Use this calibration in your code** panel on Compare: generated Python/OpenCV, TypeScript/OpenCV.js and C++/OpenCV snippets for undistorting an image or using the pinned camera pose, with full-precision K/D/frame/alpha embedding, K scaling helper, Prism syntax highlighting in the app theme, copy and download (`.py`/`.ts`/`.cpp`). Crop is intentionally left out to keep the examples simple.
 - [x] Workspace/library persistence across reloads (IndexedDB), quotas surfaced as a warning.
 
 ### Landing page

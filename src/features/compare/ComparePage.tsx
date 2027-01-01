@@ -39,6 +39,7 @@ import {
   useStillUndistortion,
   type CompareSource,
 } from './useCompare';
+import { CodeExamples } from './CodeExamples';
 
 const SOURCE_TABS: readonly SegmentedOption<CompareSource>[] = [
   { id: 'calibration', label: 'Calibration photo', icon: ScanLine },
@@ -886,6 +887,8 @@ export function ComparePage() {
           </Alert>
         )}
       </Panel>}
+
+      <CodeExamples calibration={calibration} alpha={distortion.alpha} />
     </div>
   );
 }

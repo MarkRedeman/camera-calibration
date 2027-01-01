@@ -12,7 +12,7 @@ The whole app uses a **deep-navy optical bench** visual language: navy drafting 
 - **Guided capture** — camera permission and device detection, automatic connection to the preferred camera, live board-detection overlay, frame-coverage and pose-variety feedback, measured sharpness/exposure hints, Space-bar shutter, optional hands-free capture, multi-file upload and drag-and-drop. ChArUco photos only need at least six detected corners, so part of the board may sit outside the frame.
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
-- **Comparison** — drag the slider or switch to **Side by side** for still photos and live video. Includes synchronised zoom/pan, field of view, valid-pixel crop and PNG download.
+- **Comparison** — drag the slider or switch to **Side by side** for still photos and live video. Includes synchronised zoom/pan, field of view, valid-pixel crop and PNG download. **Use this calibration in your code** generates syntax-highlighted, copyable Python/OpenCV, TypeScript/OpenCV.js and C++/OpenCV examples for undistorting an image and for the pinned camera pose.
 - **Welcome page** — an interactive before/after test chart, a four-step overview and an expandable math explainer. **Start camera calibration** opens **Sheet → Capture → Calibrate → Compare**. Select the **Camera Calibration Lab** logo and name from any step to return home. Starting again resumes the same step with your photos and settings.
 - **On-device library and persistence** — current workspace (including images) and saved calibrations live in IndexedDB. No account, no backend, no analytics.
 
@@ -118,6 +118,8 @@ Open **Settings** beside the camera name to choose a resolution and frame rate. 
 
 Stills use `cv.undistort`. Live view uses `initUndistortRectifyMap` + `remap`. **Field of view** (alpha) ranges from `0` (zoom in to avoid black borders) to `1` (keep the full view, allowing black borders). **Crop to valid pixels** trims the output to the largest fully valid rectangle. Zoom and pan are synchronised: zoom in, then drag either image or focus it and press the arrow keys. If the current calibration is out of date, update it in Calibrate or select a different saved calibration.
 
+**Use this calibration in your code.** Below the comparison is a generated example for the selected calibration and the current field of view. Choose **Undistort an image** or **Pinned camera pose**, then **Python · OpenCV**, **TypeScript · OpenCV.js** or **C++ · OpenCV**. Each example is highlighted with Prism (using the app's theme tokens) and embeds the calibration's K, distortion coefficients and frame size, includes the pixel-centre formula for scaling K to another photo resolution, and can be copied or downloaded as a `.py`, `.ts` or `.cpp` file. The pinned pose example also embeds the camera pose in the pinned world frame and shows how to project a sheet-plane point. The snippets return the full undistorted frame; the optional valid-pixel crop is not included. The TypeScript example targets the OpenCV.js build shipped with this app (`public/opencv/4.13.0/single/opencv.js`), which exposes `getOptimalNewCameraMatrix`.
+
 ## OpenCV WebAssembly
 
 The binaries are custom builds of **OpenCV 4.13.0** made with the pinned Emscripten SDK (`emscripten/emsdk:4.0.7`) inside a container. They live in `public/opencv/4.13.0/`:
@@ -199,11 +201,11 @@ src/
     targets/           Sheet step, pattern geometry, presets, PDF/STL options and previews
     capture/           Capture types, camera hook, live detection, pose/coverage helpers, Capture step
     calibrate/         Calibration types, solve UI, intrinsics, per-view errors, extrinsics, warnings
-    compare/           Still/live before-after comparison
+    compare/           Still/live before-after comparison and generated code examples
     library/           Saved calibrations dialog
   lib/
     opencv/            Comlink client, engine hook, optional isolation
-    calibration/       Math, quality rules, fingerprint, solve service, export
+    calibration/       Math, quality rules, fingerprint, solve service, export, code snippets
     sheets/            Geometry, PDF, STL writer/parser
     camera/            CameraController and error mapping
     images.ts, capturePipeline.ts, storage/db.ts, download.ts, useObjectUrl.ts
@@ -223,8 +225,8 @@ npm test
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
 
-- **Unit tests** cover rotation/pose math, camera-matrix scaling, valid image crops, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
-- **Browser tests** drive the production build in Chromium: named board saving and reuse, landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full checkerboard demo workflow; **ChArUco target rendering, PDF/STL downloads, AprilTag demo capture, calibration and compare**; threaded-engine selection with explicit headers; the service-worker isolation path; target downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
+- **Unit tests** cover rotation/pose math, camera-matrix scaling, valid image crops, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers, generated calibration snippets (number embedding, rational coefficients, pose values, file names), syntax highlighting, the Compare code panel and UI primitives.
+- **Browser tests** drive the production build in Chromium: named board saving and reuse, landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full checkerboard demo workflow including the generated code panel, pinned-pose example and `.py` download; **ChArUco target rendering, PDF/STL downloads, AprilTag demo capture, calibration and compare**; threaded-engine selection with explicit headers; the service-worker isolation path; target downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
 - Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` and `tests/fixtures/demo-charuco/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py` and `generate_charuco_demo.py`; Python 3 with `numpy` + `opencv-python-headless` including aruco). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
 
 ## Known limitations and roadmap
@@ -240,4 +242,4 @@ See [TODO.md](./TODO.md) for the current progress log and next steps.
 
 ## Third-party notices
 
-OpenCV is Apache-2.0; Emscripten is MIT; React, Rsbuild, Tailwind CSS, Comlink, pdf-lib and the testing tools retain their respective licenses. OpenCV and Emscripten source are fetched only during the containerised WASM build. This repository has no chosen license yet; add one before distributing.
+OpenCV is Apache-2.0; Emscripten is MIT; React, Rsbuild, Tailwind CSS, Comlink, pdf-lib, Prism and the testing tools retain their respective licenses. OpenCV and Emscripten source are fetched only during the containerised WASM build. This repository has no chosen license yet; add one before distributing.

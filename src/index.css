@@ -215,6 +215,75 @@
     box-shadow: inset 0 1px 3px rgba(27, 24, 20, 0.06);
   }
 
+  .code-highlight .token.comment,
+  .code-highlight .token.prolog,
+  .code-highlight .token.doctype,
+  .code-highlight .token.cdata {
+    color: var(--color-ink-faint);
+    font-style: italic;
+  }
+
+  .code-highlight .token.punctuation {
+    color: var(--color-ink-mute);
+  }
+
+  .code-highlight .token.property,
+  .code-highlight .token.tag,
+  .code-highlight .token.constant,
+  .code-highlight .token.symbol,
+  .code-highlight .token.deleted {
+    color: var(--color-ink-soft);
+  }
+
+  .code-highlight .token.boolean,
+  .code-highlight .token.number {
+    color: var(--color-danger);
+  }
+
+  .code-highlight .token.selector,
+  .code-highlight .token.attr-name,
+  .code-highlight .token.string,
+  .code-highlight .token.char,
+  .code-highlight .token.builtin,
+  .code-highlight .token.inserted {
+    color: var(--color-warn);
+  }
+
+  .code-highlight .token.operator,
+  .code-highlight .token.entity,
+  .code-highlight .token.url,
+  .code-highlight .language-css .token.string,
+  .code-highlight .style .token.string {
+    color: var(--color-ink-mid);
+  }
+
+  .code-highlight .token.atrule,
+  .code-highlight .token.attr-value,
+  .code-highlight .token.keyword {
+    color: var(--color-accent);
+  }
+
+  .code-highlight .token.function,
+  .code-highlight .token.class-name {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .code-highlight .token.regex,
+  .code-highlight .token.important,
+  .code-highlight .token.variable {
+    color: var(--color-warn);
+  }
+
+  .code-highlight .token.important,
+  .code-highlight .token.bold {
+    font-weight: 600;
+  }
+
+  .code-highlight .token.italic {
+    font-style: italic;
+  }
+
   .eyebrow {
     font-family: var(--font-sans);
     font-size: 0.75rem;
