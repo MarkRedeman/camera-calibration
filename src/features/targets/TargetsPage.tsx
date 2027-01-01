@@ -10,7 +10,7 @@ import {
   Ruler,
 } from 'lucide-react';
 import { Alert, Badge, Button, Panel, SectionHeading } from '@/components/ui/primitives';
-import { Checkbox, NumberField, SelectField, TextField } from '@/components/ui/forms';
+import { Checkbox, NumberField, SelectField } from '@/components/ui/forms';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
@@ -443,14 +443,7 @@ export function TargetsPage() {
           </button>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <TextField
-            label="Target name"
-            value={workspace.targetName}
-            onValueChange={(name) => dispatch({ type: 'setTarget', spec, name })}
-            placeholder={charuco ? 'Office ChArUco board' : 'Office checkerboard'}
-            optional
-          />
+        <div className={charuco ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 sm:grid-cols-3'}>
           {isCheckerboard(spec) ? (
             <>
               <NumberField

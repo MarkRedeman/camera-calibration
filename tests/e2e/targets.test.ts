@@ -8,6 +8,8 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   await page.goto(url);
   await enterWorkbench(page);
 
+  await expect(page.getByLabel('Target name')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /Preview of a A4 landscape sheet with a 8 by 5 checkerboard/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download STL', exact: true })).toHaveCount(0);
   const pdfPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PDF sheet' }).click();

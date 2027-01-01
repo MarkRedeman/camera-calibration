@@ -52,7 +52,7 @@ export function PdfPagePreview({
   const aspect = page.width / page.height;
 
   return (
-    <div className="flex justify-center rounded-[4px] border border-[#f7f7f4]/20 bg-[#02182f]/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:p-5">
+    <div className="flex w-full justify-center rounded-[4px] border border-[#f7f7f4]/20 bg-[#02182f]/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:p-5">
       <div
         className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-[4px] bg-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] ring-1 ring-black/20"
         style={{ aspectRatio: `${aspect}` }}
