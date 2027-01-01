@@ -1,3 +1,8 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { PerspectiveCamera } from 'three';
+import { Rotate3D, RotateCcw } from 'lucide-react';
 import { isCheckerboardCellDark } from '@/domain/target';
 import { squareColumns, squareRows } from '@/domain/target';
 import type { CheckerboardSpec } from '@/domain/target';
@@ -6,6 +11,7 @@ import { buildSheetGeometry } from '@/lib/sheets/geometry';
 import type { PdfSheetOptions } from '@/lib/sheets/pdf';
 import { PAPER_SIZES_MM, pageSizeMm } from '@/lib/sheets/pdf';
 import { boardHeightMm, boardWidthMm } from '@/domain/target';
+import { cn } from '@/lib/cn';
 
 function PatternSquares({ spec }: { spec: CheckerboardSpec }) {
   const cols = squareColumns(spec);
@@ -40,9 +46,9 @@ export function PdfPagePreview({ spec, options }: { spec: CheckerboardSpec; opti
   const aspect = page.width / page.height;
 
   return (
-    <div className="flex justify-center rounded-lg border border-signal-300/15 blueprint-well p-5 sm:p-8">
+    <div className="flex justify-center rounded-[4px] border border-[#f7f7f4]/20 bg-[#02182f]/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:p-5">
       <div
-        className="relative w-full max-w-[min(100%,34rem)] overflow-hidden rounded-md bg-white shadow-[0_30px_70px_-25px_rgba(0,0,0,0.9)] ring-1 ring-black/20"
+        className="relative w-full max-w-[min(100%,30rem)] overflow-hidden rounded-[4px] bg-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] ring-1 ring-black/20"
         style={{ aspectRatio: `${aspect}` }}
         role="img"
         aria-label={`Preview of a ${PAPER_SIZES_MM[options.paper].label} ${options.orientation} sheet with a ${spec.innerCols} by ${spec.innerRows} checkerboard`}
@@ -70,6 +76,90 @@ export function PdfPagePreview({ spec, options }: { spec: CheckerboardSpec; opti
   );
 }
 
+const INITIAL_PITCH = -0.55;
+const INITIAL_YAW = 0.55;
+const PITCH_LIMIT = 1.35;
+const ROTATE_STEP = 0.12;
+
+function clampPitch(value: number): number {
+  return Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, value));
+}
+
+function detectWebGL(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+function CameraRig({ distance }: { distance: number }) {
+  const { camera, invalidate } = useThree();
+
+  useEffect(() => {
+    if (camera instanceof PerspectiveCamera) {
+      camera.position.set(0, 0, distance);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+      invalidate();
+    }
+  }, [camera, distance, invalidate]);
+
+  return null;
+}
+
+function PlateModel({
+  geometry,
+  options,
+  pitch,
+  yaw,
+}: {
+  geometry: SheetGeometry;
+  options: StlSheetOptions;
+  pitch: number;
+  yaw: number;
+}) {
+  const { invalidate } = useThree();
+
+  useEffect(() => {
+    invalidate();
+  }, [invalidate, pitch, yaw, geometry, options]);
+
+  const light = options.invertParity ? '#1d1f22' : '#e8e8e3';
+  const dark = options.invertParity ? '#f1f1ec' : '#17191c';
+  const base = options.invertParity ? '#0f1114' : '#d7d7d0';
+
+  return (
+    <>
+      <ambientLight intensity={0.85} />
+      <directionalLight position={[90, 130, 190]} intensity={2.3} />
+      <directionalLight position={[-140, -90, 110]} intensity={0.75} color="#8ce8ff" />
+      <group rotation={[pitch, yaw, 0]}>
+        <mesh position={[0, 0, -geometry.baseThicknessMm / 2]}>
+          <boxGeometry args={[geometry.totalWidthMm, geometry.totalHeightMm, geometry.baseThicknessMm]} />
+          <meshStandardMaterial color={base} roughness={0.74} metalness={0.03} />
+        </mesh>
+        {geometry.squares.map((square, index) => {
+          const x = square.xMm + square.sizeMm / 2 - geometry.totalWidthMm / 2;
+          const y = geometry.totalHeightMm / 2 - (square.yMm + square.sizeMm / 2);
+          const depth = square.raised ? geometry.padReliefMm : 0.06;
+          return (
+            <mesh key={index} position={[x, y, depth / 2]}>
+              <boxGeometry args={[square.sizeMm, square.sizeMm, depth]} />
+              <meshStandardMaterial
+                color={square.dark ? dark : light}
+                roughness={0.62}
+                metalness={0.04}
+              />
+            </mesh>
+          );
+        })}
+      </group>
+    </>
+  );
+}
+
 export function StlPlatePreview({
   spec,
   options,
@@ -77,67 +167,118 @@ export function StlPlatePreview({
   spec: CheckerboardSpec;
   options: StlSheetOptions;
 }) {
-  const geometry: SheetGeometry = buildSheetGeometry(spec, options);
-  const cols = geometry.squareCols;
-  const rows = geometry.squareRows;
-  const borderXPct = (geometry.borderMm / geometry.totalWidthMm) * 100;
-  const borderYPct = (geometry.borderMm / geometry.totalHeightMm) * 100;
-  const light = options.invertParity ? '#1d1f22' : '#e8e8e3';
-  const dark = options.invertParity ? '#f1f1ec' : '#17191c';
-  const baseColor = options.invertParity ? '#0f1114' : '#d7d7d0';
+  const geometry: SheetGeometry = useMemo(() => buildSheetGeometry(spec, options), [spec, options]);
+  const [pitch, setPitch] = useState(INITIAL_PITCH);
+  const [yaw, setYaw] = useState(INITIAL_YAW);
+  const [dragging, setDragging] = useState(false);
+  const [webglAvailable] = useState(detectWebGL);
+  const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+
+  const resetView = () => {
+    setPitch(INITIAL_PITCH);
+    setYaw(INITIAL_YAW);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    setDragging(true);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    setYaw((current) => current + dx * 0.008);
+    setPitch((current) => clampPitch(current + dy * 0.008));
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setYaw((current) => current - ROTATE_STEP);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setYaw((current) => current + ROTATE_STEP);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setPitch((current) => clampPitch(current - ROTATE_STEP));
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setPitch((current) => clampPitch(current + ROTATE_STEP));
+    } else if (event.key === 'Home' || event.key === '0') {
+      event.preventDefault();
+      resetView();
+    }
+  };
+
+  const maxDim = Math.max(geometry.totalWidthMm, geometry.totalHeightMm);
+  const cameraDistance = maxDim * 2.2;
+
+  if (!webglAvailable) {
+    return (
+      <div className="flex min-h-64 items-center justify-center rounded-lg border border-signal-400/25 blueprint-well p-6 text-center text-xs leading-5 text-mist-400">
+        Interactive 3D preview is unavailable in this browser. The STL files still download normally.
+      </div>
+    );
+  }
 
   return (
-    <div className="flex items-center justify-center rounded-lg border border-signal-300/15 blueprint-well p-5 sm:p-8">
-      <div className="relative w-full max-w-[min(100%,34rem)]">
+    <div className="rounded-lg border border-signal-400/30 blueprint-well p-3 sm:p-4">
+      <div className="relative overflow-hidden rounded-[4px] border border-signal-300/20 bg-[#02182f]/80">
         <div
-          className="absolute -bottom-3 left-1/2 h-8 w-[94%] -translate-x-1/2 rounded-[50%] bg-ink-950/65 blur-xl"
-          aria-hidden
-        />
-        <div
-          className="relative w-full overflow-hidden rounded-[6px] shadow-[0_22px_40px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.18)]"
-          style={{
-            aspectRatio: `${geometry.totalWidthMm} / ${geometry.totalHeightMm}`,
-            background: baseColor,
-            boxShadow: `0 6px 0 0 ${options.invertParity ? '#07090b' : '#b4b4ad'}, 0 26px 38px -18px rgba(0,0,0,0.85)`,
-          }}
-          role="img"
-          aria-label={`3D plate preview, ${geometry.totalWidthMm} by ${geometry.totalHeightMm} millimetres with a raised checkerboard`}
+          role="application"
+          tabIndex={0}
+          aria-label={`Interactive 3D plate preview, ${geometry.totalWidthMm} by ${geometry.totalHeightMm} millimetres with raised checkerboard pads. Drag or use the arrow keys to rotate.`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={resetView}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            'relative h-64 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-signal-300 sm:h-72',
+            dragging ? 'cursor-grabbing' : 'cursor-grab',
+          )}
         >
-          <div
-            className="absolute grid"
-            style={{
-              left: `${borderXPct}%`,
-              right: `${borderXPct}%`,
-              top: `${borderYPct}%`,
-              bottom: `${borderYPct}%`,
-              gridTemplateColumns: `repeat(${cols}, 1fr)`,
-              gridTemplateRows: `repeat(${rows}, 1fr)`,
-            }}
+          <Canvas
+            frameloop="demand"
+            dpr={[1, 2]}
+            gl={{ alpha: true, antialias: true }}
+            camera={{ position: [0, 0, cameraDistance], fov: 32, near: 1, far: cameraDistance * 8 }}
+            fallback={
+              <div className="grid h-full place-items-center px-6 text-center text-xs text-mist-400">
+                Interactive 3D preview is unavailable in this browser.
+              </div>
+            }
           >
-            {Array.from({ length: cols * rows }, (_, index) => {
-              const col = index % cols;
-              const row = Math.floor(index / cols);
-              const isDark = isCheckerboardCellDark(col, row);
-              const raised = options.invertParity ? !isDark : isDark;
-              return (
-                <div
-                  key={index}
-                  style={{
-                    backgroundColor: isDark ? dark : light,
-                    boxShadow: raised
-                      ? `inset 0 1px 0 rgba(255,255,255,${isDark ? '0.10' : '0.35'}), 0 1.5px 0 rgba(0,0,0,${isDark ? '0.45' : '0.16'})`
-                      : undefined,
-                  }}
-                />
-              );
-            })}
-          </div>
-          <div className="pointer-events-none absolute inset-0 rounded-[6px] ring-1 ring-inset ring-white/10" />
-          <div
-            className="pointer-events-none absolute left-0 top-0 h-full w-2 rounded-l-[6px] bg-gradient-to-r from-white/14 to-transparent"
-            aria-hidden
-          />
+            <CameraRig distance={cameraDistance} />
+            <PlateModel geometry={geometry} options={options} pitch={pitch} yaw={yaw} />
+          </Canvas>
         </div>
+        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-[3px] border border-signal-300/25 bg-ink-950/70 px-2 py-1 font-mono text-[0.58rem] uppercase tracking-[0.14em] text-signal-300 backdrop-blur">
+          <Rotate3D className="size-3" aria-hidden /> Drag to rotate
+        </span>
+        <button
+          type="button"
+          onClick={resetView}
+          className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-[3px] border border-signal-300/25 bg-ink-950/75 px-2 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-mist-300 backdrop-blur transition-colors hover:border-signal-300/50 hover:text-mist-100"
+        >
+          <RotateCcw className="size-3" aria-hidden /> Reset view
+        </button>
+        <span className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[0.56rem] uppercase tracking-[0.12em] text-mist-500">
+          Arrow keys rotate · double-click resets
+        </span>
       </div>
     </div>
   );

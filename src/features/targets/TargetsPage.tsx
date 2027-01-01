@@ -206,323 +206,320 @@ export function TargetsPage() {
         calibrate — a PDF sheet and a 3D-printed plate of the same geometry are interchangeable.
       </SectionHeading>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
-        <div className="space-y-5">
-          <Panel className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+      <Panel className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="eyebrow">Target geometry</p>
+            <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">What is printed on your sheet?</h3>
+          </div>
+          <Badge tone="signal">
+            <ShieldCheck className="size-3" aria-hidden /> {totalCorners} corners per view
+          </Badge>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <TextField
+            label="Target name"
+            value={workspace.targetName}
+            onValueChange={(name) => dispatch({ type: 'setTargetMeta', name })}
+            placeholder="Office checkerboard"
+            optional
+          />
+          <NumberField
+            label="Inner corner columns"
+            value={spec.innerCols}
+            min={3}
+            max={20}
+            onChange={(innerCols) => requestGeometry({ innerCols })}
+            hint="Corners, not squares."
+          />
+          <NumberField
+            label="Inner corner rows"
+            value={spec.innerRows}
+            min={3}
+            max={15}
+            onChange={(innerRows) => requestGeometry({ innerRows })}
+            hint="Must differ from columns."
+          />
+          <NumberField
+            label="Square size"
+            value={spec.squareSizeMm}
+            min={5}
+            max={150}
+            step={0.5}
+            suffix="mm"
+            onChange={(squareSizeMm) => dispatch({ type: 'setTargetMeta', squareSizeMm })}
+            hint="Measure ten squares, divide by ten."
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs text-mist-400">
+          <span className="inline-flex items-center gap-1.5">
+            <Ruler className="size-3.5 text-signal-400" aria-hidden />
+            Pattern <strong className="font-semibold text-mist-200">{boardWidthMm(spec)} × {boardHeightMm(spec)} mm</strong>
+          </span>
+          <span>
+            {cols} × {rows} squares ({totalCorners} inner corners)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Info className="size-3.5" aria-hidden />
+            OpenCV counts inner corners: {spec.innerCols} × {spec.innerRows}, not {cols} × {rows}.
+          </span>
+        </div>
+
+        {specErrors.length > 0 && (
+          <Alert tone="warning" icon={<Info className="size-4" />} title="Check the target geometry">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {specErrors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+
+        <div className="space-y-2.5">
+          <p className="eyebrow">Quick presets</p>
+          <div className="grid gap-2.5 md:grid-cols-3">
+            {PRESETS.map((preset) => {
+              const active = targetLabel(spec) === targetLabel(preset.spec);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
+                    active
+                      ? 'border-signal-400/45 bg-signal-950/45'
+                      : 'border-signal-300/15 bg-ink-950/30 hover:border-signal-300/35 hover:bg-white/[0.035]'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
+                    {preset.name}
+                    {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Panel>
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2 lg:gap-6">
+        <Panel padded={false} className="flex flex-col overflow-hidden border-t-2 border-t-[#f7f7f4]/80 shadow-[0_0_70px_-50px_rgba(247,247,244,0.7)]">
+          <div className="flex items-start justify-between gap-3 bg-[#f7f7f4]/[0.045] px-5 py-4 sm:px-6 sm:py-5">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[4px] border border-[#f7f7f4]/40 bg-[#f7f7f4] text-[#0a0a0c] shadow-[0_10px_28px_-16px_rgba(255,255,255,0.65)]">
+                <FileText className="size-5" aria-hidden />
+              </span>
               <div>
-                <p className="eyebrow">Target geometry</p>
-                <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em]">What is printed on your sheet?</h3>
+                <p className="font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-mist-300">
+                  2D · Paper sheet
+                </p>
+                <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-mist-100">Print a PDF sheet</h3>
               </div>
-              <Badge tone="signal">
-                <ShieldCheck className="size-3" aria-hidden /> {totalCorners} corners per view
-              </Badge>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <TextField
-                label="Target name"
-                value={workspace.targetName}
-                onValueChange={(name) => dispatch({ type: 'setTargetMeta', name })}
-                placeholder="Office checkerboard"
-                optional
-              />
-              <NumberField
-                label="Inner corner columns"
-                value={spec.innerCols}
-                min={3}
-                max={20}
-                onChange={(innerCols) => requestGeometry({ innerCols })}
-                hint="Corners, not squares."
-              />
-              <NumberField
-                label="Inner corner rows"
-                value={spec.innerRows}
-                min={3}
-                max={15}
-                onChange={(innerRows) => requestGeometry({ innerRows })}
-                hint="Must differ from columns."
-              />
-              <NumberField
-                label="Square size"
-                value={spec.squareSizeMm}
-                min={5}
-                max={150}
-                step={0.5}
-                suffix="mm"
-                onChange={(squareSizeMm) => dispatch({ type: 'setTargetMeta', squareSizeMm })}
-                hint="Measure ten squares, divide by ten."
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs text-mist-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Ruler className="size-3.5 text-signal-400" aria-hidden />
-                Pattern <strong className="font-semibold text-mist-200">{boardWidthMm(spec)} × {boardHeightMm(spec)} mm</strong>
-              </span>
-              <span>
-                {cols} × {rows} squares ({totalCorners} inner corners)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Info className="size-3.5" aria-hidden />
-                OpenCV counts inner corners: {spec.innerCols} × {spec.innerRows}, not {cols} × {rows}.
+            <Badge tone={pdfFit.fits ? 'signal' : 'amber'}>{pdfFit.fits ? 'Fits page' : 'Does not fit'}</Badge>
+          </div>
+          <div className="border-y border-[#f7f7f4]/10 bg-[#f7f7f4]/[0.025] px-5 py-4 sm:px-6 sm:py-5">
+            <PdfPagePreview spec={spec} options={pdfOptions} />
+            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-mist-500">
+              <span>{pdfOptions.quietBorderMm} mm quiet border</span>
+              <span className="num text-right">
+                {PAPER_SIZES_MM[pdfOptions.paper].label} · {pdfOptions.orientation}
               </span>
             </div>
+          </div>
+          <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+            <p className="text-sm leading-6 text-mist-400">
+              A vector PDF with a 100 mm ruler. Print at <strong className="text-mist-200">100% / Actual size</strong> and
+              turn off “Fit to page”. Check the ruler with a real ruler before calibrating.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <SelectField
+                label="Paper"
+                value={pdfOptions.paper}
+                onValueChange={(value) => setPdfOptions((current) => ({ ...current, paper: value as PaperId }))}
+              >
+                <option value="a4">A4 · 210 × 297 mm</option>
+                <option value="letter">US Letter · 8.5 × 11 in</option>
+              </SelectField>
+              <SelectField
+                label="Orientation"
+                value={pdfOptions.orientation}
+                onValueChange={(value) =>
+                  setPdfOptions((current) => ({ ...current, orientation: value as PaperOrientation }))
+                }
+              >
+                <option value="landscape">Landscape</option>
+                <option value="portrait">Portrait</option>
+              </SelectField>
+            </div>
+            <NumberField
+              label="Quiet border"
+              value={pdfOptions.quietBorderMm}
+              min={5}
+              max={40}
+              step={1}
+              suffix="mm"
+              onChange={(quietBorderMm) => setPdfOptions((current) => ({ ...current, quietBorderMm }))}
+              hint="White space around the pattern. It helps OpenCV find the outer squares."
+            />
+            <Alert tone={pdfFit.fits ? 'info' : 'warning'}>{pdfFit.message}</Alert>
+            <div className="mt-auto">
+              <Button
+                variant="primary"
+                icon={<Printer className="size-4" aria-hidden />}
+                onClick={() => void downloadPdf()}
+                loading={busy === 'pdf'}
+                disabled={!pdfFit.fits || specErrors.length > 0}
+                className="w-full"
+              >
+                Download PDF sheet
+              </Button>
+            </div>
+          </div>
+        </Panel>
 
-            {specErrors.length > 0 && (
-              <Alert tone="warning" icon={<Info className="size-4" />} title="Check the target geometry">
-                <ul className="list-disc space-y-0.5 pl-4">
-                  {specErrors.map((error) => (
-                    <li key={error}>{error}</li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
-
-            <div className="space-y-2.5">
-              <p className="eyebrow">Quick presets</p>
-              <div className="grid gap-2.5 md:grid-cols-3">
-                {PRESETS.map((preset) => {
-                  const active = targetLabel(spec) === targetLabel(preset.spec);
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applyPreset(preset)}
-                      className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
-                        active
-                          ? 'border-signal-400/45 bg-signal-950/45'
-                          : 'border-signal-300/15 bg-ink-950/30 hover:border-signal-300/35 hover:bg-white/[0.035]'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
-                        {preset.name}
-                        {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
-                    </button>
-                  );
-                })}
+        <Panel padded={false} className="flex flex-col overflow-hidden border-t-2 border-t-signal-400/80 shadow-[0_0_70px_-45px_rgba(0,199,253,0.9)]">
+          <div className="flex items-start justify-between gap-3 bg-signal-950/25 px-5 py-4 sm:px-6 sm:py-5">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[4px] border border-signal-400/50 bg-signal-950/75 text-signal-300 shadow-[0_0_30px_-12px_rgba(0,199,253,0.9)]">
+                <Box className="size-5" aria-hidden />
+              </span>
+              <div>
+                <p className="font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-signal-300">
+                  3D · Printed plate
+                </p>
+                <h3 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-mist-100">Print an STL plate</h3>
               </div>
             </div>
-          </Panel>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Panel className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="eyebrow">2D · Paper</p>
-                  <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-[-0.02em]">
-                    <FileText className="size-4 text-signal-300" aria-hidden /> Print a PDF sheet
-                  </h3>
-                </div>
-                <Badge tone={pdfFit.fits ? 'signal' : 'amber'}>{pdfFit.fits ? 'Fits page' : 'Does not fit'}</Badge>
-              </div>
-              <p className="text-sm leading-6 text-mist-400">
-                A vector PDF with a 100 mm ruler. Print at <strong className="text-mist-200">100% / Actual size</strong> and
-                turn off “Fit to page”. Check the ruler with a real ruler before calibrating.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <SelectField
-                  label="Paper"
-                  value={pdfOptions.paper}
-                  onValueChange={(value) => setPdfOptions((current) => ({ ...current, paper: value as PaperId }))}
-                >
-                  <option value="a4">A4 · 210 × 297 mm</option>
-                  <option value="letter">US Letter · 8.5 × 11 in</option>
-                </SelectField>
-                <SelectField
-                  label="Orientation"
-                  value={pdfOptions.orientation}
-                  onValueChange={(value) =>
-                    setPdfOptions((current) => ({ ...current, orientation: value as PaperOrientation }))
-                  }
-                >
-                  <option value="landscape">Landscape</option>
-                  <option value="portrait">Portrait</option>
-                </SelectField>
-              </div>
+            <Badge tone={bedFit.fits ? 'signal' : 'amber'}>{bedFit.fits ? 'Fits bed' : 'Too large'}</Badge>
+          </div>
+          <div className="border-y border-signal-300/15 bg-[#02182f]/40 px-5 py-4 sm:px-6 sm:py-5">
+            <StlPlatePreview spec={spec} options={stlOptions} />
+            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-mist-500">
+              <span>{geometry.raisedSquares.length} raised pads</span>
+              <span className="num text-right">
+                {geometry.totalWidthMm} × {geometry.totalHeightMm} × {geometry.totalHeightWithPadsMm} mm
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+            <p className="text-sm leading-6 text-mist-400">
+              A rigid {stlOptions.baseThicknessMm} mm substrate in your light filament, with the dark squares raised{' '}
+              {stlOptions.padReliefMm} mm in a contrasting filament. The whole plate is{' '}
+              <strong className="text-mist-200">{geometry.totalWidthMm} × {geometry.totalHeightMm} mm</strong>.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <SelectField
+                label="Printer bed"
+                value={bedId}
+                onValueChange={setBedId}
+                className="col-span-2"
+              >
+                {PRINTER_BEDS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </SelectField>
               <NumberField
                 label="Quiet border"
-                value={pdfOptions.quietBorderMm}
+                value={stlOptions.borderMm}
                 min={5}
                 max={40}
                 step={1}
                 suffix="mm"
-                onChange={(quietBorderMm) => setPdfOptions((current) => ({ ...current, quietBorderMm }))}
-                hint="White space around the pattern. It helps OpenCV find the outer squares."
+                onChange={(borderMm) => setStlOptions((current) => ({ ...current, borderMm }))}
               />
-              <Alert tone={pdfFit.fits ? 'info' : 'warning'}>{pdfFit.message}</Alert>
-              <div className="mt-auto">
-                <Button
-                  variant="primary"
-                  icon={<Printer className="size-4" aria-hidden />}
-                  onClick={() => void downloadPdf()}
-                  loading={busy === 'pdf'}
-                  disabled={!pdfFit.fits || specErrors.length > 0}
-                  className="w-full"
-                >
-                  Download PDF sheet
-                </Button>
-              </div>
-            </Panel>
-
-            <Panel className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="eyebrow">3D · Printer</p>
-                  <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-[-0.02em]">
-                    <Box className="size-4 text-signal-300" aria-hidden /> Print an STL plate
-                  </h3>
-                </div>
-                <Badge tone={bedFit.fits ? 'signal' : 'amber'}>{bedFit.fits ? 'Fits bed' : 'Too large'}</Badge>
-              </div>
-              <p className="text-sm leading-6 text-mist-400">
-                A rigid {stlOptions.baseThicknessMm} mm substrate in your light filament, with the dark squares raised{' '}
-                {stlOptions.padReliefMm} mm in a contrasting filament. The whole plate is{' '}
-                <strong className="text-mist-200">{geometry.totalWidthMm} × {geometry.totalHeightMm} mm</strong>.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <SelectField
-                  label="Printer bed"
-                  value={bedId}
-                  onValueChange={setBedId}
-                  className="col-span-2"
-                >
-                  {PRINTER_BEDS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </SelectField>
-                <NumberField
-                  label="Quiet border"
-                  value={stlOptions.borderMm}
-                  min={5}
-                  max={40}
-                  step={1}
-                  suffix="mm"
-                  onChange={(borderMm) => setStlOptions((current) => ({ ...current, borderMm }))}
+              <NumberField
+                label="Base thickness"
+                value={stlOptions.baseThicknessMm}
+                min={2}
+                max={10}
+                step={0.5}
+                suffix="mm"
+                onChange={(baseThicknessMm) => setStlOptions((current) => ({ ...current, baseThicknessMm }))}
+              />
+              <NumberField
+                label="Raised pads"
+                value={stlOptions.padReliefMm}
+                min={0.2}
+                max={1.2}
+                step={0.1}
+                suffix="mm"
+                onChange={(padReliefMm) => setStlOptions((current) => ({ ...current, padReliefMm }))}
+                hint="Enough for colour contrast."
+              />
+              <div className="flex items-end pb-1">
+                <Checkbox
+                  label="Invert raised squares"
+                  checked={stlOptions.invertParity}
+                  onChange={(invertParity) => setStlOptions((current) => ({ ...current, invertParity }))}
+                  hint="For a dark base and light pads."
                 />
-                <NumberField
-                  label="Base thickness"
-                  value={stlOptions.baseThicknessMm}
-                  min={2}
-                  max={10}
-                  step={0.5}
-                  suffix="mm"
-                  onChange={(baseThicknessMm) => setStlOptions((current) => ({ ...current, baseThicknessMm }))}
-                />
-                <NumberField
-                  label="Raised pads"
-                  value={stlOptions.padReliefMm}
-                  min={0.2}
-                  max={1.2}
-                  step={0.1}
-                  suffix="mm"
-                  onChange={(padReliefMm) => setStlOptions((current) => ({ ...current, padReliefMm }))}
-                  hint="Enough for colour contrast."
-                />
-                <div className="flex items-end pb-1">
-                  <Checkbox
-                    label="Invert raised squares"
-                    checked={stlOptions.invertParity}
-                    onChange={(invertParity) => setStlOptions((current) => ({ ...current, invertParity }))}
-                    hint="For a dark base and light pads."
-                  />
-                </div>
               </div>
-              <Alert tone={bedFit.fits ? 'info' : 'warning'}>{bedFit.message}</Alert>
-              <div className="mt-auto flex flex-wrap gap-2">
-                <Button
-                  variant="primary"
-                  icon={<Download className="size-4" aria-hidden />}
-                  onClick={() => downloadStl('combined')}
-                  loading={busy === 'combined'}
-                  disabled={!bedFit.fits || specErrors.length > 0}
-                  className="flex-1"
-                >
-                  Download STL
-                </Button>
-                <Button variant="secondary" onClick={() => downloadStl('base')} loading={busy === 'base'} disabled={specErrors.length > 0}>
-                  Base
-                </Button>
-                <Button variant="secondary" onClick={() => downloadStl('pads')} loading={busy === 'pads'} disabled={specErrors.length > 0}>
-                  Pads
-                </Button>
-              </div>
-            </Panel>
+            </div>
+            <Alert tone={bedFit.fits ? 'info' : 'warning'}>{bedFit.message}</Alert>
+            <div className="mt-auto flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                icon={<Download className="size-4" aria-hidden />}
+                onClick={() => downloadStl('combined')}
+                loading={busy === 'combined'}
+                disabled={!bedFit.fits || specErrors.length > 0}
+                className="flex-1"
+              >
+                Download STL
+              </Button>
+              <Button variant="secondary" onClick={() => downloadStl('base')} loading={busy === 'base'} disabled={specErrors.length > 0}>
+                Base
+              </Button>
+              <Button variant="secondary" onClick={() => downloadStl('pads')} loading={busy === 'pads'} disabled={specErrors.length > 0}>
+                Pads
+              </Button>
+            </div>
           </div>
-
-          <Panel className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-signal-300" aria-hidden />
-              <h3 className="text-sm font-semibold">Printing a 3D plate that detects cleanly</h3>
-            </div>
-            <div className="grid gap-x-6 gap-y-2 text-sm leading-6 text-mist-400 sm:grid-cols-2">
-              <p>
-                <strong className="text-mist-200">Single extruder:</strong> print the combined STL in your light colour, add a
-                colour change (M600 / pause at height) when the light base is finished, then switch to the dark filament for the
-                raised pads.
-              </p>
-              <p>
-                <strong className="text-mist-200">Multi-material:</strong> use the separate base and pads STLs with one extruder
-                per part. Keep both parts in the same orientation.
-              </p>
-              <p>
-                <strong className="text-mist-200">Surface:</strong> use matte filaments; skip ironing over the pattern. Print
-                flat with enough perimeters or solid infill so the plate stays flat.
-              </p>
-              <p>
-                <strong className="text-mist-200">Measure once:</strong> calipers on ten squares divided by ten gives the true
-                square size. Enter that measured value above for accurate metric extrinsics.
-              </p>
-            </div>
-            <p className="flex items-start gap-2 border-t border-signal-300/15 pt-3 text-xs leading-5 text-mist-500">
-              <Box className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              An STL has no units or colours. Import it as millimetres. The combined file contains the light substrate plus the
-              raised pads as closed solids touching at the pad bases, which your slicer unions automatically.
-            </p>
-          </Panel>
-        </div>
-
-        <div className="space-y-5 xl:sticky xl:top-24 xl:self-start">
-          <Panel className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Live preview</p>
-                <h3 className="mt-1 text-base font-semibold tracking-[-0.02em]">2D sheet</h3>
-              </div>
-              <span className="num text-xs text-mist-400">
-                {PAPER_SIZES_MM[pdfOptions.paper].label} · {pdfOptions.orientation}
-              </span>
-            </div>
-            <PdfPagePreview spec={spec} options={pdfOptions} />
-          </Panel>
-          <Panel className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Live preview</p>
-                <h3 className="mt-1 text-base font-semibold tracking-[-0.02em]">3D plate</h3>
-              </div>
-              <span className="num text-xs text-mist-400">
-                {geometry.totalWidthMm} × {geometry.totalHeightMm} × {geometry.totalHeightWithPadsMm} mm
-              </span>
-            </div>
-            <StlPlatePreview spec={spec} options={stlOptions} />
-            <div className="flex items-center justify-between text-xs text-mist-500">
-              <span>{geometry.raisedSquares.length} raised pads</span>
-              <span>{stlFileName(spec, 'combined')}</span>
-            </div>
-          </Panel>
-          {(downloadNote || downloadError) && (
-            <Alert tone={downloadError ? 'danger' : 'success'} icon={downloadError ? <Info className="size-4" /> : <Check className="size-4" />}>
-              {downloadError ?? downloadNote}
-            </Alert>
-          )}
-        </div>
+        </Panel>
       </div>
 
+      {(downloadNote || downloadError) && (
+        <Alert tone={downloadError ? 'danger' : 'success'} icon={downloadError ? <Info className="size-4" /> : <Check className="size-4" />}>
+          {downloadError ?? downloadNote}
+        </Alert>
+      )}
+
+      <Panel className="space-y-3 border-t-2 border-t-signal-400/40">
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-4 text-signal-300" aria-hidden />
+          <h3 className="text-sm font-semibold">Printing a 3D plate that detects cleanly</h3>
+        </div>
+        <div className="grid gap-x-6 gap-y-2 text-sm leading-6 text-mist-400 sm:grid-cols-2">
+          <p>
+            <strong className="text-mist-200">Single extruder:</strong> print the combined STL in your light colour, add a
+            colour change (M600 / pause at height) when the light base is finished, then switch to the dark filament for the
+            raised pads.
+          </p>
+          <p>
+            <strong className="text-mist-200">Multi-material:</strong> use the separate base and pads STLs with one extruder
+            per part. Keep both parts in the same orientation.
+          </p>
+          <p>
+            <strong className="text-mist-200">Surface:</strong> use matte filaments; skip ironing over the pattern. Print
+            flat with enough perimeters or solid infill so the plate stays flat.
+          </p>
+          <p>
+            <strong className="text-mist-200">Measure once:</strong> calipers on ten squares divided by ten gives the true
+            square size. Enter that measured value above for accurate metric extrinsics.
+          </p>
+        </div>
+        <p className="flex items-start gap-2 border-t border-signal-300/15 pt-3 text-xs leading-5 text-mist-500">
+          <Box className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          An STL has no units or colours. Import it as millimetres. The combined file contains the light substrate plus the
+          raised pads as closed solids touching at the pad bases, which your slicer unions automatically.
+        </p>
+      </Panel>
       <ConfirmDialog
         open={pendingGeometry !== null}
         title="Change the target geometry?"

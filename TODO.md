@@ -11,7 +11,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Rstest for unit/component tests (no Vitest) and Rstest + `@rstest/playwright` for E2E (no `@playwright/test` runner).
 - [x] Rslint flat config with TypeScript, React, hooks and jsx-a11y presets; `npm run lint` passes.
 - [x] Self-hosted variable fonts (Space Grotesk, JetBrains Mono) and a shared Tailwind design-token/primitive layer.
-- [x] Blueprint redesign: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` palette, two-scale drafting grid, registration-bracket panels, ruled preview wells, plate rulers (wide screens), drawing-number header, title-block footer, technical checkboxes and mono uppercase labels/buttons.
+- [x] Blueprint redesign: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` palette, two-scale drafting grid, registration-bracket panels, ruled preview wells, technical checkboxes and mono uppercase labels/buttons.
+- [x] Minimal chromeless shell: removed the header, footer, drawing metadata and edge rulers; Library moved into the workflow bar and the engine preloads silently.
 - [x] `README.md`, `AGENTS.md`, `TODO.md`.
 
 ### OpenCV WebAssembly
@@ -28,7 +29,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Shared target geometry: inner corners, squares, mm dimensions, parity, validation, presets.
 - [x] Vector PDF sheets (A4 / US Letter, portrait/landscape, quiet border, 100 mm ruler, fit validation, captions).
 - [x] Binary STL: substrate + raised pads, combined/base/pads parts, border/thickness/relief controls, inverted parity, bed presets + rotation-aware fit warning, closed-mesh validation.
-- [x] Live 2D/3D previews; print guidance for single-extruder filament swap and multi-material printing.
+- [x] Combined 2D paper and 3D printer cards (options + preview together) with distinct paper/blueprint styling; interactive React Three Fiber plate preview (drag, arrow keys, reset); print guidance for single-extruder filament swap and multi-material printing.
 - [x] Geometry change with existing photos prompts and clears captures/current solve after confirmation.
 - [x] Default target adjusted to 8 × 5 corners / 20 mm so the default A4 sheet and 256 mm bed fit.
 
@@ -60,13 +61,13 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Workspace/library persistence across reloads (IndexedDB), quotas surfaced as a warning.
 
 ### Landing page
-- [x] Hero page shown on first visit only (`enteredWorkbench` persisted; brand mark reopens it; CTA resumes the workbench).
+- [x] Hero page shown on every fresh load/refresh; CTA enters the workbench with the saved workspace restored.
 - [x] Draggable/keyboard-accessible before/after slider using the synthetic stock scene (`test-scene.jpg` partially clipped over the undistorted `test-scene-undistorted.jpg` rendered from the demo ground-truth camera model).
 - [x] Three-step overview (Print target → Photograph from every angle → Solve and compare) and single primary CTA; keeps the blueprint styling, stays responsive without horizontal overflow.
 
 ### Verification
-- [x] 48 Rstest unit/component tests (math, quality, workspace + landing state, sheets/PDF/STL, pose, summary, UI primitives).
-- [x] 9 E2E browser tests: landing page (content, images, keyboard slider, enter/resume/reopen workbench, persistence), full demo flow + persistence, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
+- [x] 47 Rstest unit/component tests (math, quality, workspace, sheets/PDF/STL, pose, summary, UI primitives).
+- [x] 9 E2E browser tests: landing page (content, images, keyboard slider, welcome page on refresh, workbench entry/persistence), full demo flow + persistence, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
 
 ## Next / backlog

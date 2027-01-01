@@ -4,7 +4,7 @@ An interactive, browser-only camera calibration workbench built with **React 19,
 
 Photograph a printed checkerboard (or load the bundled synthetic data set), solve the camera matrix, lens distortion and a rigid pose for every view, then watch barrel distortion straighten in a side-by-side **before / after** comparison. Everything runs locally: photos never leave the browser.
 
-The interface is styled as an **Intel-coloured blueprint**: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` on deep navy drafting surfaces, a two-scale engineering grid, registration brackets on panels, ruled preview wells, ruler ticks on wide screens, a drawing-number header and a title block in the footer. Space Grotesk carries headings and UI copy; JetBrains Mono is used for technical labels, buttons and measurements.
+The interface is styled as an **Intel-coloured blueprint**: Intel Blue `#0068B5` and Intel Cyan `#00C7FD` on deep navy drafting surfaces, a two-scale engineering grid, registration brackets on panels, ruled preview wells and a chromeless shell with no header or footer. Space Grotesk carries headings and UI copy; JetBrains Mono is used for technical labels, buttons and measurements.
 
 ## What it does
 
@@ -13,7 +13,7 @@ The interface is styled as an **Intel-coloured blueprint**: Intel Blue `#0068B5`
 - **Calibration** — standard 5-coefficient and rational 8-coefficient distortion models, RMS reprojection error, per-view errors with outlier hints, include/exclude and re-solve, stale-result detection, optional world-reference pin.
 - **Results** — camera matrix, distortion coefficients, pinhole field of view, per-view board pose in camera coordinates (`rvec`, `tvec`, `R`), the inverse camera pose in board coordinates, distance and tilt. Copy or export the complete result as versioned JSON.
 - **Comparison** — `cv.undistort` for stills and cached undistortion maps with `cv.remap` for live video, side by side with synchronised zoom/pan, alpha, valid-pixel crop and PNG download.
-- **Landing page** — a clean blueprint-style overview with a draggable before/after demo scene built from the synthetic stock image (`public/demo/test-scene.jpg` vs `test-scene-undistorted.jpg`), three-step summary and a single **Open the workbench** call to action. Returning visitors skip straight to the workbench; the brand mark reopens the overview.
+- **Landing page** — a clean blueprint-style overview with a draggable before/after demo scene built from the synthetic stock image (`public/demo/test-scene.jpg` vs `test-scene-undistorted.jpg`), three-step summary and a single **Open the workbench** call to action. Every fresh load or refresh starts on the welcome page; clicking the CTA reopens the workbench with the saved workspace.
 - **On-device library and persistence** — current workspace (including images) and saved calibrations live in IndexedDB. No account, no backend, no analytics.
 
 ## Quick start
@@ -57,7 +57,7 @@ Choose the geometry that is actually printed on the board: **inner corner column
 
 - **PDF** — A4 or US Letter, portrait or landscape, with quiet border, captions and a 100 mm ruler. Print at *100% / Actual size* (turn off “Fit to page”) and check the ruler with a real ruler. The generator refuses boards that do not fit rather than silently shrinking them.
 - **STL** — a flat substrate with the dark squares raised by a small relief so two printed colours form the checkerboard. Use the combined STL with a filament swap at the substrate height, or print the separate base/pads parts on a multi-material printer. Use matte filaments, no ironing, and as much solid infill as practical so the plate stays flat.
-- The print preview shows dimensions; STL output validates fit against common printer beds and suggests rotation when that helps.
+- The 2D paper and 3D printer options are visually distinct, and the 3D plate preview is interactive (drag or arrow keys to rotate) using React Three Fiber. STL output validates fit against common printer beds and suggests rotation when that helps.
 - After printing in 3D, measure ten squares and enter the measured effective square size if you want metric extrinsics to account for filament shrinkage. Square size scales translations; it does not change the lens fit.
 
 Quick presets: **A4 paper starter** (default `8 × 5`, 20 mm), **Large print** (`10 × 7`, 20 mm) and **Compact plate** (`6 × 4`, 16 mm).
@@ -198,8 +198,8 @@ npm test
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
 
-- **Unit tests (48)** cover rotation/pose math, camera-matrix scaling, calibration quality warnings, workspace state transitions and staleness, first-visit/landing state, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
-- **Browser tests (9)** drive the production build in Chromium: landing page content, image loading, keyboard-operable comparison slider, workbench entry/return and persistence; full demo workflow; threaded-engine selection with explicit headers; the service-worker isolation path; target PDF/STL downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
+- **Unit tests (47)** cover rotation/pose math, camera-matrix scaling, calibration quality warnings, workspace state transitions and staleness, sheet geometry, PDF layout, STL closure and bounds, capture pose/coverage helpers and UI primitives.
+- **Browser tests (9)** drive the production build in Chromium: landing page content, image loading, keyboard-operable comparison slider, welcome page after refresh, workbench entry and persistence; full demo workflow; threaded-engine selection with explicit headers; the service-worker isolation path; target PDF/STL downloads; camera permission + capture; live checkerboard detection/capture; still compare/download; live remapped compare; and threaded live remapping through the service worker.
 - Synthetic fixtures with known ground truth live in `tests/fixtures/demo/ground-truth.json` (generated by `scripts/fixtures/generate_demo.py`, Python 3 with `numpy` + `opencv-python-headless`). `scripts/fixtures/make_fake_camera.py` turns a demo view into the looping 640 × 480 Y4M clip used by the fake-camera tests.
 
 ## Known limitations and roadmap
