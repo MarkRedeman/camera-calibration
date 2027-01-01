@@ -186,6 +186,19 @@ def render_test_scene() -> np.ndarray:
         cv2.ellipse(ideal, (cx, cy), (258, 258), angle, 0, 5, white, -1)
     cv2.circle(ideal, (cx, cy), 62, blue, -1)
     cv2.circle(ideal, (cx, cy), 46, cyan, 4)
+
+    # Lay the demo sheet over the chart before the lens bends both together.
+    sheet, _ = board_texture(ppm=4, margin_mm=10)
+    h, w = sheet.shape
+    # Keep the sheet near the lens edge on the slider's distorted (left) side.
+    transform = cv2.getRotationMatrix2D((w / 2, h / 2), 9, 0.62)
+    transform[:, 2] += [cx - 302 - w / 2, cy - 212 - h / 2]
+    mask = cv2.warpAffine(np.full_like(sheet, 255), transform, (wi, hi))
+    shadow = cv2.GaussianBlur(mask, (0, 0), 12)
+    ideal = (ideal * (1 - 0.45 * np.roll(shadow, 14, axis=0)[..., None] / 255)).astype(np.uint8)
+    cv2.warpAffine(cv2.cvtColor(sheet, cv2.COLOR_GRAY2BGR), transform, (wi, hi),
+                   dst=ideal, borderMode=cv2.BORDER_TRANSPARENT)
+
     blurred = cv2.GaussianBlur(ideal, (0, 0), 0.6)
     distorted = distort_ideal(blurred, pad_x, pad_y)
     yy, xx = np.mgrid[0:HEIGHT, 0:WIDTH].astype(np.float32)

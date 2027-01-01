@@ -72,6 +72,8 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Draggable/keyboard-accessible before/after slider using the synthetic stock scene (`test-scene.jpg` partially clipped over the undistorted `test-scene-undistorted.jpg` rendered from the demo ground-truth camera model).
 - [x] **Start camera calibration**, four-step overview, animated comparison chart with reduced-motion support and optional math details.
 - [x] On-demand interactive 3D camera and sheet with selectable corners, synchronised simulated image, four projection controls and live KaTeX calculations. The camera view and math work without WebGL 2.
+- [x] Show the checkerboard and paper margin on the 3D image plane at the ideal pinhole projection.
+- [x] Place a smaller rotated 8 × 5 inner-corner sheet near the upper-left edge of the homepage chart to show barrel distortion.
 - [x] Workbench noise pass: simplified step bar labels, target print card header, capture guidance/checks, calibration setup/copy, result panels, compare controls and library metadata; removed duplicate technical explainer panels and fingerprint jargon.
 - [x] Camera access on request for new visitors, import progress and cancellation, visible photo removal, automatic review of uploads, shared loading/retry UI and outdated calibration guard in Compare.
 - [x] Load print tools on demand, retain print settings between dialog opens, commit numeric edits on blur/Enter and support keyboard selection and panning.

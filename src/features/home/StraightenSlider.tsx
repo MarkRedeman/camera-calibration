@@ -22,7 +22,7 @@ export function StraightenSlider() {
     const start = performance.now();
     const sweep = (now: number) => {
       const t = Math.min(1, Math.max(0, (now - start - 420) / 1550));
-      setSplit(Math.round(46 + 26 * Math.sin(Math.PI * t) ** 2));
+      setSplit(Math.round(46 - 38 * Math.sin(Math.PI * t) ** 2));
       if (t < 1) frame = requestAnimationFrame(sweep);
     };
     frame = requestAnimationFrame(sweep);
@@ -34,7 +34,7 @@ export function StraightenSlider() {
         <div className="group relative aspect-[4/3] w-full select-none overflow-hidden border-t border-line/60 bg-paper outline-none focus-within:ring-2 focus-within:ring-accent-bright focus-within:ring-inset">
           <img
             src={DEMO_IMAGES.distorted}
-            alt="Distorted camera frame of a grid with bowed lines"
+            alt="A tilted checkerboard calibration sheet over a blue test chart with bowed grid lines"
             className="absolute inset-0 h-full w-full object-cover"
             draggable={false}
           />

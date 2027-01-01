@@ -1,6 +1,6 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { DoubleSide, OrthographicCamera, Quaternion, Vector3 } from 'three';
+import { DoubleSide, OrthographicCamera, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import { Rotate3D, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { isCheckerboardCellDark } from '@/features/targets/target';
@@ -88,6 +88,40 @@ const Checkerboard = memo(function Checkerboard({ model, onSelect }: { model: Ca
   );
 });
 
+// The ray intersects the ideal pinhole image. The gold segment shows the
+// displacement to the distorted pixel seen in Camera view.
+function drawImagePlane(model: CameraModel) {
+  const canvas = document.createElement('canvas');
+  canvas.width = frame.width;
+  canvas.height = frame.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = cyan;
+  ctx.globalAlpha = 0.14;
+  ctx.fillRect(0, 0, frame.width, frame.height);
+
+  const pinhole = { ...model, distortion: 0 };
+  function fill(col: number, row: number, width: number, height: number) {
+    ctx.beginPath();
+    for (const [x, y] of [[0, 0], [width, 0], [width, height], [0, height]] as const) {
+      const { u, v } = project(pinhole, col + x, row + y);
+      ctx.lineTo(u, v);
+    }
+    ctx.fill();
+  }
+  const margin = 7 / square;
+  ctx.globalAlpha = 0.68;
+  ctx.fillStyle = '#e1f1fc';
+  fill(-margin, -margin, columns + 2 * margin, rows + 2 * margin);
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = ink;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      if (isCheckerboardCellDark(col, row)) fill(col, row, 1, 1);
+    }
+  }
+  return canvas;
+}
+
 const Projection = memo(function Projection({ model, corner }: Setup) {
   // A virtual plane in front of the camera keeps this pinhole diagram upright.
   const unit = 0.19;
@@ -99,18 +133,12 @@ const Projection = memo(function Projection({ model, corner }: Setup) {
   const ray = new Vector3(...world(corner));
   const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), ray.clone().normalize());
   const guides: Point[] = [];
-  const grid: Point[] = [];
+  const image = useMemo(() => drawImagePlane(model), [model]);
   for (const y of [-h, h]) {
     guides.push([d, y, -w], [d, y, w]);
     for (const z of [-w, w]) guides.push(origin, [d, y, z]);
   }
   for (const z of [-w, w]) guides.push([d, -h, z], [d, h, z]);
-  function plane(col: number, row: number): Point {
-    const p = project(model, col, row);
-    return [d, -p.y * d, p.x * d];
-  }
-  for (let i = 0; i <= columns; i++) grid.push(plane(i, 0), plane(i, rows));
-  for (let i = 0; i <= rows; i++) grid.push(plane(0, i), plane(columns, i));
   const rays: Point[] = [];
   for (const col of [0, columns]) {
     for (const row of [0, rows]) rays.push(origin, world(project(model, col, row)));
@@ -118,11 +146,12 @@ const Projection = memo(function Projection({ model, corner }: Setup) {
   return (
     <>
       <Wire points={guides} opacity={0.9} />
-      <Wire points={grid} opacity={0.7} />
       <Wire points={rays} opacity={0.32} />
-      <mesh position={[d, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[d, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[w * 2, h * 2]} />
-        <meshBasicMaterial color={cyan} side={DoubleSide} transparent opacity={0.14} depthWrite={false} />
+        <meshBasicMaterial side={DoubleSide} transparent depthWrite={false}>
+          <canvasTexture attach="map" args={[image]} colorSpace={SRGBColorSpace} />
+        </meshBasicMaterial>
       </mesh>
       <mesh position={ray.clone().multiplyScalar(0.5)} quaternion={rotation}>
         <cylinderGeometry args={[0.75, 0.75, ray.length(), 10]} />
