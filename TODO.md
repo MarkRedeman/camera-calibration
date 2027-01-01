@@ -88,6 +88,7 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] 86 Rstest unit/component tests (projection example, math, valid crops, quality, workspace, checkerboard + ChArUco validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, calibration snippets, syntax highlighting, Compare code panel, homepage agent link field, UI primitives).
 - [x] 12 E2E browser tests: interactive explainer, board presets, landing page + published agent resources, full checkerboard demo flow + code panel + pinned pose + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.
 - [x] Typecheck, lint and production build pass. Mobile (390 × 844) manual smoke check shows no horizontal overflow on all four steps.
+- [x] GitHub Actions CI (typecheck, lint, unit/component tests, build, Playwright E2E) and GitHub Pages deployment after successful `main` CI runs, targeting `https://camera-calibration.markredeman.nl`; repository Pages setup documented in `README.md`.
 
 ## Next / backlog
 
