@@ -60,6 +60,10 @@ test('detects the board in the live preview and captures a usable photo', async 
   await expect(page.getByText('1 photo')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Capture 01')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Captured photos' })).toContainText('640×480');
+  // Leave capture so the fake-camera stream stops before fixture teardown;
+  // Chromium can hang closing a context while a Y4M capture stream is live.
+  await page.getByRole('button', { name: 'Camera Calibration home' }).click();
+  await expect(page.getByRole('button', { name: 'Start camera calibration' }).first()).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
 
@@ -113,5 +117,7 @@ isolatedTest('live remapping also works on the multi-threaded engine after servi
   const canvas = page.locator('canvas[aria-label="Undistorted comparison image"]');
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => [element.width, element.height])).toEqual([640, 480]);
   await expect(page.getByText(/Could not show the corrected image/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Stop camera' }).click();
+  await expect(page.getByRole('button', { name: 'Start camera' }).first()).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
