@@ -443,81 +443,115 @@ export function TargetsPage() {
           </button>
         </div>
 
-        <div className={charuco ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 sm:grid-cols-3'}>
-          {isCheckerboard(spec) ? (
-            <>
-              <NumberField
-                label="Inner corner columns"
-                value={spec.innerCols}
-                min={3}
-                max={20}
-                onChange={(innerCols) => patchCheckerboard({ innerCols })}
-              />
-              <NumberField
-                label="Inner corner rows"
-                value={spec.innerRows}
-                min={3}
-                max={15}
-                onChange={(innerRows) => patchCheckerboard({ innerRows })}
-              />
-              <NumberField
-                label="Square size"
-                value={spec.squareSizeMm}
-                min={5}
-                max={150}
-                step={0.5}
-                suffix="mm"
-                onChange={(squareSizeMm) => requestChange({ ...spec, squareSizeMm })}
-              />
-            </>
-          ) : (
-            <>
-              <NumberField
-                label="Square columns"
-                value={spec.squaresX}
-                min={3}
-                max={20}
-                onChange={(squaresX) => patchCharuco({ squaresX })}
-              />
-              <NumberField
-                label="Square rows"
-                value={spec.squaresY}
-                min={3}
-                max={15}
-                onChange={(squaresY) => patchCharuco({ squaresY })}
-              />
-              <NumberField
-                label="Square size"
-                value={spec.squareSizeMm}
-                min={5}
-                max={150}
-                step={0.5}
-                suffix="mm"
-                onChange={(squareSizeMm) => patchCharuco(addMillimetres(spec, squareSizeMm) as CharucoSpec)}
-              />
-              <NumberField
-                label="Marker size"
-                value={spec.markerSizeMm}
-                min={Math.max(1, Number((spec.squareSizeMm * 0.2).toFixed(2)))}
-                max={Number((spec.squareSizeMm * 0.95).toFixed(2))}
-                step={0.25}
-                suffix="mm"
-                onChange={(markerSizeMm) => patchCharuco({ markerSizeMm })}
-                hint={`75% of square = ${(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm.`}
-              />
-            </>
-          )}
+        <div className="space-y-2.5">
+          <p className="eyebrow">Presets</p>
+          <div className="grid gap-2.5 md:grid-cols-3">
+            {presets.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-[4px] border px-3.5 py-3 text-left transition-colors ${
+                    active
+                      ? 'border-signal-400/45 bg-signal-950/45'
+                      : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/30 hover:bg-white/[0.035]'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
+                    {preset.name}
+                    {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-[4px] border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-400">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-signal-400" aria-hidden />
-          <p>
-            <strong className="text-mist-200">Why change these?</strong> More columns or rows add corners per view and
-            strengthen the solve, but make the board larger — keep it inside the paper or printer bed. Larger squares
-            are easier to detect from farther away; measure the printed squares and enter the true size so poses stay
-            metric.
-          </p>
-        </div>
+        <details className="rounded-[4px] border border-signal-300/15 bg-ink-950/30 px-4 py-3">
+          <summary className="cursor-pointer font-mono text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-signal-300">
+            Advanced options
+          </summary>
+          <div className="mt-4 space-y-4">
+            <div className={charuco ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 sm:grid-cols-3'}>
+              {isCheckerboard(spec) ? (
+                <>
+                  <NumberField
+                    label="Inner corner columns"
+                    value={spec.innerCols}
+                    min={3}
+                    max={20}
+                    onChange={(innerCols) => patchCheckerboard({ innerCols })}
+                  />
+                  <NumberField
+                    label="Inner corner rows"
+                    value={spec.innerRows}
+                    min={3}
+                    max={15}
+                    onChange={(innerRows) => patchCheckerboard({ innerRows })}
+                  />
+                  <NumberField
+                    label="Square size"
+                    value={spec.squareSizeMm}
+                    min={5}
+                    max={150}
+                    step={0.5}
+                    suffix="mm"
+                    onChange={(squareSizeMm) => requestChange({ ...spec, squareSizeMm })}
+                  />
+                </>
+              ) : (
+                <>
+                  <NumberField
+                    label="Square columns"
+                    value={spec.squaresX}
+                    min={3}
+                    max={20}
+                    onChange={(squaresX) => patchCharuco({ squaresX })}
+                  />
+                  <NumberField
+                    label="Square rows"
+                    value={spec.squaresY}
+                    min={3}
+                    max={15}
+                    onChange={(squaresY) => patchCharuco({ squaresY })}
+                  />
+                  <NumberField
+                    label="Square size"
+                    value={spec.squareSizeMm}
+                    min={5}
+                    max={150}
+                    step={0.5}
+                    suffix="mm"
+                    onChange={(squareSizeMm) => patchCharuco(addMillimetres(spec, squareSizeMm) as CharucoSpec)}
+                  />
+                  <NumberField
+                    label="Marker size"
+                    value={spec.markerSizeMm}
+                    min={Math.max(1, Number((spec.squareSizeMm * 0.2).toFixed(2)))}
+                    max={Number((spec.squareSizeMm * 0.95).toFixed(2))}
+                    step={0.25}
+                    suffix="mm"
+                    onChange={(markerSizeMm) => patchCharuco({ markerSizeMm })}
+                    hint={`75% of square = ${(spec.squareSizeMm * CHARUCO_STL_MARKER_RATIO).toFixed(2)} mm.`}
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="flex items-start gap-2 rounded-[4px] border border-signal-300/15 bg-ink-950/35 px-4 py-3 text-xs leading-5 text-mist-400">
+              <Info className="mt-0.5 size-3.5 shrink-0 text-signal-400" aria-hidden />
+              <p>
+                <strong className="text-mist-200">Why change these?</strong> More columns or rows add corners per view and
+                strengthen the solve, but make the board larger — keep it inside the paper or printer bed. Larger squares
+                are easier to detect from farther away; measure the printed squares and enter the true size so poses stay
+                metric.
+              </p>
+            </div>
+          </div>
+        </details>
 
         {charuco && !isCharucoStlAligned(spec) && (
           <Alert
@@ -561,33 +595,6 @@ export function TargetsPage() {
             </ul>
           </Alert>
         )}
-
-        <div className="space-y-2.5">
-          <p className="eyebrow">Presets</p>
-          <div className="grid gap-2.5 md:grid-cols-3">
-            {presets.map((preset) => {
-              const active = activePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className={`rounded-[4px] border px-3.5 py-3 text-left transition-colors ${
-                    active
-                      ? 'border-signal-400/45 bg-signal-950/45'
-                      : 'border-signal-300/15 bg-ink-950/35 hover:border-signal-300/30 hover:bg-white/[0.035]'
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-mist-100">
-                    {preset.name}
-                    {active && <Check className="size-3.5 text-signal-300" aria-hidden />}
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-mist-400">{preset.tagline}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </Panel>
 
       <Panel
