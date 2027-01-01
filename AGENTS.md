@@ -109,7 +109,3 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 3. `npm test`
 4. `npm run build` then the E2E suite (`npm run test:e2e` builds for you) if you touched UI, worker, SW, or build config
 5. Update `TODO.md` (and `README.md` if commands/behaviour/limits changed).
-
-## Extending for the office metal sheet
-
-The user has a physical metal calibration sheet and will provide geometry/pattern later. If it is a checkerboard, add it as a named target preset/description with measured square size. If it uses another pattern, add a new target kind + detector in the worker (and whitelist the needed OpenCV APIs), keep the calibration/extrinsics/compare pipeline unchanged, and add fixtures/tests before wiring UI. Do not hard-code assumptions about inner corners outside the checkerboard-specific modules.
