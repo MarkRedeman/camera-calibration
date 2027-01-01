@@ -99,7 +99,7 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 
 - Demo generators: `/tmp` venv not committed; install Python requirements (`numpy`, `opencv-python-headless` including aruco) and run `python scripts/fixtures/generate_demo.py` and `python scripts/fixtures/generate_charuco_demo.py`. Re-run `scripts/fixtures/make_fake_camera.py` after regenerating checkerboard demo images (the Y4M is derived from `view-16.jpg`).
 - Demo analytics: known K/D in both ground-truth files. Checkerboard RMS ≈ 0.154 px (E2E asserts 0.1–0.25 threaded); ChArUco RMS ≈ 0.21 px (E2E asserts 0.05–0.5). The ChArUco generator renders with Python `cv2.aruco`; browser detection/rendering uses the rebuilt aruco-enabled WASM engine.
-- Runtime dependencies: `react`, `react-dom`, `comlink`, `pdf-lib`, `idb`, `lucide-react`, `clsx`, `three`, `@react-three/fiber`, self-hosted `@fontsource-variable/space-grotesk` and `@fontsource-variable/jetbrains-mono`. The 3D plate preview in `features/targets/SheetPreview.tsx` uses React Three Fiber with manual pointer/keyboard rotation (no drei). Do not add a component kit or state library casually.
+- Runtime dependencies: `react`, `react-dom`, `comlink`, `pdf-lib`, `idb`, `lucide-react`, `clsx`, `three`, `@react-three/fiber`, `fflate` (PrusaSlicer 3MF zip), self-hosted `@fontsource-variable/space-grotesk` and `@fontsource-variable/jetbrains-mono`. The 3D plate preview in `features/targets/SheetPreview.tsx` uses React Three Fiber with manual pointer/keyboard rotation (no drei). Do not add a component kit or state library casually.
 - Dev/test: `@rstest/core`, `@rstest/playwright`, `playwright`, `@rslint/core`, `@rsbuild/*`, `tailwindcss`, `typescript`, Testing Library + jsdom.
 
 ## Before finishing a change

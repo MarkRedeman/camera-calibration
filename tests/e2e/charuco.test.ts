@@ -29,6 +29,10 @@ test('ChArUco target previews, downloads, calibrates the AprilTag demo set and c
   await expect(page.getByText(/Combined STL generated: substrate and raised ChArUco pattern/)).toBeVisible();
   await expect(page.getByRole('application', { name: /Interactive 3D plate preview/ })).toBeVisible();
 
+  const threeMfPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click();
+  expect((await threeMfPromise).suggestedFilename()).toBe('charuco_6x4_30mm_22.5mm_2color_prusaslicer.3mf');
+
   await page.getByRole('button', { name: 'Continue to capture' }).click();
   const targetCard = page.getByTestId('capture-target');
   await expect(targetCard).toContainText('6 × 4 squares');

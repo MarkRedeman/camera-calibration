@@ -37,5 +37,10 @@ test('downloads the default A4 PDF and 3D-printable STL files', async ({ page, s
   const padsPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pads', exact: true }).click();
   expect((await padsPromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_pads.stl');
+
+  const threeMfPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'PrusaSlicer 3MF', exact: true }).click();
+  expect((await threeMfPromise).suggestedFilename()).toBe('checkerboard_8x5_20mm_2color_prusaslicer.3mf');
+  await expect(page.getByText(/PrusaSlicer 3MF generated/)).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

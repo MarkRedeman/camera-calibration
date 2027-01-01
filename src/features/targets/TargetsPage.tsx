@@ -53,6 +53,7 @@ import {
   type PdfSheetOptions,
 } from '@/lib/sheets/pdf';
 import { generateSheetStl, stlFileName, type StlPart } from '@/lib/sheets/stl';
+import { generatePrusaSlicer3mf, prusaSlicer3mfFileName } from '@/lib/sheets/prusa3mf';
 import { downloadBytes } from '@/lib/download';
 import { PdfPagePreview, StlPlatePreview } from './SheetPreview';
 
@@ -183,7 +184,7 @@ export function TargetsPage() {
   const [printMode, setPrintMode] = useState<PrintMode>('paper');
   const [bedId, setBedId] = useState(PRINTER_BEDS.find((bed) => bed.id === 'bambu-x1-p1')?.id ?? PRINTER_BEDS[0]!.id);
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
-  const [busy, setBusy] = useState<'pdf' | StlPart | null>(null);
+  const [busy, setBusy] = useState<'pdf' | StlPart | '3mf' | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [preview, setPreview] = useState<RenderedPreview | null>(null);
@@ -357,6 +358,26 @@ export function TargetsPage() {
       saveFile(bytes, stlFileName(spec, part), 'model/stl', () => setDownloadNote(labels[part]));
     } catch (error) {
       setDownloadError(error instanceof Error ? error.message : 'The STL could not be generated.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const downloadPrusa3mf = () => {
+    setDownloadError(null);
+    setDownloadNote(null);
+    if (!geometry) {
+      setDownloadError(stlUnavailableReason ?? '3D output is not available for this target.');
+      return;
+    }
+    setBusy('3mf');
+    try {
+      const bytes = generatePrusaSlicer3mf(geometry);
+      saveFile(bytes, prusaSlicer3mfFileName(spec), 'model/3mf', () =>
+        setDownloadNote('PrusaSlicer 3MF generated: base = extruder 1, raised pattern = extruder 2.'),
+      );
+    } catch (error) {
+      setDownloadError(error instanceof Error ? error.message : 'The PrusaSlicer 3MF could not be generated.');
     } finally {
       setBusy(null);
     }
@@ -816,6 +837,15 @@ export function TargetsPage() {
                 >
                   Download STL
                 </Button>
+                <Button
+                  variant="secondary"
+                  onClick={downloadPrusa3mf}
+                  loading={busy === '3mf'}
+                  disabled={!geometry || !bedFit?.fits || specErrors.length > 0}
+                  title="PrusaSlicer project: base on extruder 1, raised pattern on extruder 2"
+                >
+                  PrusaSlicer 3MF
+                </Button>
                 <Button variant="secondary" onClick={() => downloadStl('base')} loading={busy === 'base'} disabled={!geometry || specErrors.length > 0}>
                   Base
                 </Button>
@@ -823,6 +853,9 @@ export function TargetsPage() {
                   Pads
                 </Button>
               </div>
+              <p className="text-xs leading-5 text-mist-500">
+                PrusaSlicer 3MF is a 2-color project: base on extruder 1, raised pattern on extruder 2.
+              </p>
             </div>
           </div>
         )}
