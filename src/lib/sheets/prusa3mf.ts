@@ -70,7 +70,7 @@ function modelXml(mesh: IndexedMesh, objectName: string): string {
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">
  <metadata name="slic3rpe:Version3mf">1</metadata>
  <metadata name="Title">${xmlEscape(objectName)}</metadata>
- <metadata name="Application">Camera Calibration Lab</metadata>
+ <metadata name="Application">Camera Calibration</metadata>
  <resources>
   <object id="1" type="model" name="${xmlEscape(objectName)}">
    <mesh>

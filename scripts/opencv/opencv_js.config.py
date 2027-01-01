@@ -1,4 +1,4 @@
-# OpenCV.js whitelist for Camera Calibration Lab.
+# OpenCV.js whitelist for Camera Calibration.
 # Only APIs actually used by src/lib/opencv are exported, keeping the build
 # small. `npm run opencv:build` compiles this with OpenCV 4.13.0.
 

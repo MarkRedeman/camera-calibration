@@ -65,7 +65,7 @@ test('connects to a detected camera automatically and reports unusable captures'
   await expect(page.getByText('1 photo')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('1 photo')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Camera Calibration Lab home' }).click();
+  await page.getByRole('button', { name: 'Camera Calibration home' }).click();
   await page.getByRole('button', { name: 'Start camera calibration' }).click();
   await expect(page.getByText('1 photo')).toBeVisible();
 

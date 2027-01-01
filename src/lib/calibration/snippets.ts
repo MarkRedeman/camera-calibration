@@ -178,7 +178,7 @@ function undistortSnippet(
 
   if (language === 'python') {
     const lines = [
-      `# Camera Calibration Lab - "${label}"`,
+      `# Camera Calibration - "${label}"`,
       `# Frame size: ${widthText} x ${heightText} (canonical working frame).`,
       '# Intrinsics and distortion from the calibration JSON (schemaVersion 1).',
       '',
@@ -222,7 +222,7 @@ function undistortSnippet(
 
   if (language === 'cpp') {
     const lines = [
-      `// Camera Calibration Lab - "${label}"`,
+      `// Camera Calibration - "${label}"`,
       `// Frame size: ${widthText} x ${heightText} (canonical working frame).`,
       '// Intrinsics and distortion from the calibration JSON (schemaVersion 1).',
       '',
@@ -274,7 +274,7 @@ function undistortSnippet(
   }
 
   const lines = [
-    `// Camera Calibration Lab - "${label}"`,
+    `// Camera Calibration - "${label}"`,
     `// Frame size: ${widthText} x ${heightText} (canonical working frame).`,
     '// Intrinsics and distortion from the calibration JSON (schemaVersion 1).',
     '//',
@@ -368,7 +368,7 @@ function poseSnippet(
 
   if (language === 'python') {
     const lines = [
-      `# Camera Calibration Lab - "${label}"`,
+      `# Camera Calibration - "${label}"`,
       `# Frame size: ${widthText} x ${heightText} (canonical working frame).`,
       `# Pinned world frame: sheet plane z = 0 mm as detected in ${viewText}.`,
       '# Board pose (rvec, tvec) maps board -> camera (mm, radians).',
@@ -408,7 +408,7 @@ function poseSnippet(
 
   if (language === 'cpp') {
     const lines = [
-      `// Camera Calibration Lab - "${label}"`,
+      `// Camera Calibration - "${label}"`,
       `// Frame size: ${widthText} x ${heightText} (canonical working frame).`,
       `// Pinned world frame: sheet plane z = 0 mm as detected in ${viewText}.`,
       '// Board pose (rvec, tvec) maps board -> camera (mm, radians).',
@@ -452,7 +452,7 @@ function poseSnippet(
   }
 
   const lines = [
-    `// Camera Calibration Lab - "${label}"`,
+    `// Camera Calibration - "${label}"`,
     `// Frame size: ${widthText} x ${heightText} (canonical working frame). Pinned world frame:`,
     `// sheet plane z = 0 mm as detected in ${viewText}; rvec/tvec map board -> camera (mm, radians).`,
     '// Intrinsics, distortion and pose from the calibration JSON (schemaVersion 1).',

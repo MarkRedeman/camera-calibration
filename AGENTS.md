@@ -1,4 +1,4 @@
-# Agent guide — Camera Calibration Lab
+# Agent guide — Camera Calibration
 
 This file is for coding agents working in this repository. Read it before changing code. `README.md` is the user-facing guide; `TODO.md` tracks progress and remaining work.
 

@@ -22,7 +22,7 @@ test('AgentLinkField shows one prompt linking to the published skill from the cu
   render(<AgentLinkField />);
 
   const skillUrl = `${window.location.origin}/skills/camera-calibration-lab/SKILL.md`;
-  const prompt = `Read the Camera Calibration Lab skill at ${skillUrl} and use it to help me calibrate my camera.`;
+  const prompt = `Read the Camera Calibration skill at ${skillUrl} and use it to help me calibrate my camera.`;
   expect(screen.getByText(prompt).textContent).toBe(prompt);
   const link = screen.getByRole('link', { name: prompt });
   expect(link.getAttribute('href')).toBe(skillUrl);
@@ -39,7 +39,7 @@ test('copy button writes the prompt and announces confirmation', async () => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   try {
     render(<AgentLinkField />);
-    const prompt = `Read the Camera Calibration Lab skill at ${window.location.origin}/skills/camera-calibration-lab/SKILL.md and use it to help me calibrate my camera.`;
+    const prompt = `Read the Camera Calibration skill at ${window.location.origin}/skills/camera-calibration-lab/SKILL.md and use it to help me calibrate my camera.`;
     const button = screen.getByRole('button', { name: 'Copy agent prompt' });
     await user.click(button);
 
@@ -62,7 +62,7 @@ test('copy button reports a failure when clipboard access is blocked', async () 
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   try {
     render(<AgentLinkField />);
-    const prompt = `Read the Camera Calibration Lab skill at ${window.location.origin}/skills/camera-calibration-lab/SKILL.md and use it to help me calibrate my camera.`;
+    const prompt = `Read the Camera Calibration skill at ${window.location.origin}/skills/camera-calibration-lab/SKILL.md and use it to help me calibrate my camera.`;
     const button = screen.getByRole('button', { name: 'Copy agent prompt' });
     await user.click(button);
 

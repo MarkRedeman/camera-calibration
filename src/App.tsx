@@ -26,7 +26,7 @@ export function App() {
           <Aperture className="size-6 animate-spin [animation-duration:2.4s]" aria-hidden />
         </span>
         <div>
-          <p className="text-lg font-semibold tracking-[-0.02em]">Camera Calibration Lab</p>
+          <p className="text-lg font-semibold tracking-[-0.02em]">Camera Calibration</p>
           <p role="status" className="mt-1 text-sm text-ink-mute">Loading your workspace…</p>
         </div>
       </div>

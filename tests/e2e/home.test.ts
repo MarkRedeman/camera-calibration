@@ -5,6 +5,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { url } = await serve('./dist');
   await page.goto(url);
+  await expect(page).toHaveTitle('Camera Calibration');
 
   await expect(page.locator('header')).toHaveCount(0);
   await expect(page.locator('footer')).toHaveCount(0);
@@ -24,7 +25,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   const origin = new URL(page.url()).origin;
   const llmsUrl = new URL('llms.txt', baseUrl).href;
   const cameraSkillUrl = new URL('skills/camera-calibration-lab/SKILL.md', baseUrl).href;
-  const agentPrompt = `Read the Camera Calibration Lab skill at ${cameraSkillUrl} and use it to help me calibrate my camera.`;
+  const agentPrompt = `Read the Camera Calibration skill at ${cameraSkillUrl} and use it to help me calibrate my camera.`;
   await expect(page.locator('main a[target="_blank"]')).toHaveCount(1);
   const skillLink = page.getByRole('link', { name: agentPrompt });
   await expect(skillLink).toHaveAttribute('href', cameraSkillUrl);
@@ -36,7 +37,7 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
   const llmsResponse = await page.request.get(llmsUrl);
   expect(llmsResponse.status()).toBe(200);
   const llmsText = await llmsResponse.text();
-  expect(llmsText).toMatch(/^\s*# Camera Calibration Lab/);
+  expect(llmsText.split('\n')[0]).toBe('# Camera Calibration');
   expect(llmsText).toContain('skills/camera-calibration-lab/SKILL.md');
   const skillResponse = await page.request.get(cameraSkillUrl);
   expect(skillResponse.status()).toBe(200);
@@ -69,8 +70,8 @@ test('landing page explains the workflow, demonstrates the fix and is shown agai
 
   await page.setViewportSize({ width: 320, height: 700 });
   const nav = page.getByRole('navigation', { name: 'Calibration workflow' });
-  const logo = nav.getByRole('button', { name: 'Camera Calibration Lab home' });
-  await expect(logo).toHaveText('Camera Calibration Lab');
+  const logo = nav.getByRole('button', { name: 'Camera Calibration home' });
+  await expect(logo).toHaveText('Camera Calibration');
   expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await logo.click();
   await expect(page.getByRole('heading', { name: /measure your lens/i })).toBeFocused();

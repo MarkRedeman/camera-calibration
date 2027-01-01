@@ -1,8 +1,8 @@
-# Camera Calibration Lab
+# Camera Calibration
 
 > Browser-only camera calibration workbench built on OpenCV 4.13.0 compiled to WebAssembly. Choose or print a checkerboard or ChArUco sheet, capture guided photos, solve intrinsics and lens distortion, compare undistorted output, and export versioned JSON. Photos never leave the device.
 
-Camera Calibration Lab is a static React app at https://camera-calibration.markredeman.nl. Corner detection, calibration and undistortion run in a Web Worker using OpenCV WASM (multi-threaded when the page is cross-origin isolated, otherwise single-threaded). There is no backend, API, account or cloud upload.
+Camera Calibration is a static React app at https://camera-calibration.markredeman.nl. Corner detection, calibration and undistortion run in a Web Worker using OpenCV WASM (multi-threaded when the page is cross-origin isolated, otherwise single-threaded). There is no backend, API, account or cloud upload.
 
 ## When to use it
 
@@ -29,7 +29,7 @@ Camera Calibration Lab is a static React app at https://camera-calibration.markr
 
 ## Agent skill
 
-- [Camera Calibration Lab skill](skills/camera-calibration-lab/SKILL.md) — when and how to use the app, guide a human or drive the browser, choose the sheet and distortion model, check results, export JSON and apply it in code.
+- [Camera Calibration skill](skills/camera-calibration-lab/SKILL.md) — when and how to use the app, guide a human or drive the browser, choose the sheet and distortion model, check results, export JSON and apply it in code.
 
 ## Demo data
 
@@ -65,7 +65,7 @@ Camera Calibration Lab is a static React app at https://camera-calibration.markr
 
 - [Open the app](https://camera-calibration.markredeman.nl)
 - Local development server: http://127.0.0.1:3000 (not production)
-- [Camera Calibration Lab skill](skills/camera-calibration-lab/SKILL.md)
+- [Camera Calibration skill](skills/camera-calibration-lab/SKILL.md)
 - [Checkerboard demo manifest](demo/manifest.json)
 - [ChArUco demo manifest](demo-charuco/manifest.json)
 - [Distorted test scene](demo/test-scene.jpg)

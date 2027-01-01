@@ -1,13 +1,13 @@
 ---
 name: camera-calibration-lab
-description: Operate the Camera Calibration Lab browser app to calibrate a camera or lens, recover intrinsics and remove lens distortion, print or choose a checkerboard/ChArUco sheet, compare undistorted output and export calibration JSON. Use when asked to calibrate a webcam, phone or C-mount lens in the browser, undistort photos or video, create or print a calibration checkerboard or ChArUco sheet, test OpenCV calibration with demo data, or guide a user through browser OpenCV calibration.
+description: Operate the Camera Calibration browser app to calibrate a camera or lens, recover intrinsics and remove lens distortion, print or choose a checkerboard/ChArUco sheet, compare undistorted output and export calibration JSON. Use when asked to calibrate a webcam, phone or C-mount lens in the browser, undistort photos or video, create or print a calibration checkerboard or ChArUco sheet, test OpenCV calibration with demo data, or guide a user through browser OpenCV calibration.
 ---
 
-# Camera Calibration Lab
+# Camera Calibration
 
 ## Overview
 
-Camera Calibration Lab (https://camera-calibration.markredeman.nl) is a browser-only workbench built on OpenCV 4.13.0 compiled to WebAssembly. It goes Sheet → Capture → Calibrate → Compare and exports a versioned calibration JSON (`schemaVersion: 1`). All processing happens in the browser; photos, workspace and saved calibrations stay on the device (IndexedDB/localStorage) and are never uploaded.
+Camera Calibration (https://camera-calibration.markredeman.nl) is a browser-only workbench built on OpenCV 4.13.0 compiled to WebAssembly. It goes Sheet → Capture → Calibrate → Compare and exports a versioned calibration JSON (`schemaVersion: 1`). All processing happens in the browser; photos, workspace and saved calibrations stay on the device (IndexedDB/localStorage) and are never uploaded.
 
 ## When to use
 

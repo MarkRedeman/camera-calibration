@@ -86,7 +86,7 @@ export function buildStlTriangles(geometry: SheetGeometry, part: StlPart = 'comb
   return [...base, ...pads];
 }
 
-export function encodeBinaryStl(triangles: readonly Triangle[], headerText = 'Camera Calibration Lab - calibration plate'): Uint8Array {
+export function encodeBinaryStl(triangles: readonly Triangle[], headerText = 'Camera Calibration - calibration plate'): Uint8Array {
   const buffer = new ArrayBuffer(84 + triangles.length * 50);
   const view = new DataView(buffer);
   const header = new TextEncoder().encode(headerText).slice(0, 79);

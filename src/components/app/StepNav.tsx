@@ -118,7 +118,7 @@ export function StepNav({
 
   return (
     <nav aria-label="Calibration workflow" className="grid grid-cols-[1fr_auto] items-center gap-1 border-b border-line/70 pb-2 min-[920px]:grid-cols-[1fr_auto_1fr] min-[920px]:pb-4">
-      <button type="button" onClick={onHome} aria-label="Camera Calibration Lab home" title="Back to home"
+      <button type="button" onClick={onHome} aria-label="Camera Calibration home" title="Back to home"
         className="inline-flex h-11 items-center justify-self-start rounded-lg text-ink transition-colors hover:text-accent">
         <AppLogo />
       </button>

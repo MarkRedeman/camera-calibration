@@ -91,7 +91,7 @@ export async function generateSheetPdf(
       ? `ChArUco ${spec.squaresX}x${spec.squaresY} - ${spec.squareSizeMm} mm squares - AprilTag 36h11`
       : `Checkerboard ${spec.innerCols}x${spec.innerRows} - ${spec.squareSizeMm} mm squares`,
   );
-  pdf.setCreator('Camera Calibration Lab');
+  pdf.setCreator('Camera Calibration');
   pdf.setSubject(`Printable ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration sheet`);
 
   const boardW = boardWidthMm(spec);
@@ -210,7 +210,7 @@ export async function generateSheetPdf(
     color: ink,
   });
   pageRef.drawText(
-    `Quiet border on paper: ${quiet} mm. Camera Calibration Lab - ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration sheet`,
+    `Quiet border on paper: ${quiet} mm. Camera Calibration - ${isCharuco(spec) ? 'ChArUco' : 'checkerboard'} calibration sheet`,
     {
       x: mm(boardX),
       y: yPdf(footerTop + 21.5),

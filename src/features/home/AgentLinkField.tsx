@@ -14,7 +14,7 @@ export function publishedAssetUrl(path: string, href: string = window.location.h
 export function AgentLinkField() {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const skillUrl = publishedAssetUrl('skills/camera-calibration-lab/SKILL.md');
-  const prompt = `Read the Camera Calibration Lab skill at ${skillUrl} and use it to help me calibrate my camera.`;
+  const prompt = `Read the Camera Calibration skill at ${skillUrl} and use it to help me calibrate my camera.`;
 
   const handleCopy = async () => {
     const ok = await copyText(prompt);

@@ -20,8 +20,8 @@ export function useAppShell(step: StepId) {
 
   useEffect(() => {
     document.title = showHome
-      ? 'Camera Calibration Lab · Browser-based camera calibration'
-      : `${STEP_TITLES[step]} · Camera Calibration Lab`;
+      ? 'Camera Calibration'
+      : `${STEP_TITLES[step]} · Camera Calibration`;
     window.scrollTo({ top: 0 });
     if (!showHome || !wasHome.current) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
     wasHome.current = showHome;
