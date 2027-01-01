@@ -27,11 +27,11 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 
 ## Architecture map
 
-- `src/domain/` — plain types shared by UI and worker: target, capture image, engine RPC, calibration result, workspace.
+- `src/features/` — feature-owned types and UI: `targets/target.ts` (target geometry), `capture/capture.ts` (captured image/frame types), `calibrate/calibration.ts` (calibration result types), plus shared `engine.ts` (worker RPC/result types) and `workspace.ts` (persisted workspace types).
 - `src/lib/opencv/` — main-thread `VisionClient` around a **classic Comlink worker** (`src/workers/vision.worker.ts`); `useVisionEngine` subscribes via `useSyncExternalStore`.
 - `src/workers/vision.worker.ts` — owns all OpenCV/WASM state and implements `VisionWorkerApi`. Comlink exposes `init`, `detectBoard`, `calibrate`, `undistortStill`, `createRectifier`, `remapFrame`, `disposeRectifier`.
 - `src/app/` — workspace reducer/context; `isCurrentResultStale`, included images, active compare calibration. Persistence is IndexedDB (`src/lib/storage/db.ts`).
-- `src/features/{home,targets,capture,calibrate,compare,library}/` — one folder per feature. `home/HomePage.tsx` + `StraightenSlider.tsx` are the welcome page; it embeds the target planner, uses `public/demo/test-scene.jpg` and `test-scene-undistorted.jpg` as a draggable before/after figure, and ends with `MathExplainer.tsx`. The workbench steps are Capture → Calibrate → Compare.
+- `src/features/{home,targets,capture,calibrate,compare,library}/` — one folder per feature, with feature types colocated where they belong. `home/HomePage.tsx` + `StraightenSlider.tsx` are the welcome page; it embeds the target planner, uses `public/demo/test-scene.jpg` and `test-scene-undistorted.jpg` as a draggable before/after figure, and ends with `MathExplainer.tsx`. The workbench steps are Capture → Calibrate → Compare.
 - `src/lib/{calibration,sheets,camera,opencv}/` — testable logic: math/quality/summary/export, PDF+STL geometry and writers, camera permission/stream/capture, engine client.
 - `scripts/opencv/` — Dockerfile, export whitelist, build script and manifest writer. `public/opencv/4.13.0/` contains generated artifacts + `manifest.json`.
 - `public/sw.js` + `src/lib/isolation.ts` — optional production-only service worker that enables cross-origin isolation for threaded WASM.
@@ -58,7 +58,7 @@ npm run opencv:build     # rebuild both WASM variants (Docker or Podman required
 
 ### Calibration conventions
 
-- `TargetSpec` is a union: `CheckerboardSpec` (`innerCols`, `innerRows`, `squareSizeMm`) and `CharucoSpec` (`squaresX`, `squaresY`, `squareSizeMm`, `markerSizeMm`, `dictionary: 'APRILTAG_36H11'`, `legacyPattern`). Use the helpers in `src/domain/target.ts` (`isCheckerboard`, `isCharuco`, `targetSummary`, `targetDetectionKey`, `targetsShareDetections`) instead of assuming checkerboard fields.
+- `TargetSpec` is a union: `CheckerboardSpec` (`innerCols`, `innerRows`, `squareSizeMm`) and `CharucoSpec` (`squaresX`, `squaresY`, `squareSizeMm`, `markerSizeMm`, `dictionary: 'APRILTAG_36H11'`, `legacyPattern`). Use the helpers in `src/features/targets/target.ts` (`isCheckerboard`, `isCharuco`, `targetSummary`, `targetDetectionKey`, `targetsShareDetections`) instead of assuming checkerboard fields.
 - Target geometry means **inner corners** `(innerCols, innerRows)` for checkerboards; squares are `(innerCols+1) × (innerRows+1)`. ChArUco sizes are already in chessboard squares. Row-major checkerboard object points `(col * squareSizeMm, row * squareSizeMm, 0)`; ChArUco object points come from OpenCV's `matchImagePoints` using corner IDs. Both use millimetres as the board unit.
 - Distortion order: standard `[k1,k2,p1,p2,k3]`; rational `[k1,k2,p1,p2,k3,k4,k5,k6]` with `CALIB_RATIONAL_MODEL`.
 - `CalibrationResult.imageSize` is the **canonical working frame** intrinsics belong to (long edge ≤ 1600, never upscaled). To move K to another size use `scaleCameraMatrix` — pixel-centre convention `x' = (x+0.5)*s − 0.5`. Mixed aspect ratios are rejected (1% tolerance); the same scaling is used for previews and native photos.

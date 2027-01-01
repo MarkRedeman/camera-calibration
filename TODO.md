@@ -73,6 +73,11 @@ Legend: `[x]` done and covered by tests or verified manually; `[ ]` not done / n
 - [x] Moved the target planner (checkerboard/ChArUco, presets, PDF/STL) onto the welcome page and reduced the workbench stepper to Capture → Calibrate → Compare; workbench state defaults to Capture and legacy `target` steps migrate to Capture.
 - [x] Extended the deep-navy optical-bench theme to all workbench pages (Capture, Calibrate, Compare, dialogs, loading) with cyan accents, corner brackets and dark preview wells; fixed inherited text contrast in the dark scope.
 
+### Component architecture
+- [x] React component refactor: feature state grouped into cohesive hooks (`useTargetPlanner`, `useCapture`, `useCompare`, `useCalibrate`, `useOrbitView`, `useAppShell`), large pages split into small same-file subcomponents, and shared `ChoiceCard`, `SegmentedControl` and `Disclosure` primitives added to `src/components/ui/` with `tailwind-variants`.
+- [x] Merged `src/domain/` into feature folders: `features/targets/target.ts`, `features/capture/capture.ts`, `features/calibrate/calibration.ts`, plus shared `features/engine.ts` and `features/workspace.ts`.
+- [x] Added page-level `ErrorBoundary` fallbacks and consolidated duplicated number formatting, frame scaling and error-message helpers into `src/lib/format.ts`, `src/lib/images.ts` and `src/lib/errors.ts`.
+
 ### Verification
 - [x] 59 Rstest unit/component tests (math, quality, workspace, checkerboard + ChArUco target validation, ChArUco pattern→rectangles, sheets/PDF/STL, pose, summary, UI primitives).
 - [x] 10 E2E browser tests: landing page, full checkerboard demo flow + persistence, ChArUco target rendering + PDF/STL downloads + 16-photo demo calibration + compare, explicit-header threaded solve, service-worker isolation + threaded engine, fake-camera permission/capture/upload, PDF/STL downloads, live detection + capture, still/live compare, threaded live remap through the SW.

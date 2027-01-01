@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@rstest/core';
 import { buildCalibrationResult } from '@/lib/calibration/summary';
-import type { RawCalibrationSolution } from '@/domain/engine';
+import type { RawCalibrationSolution } from '@/features/engine';
 import { makeImage } from './helpers';
 
 const RAW: RawCalibrationSolution = {

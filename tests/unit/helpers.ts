@@ -1,5 +1,5 @@
-import type { CapturedImage } from '@/domain/capture';
-import type { CalibrationResult, CalibrationViewResult } from '@/domain/calibration';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { CalibrationResult, CalibrationViewResult } from '@/features/calibrate/calibration';
 
 export function makeImage(overrides: Partial<CapturedImage> = {}): CapturedImage {
   return {

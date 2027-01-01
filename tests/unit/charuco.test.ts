@@ -11,7 +11,7 @@ import {
   targetsShareDetections,
   validateTargetSpec,
   type CharucoSpec,
-} from '@/domain/target';
+} from '@/features/targets/target';
 import { DEFAULT_STL_OPTIONS, buildCharucoSheetGeometry } from '@/lib/sheets/geometry';
 import { buildStlTriangles, generateSheetStl, stlFileName } from '@/lib/sheets/stl';
 import { parseBinaryStl } from '@/lib/sheets/export';

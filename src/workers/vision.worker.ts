@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as Comlink from 'comlink';
-import { MIN_CHARUCO_CORNERS, type CharucoSpec } from '@/domain/target';
+import { MIN_CHARUCO_CORNERS, type CharucoSpec } from '@/features/targets/target';
 import type {
   CalibrationRequest,
   CharucoPattern,
@@ -16,7 +16,7 @@ import type {
   UndistortOutputInfo,
   UndistortSettings,
   VisionWorkerApi,
-} from '@/domain/engine';
+} from '@/features/engine';
 
 const OPENCV_VERSION = '4.13.0';
 

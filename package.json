@@ -30,6 +30,7 @@
     "pdf-lib": "^1.17.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "tailwind-variants": "^4.2.2",
     "three": "^0.188.0"
   },
   "devDependencies": {

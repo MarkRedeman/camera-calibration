@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { tv } from 'tailwind-variants';
 import { cn } from '@/lib/cn';
 
 export function Field({
@@ -37,8 +38,14 @@ export function Field({
   );
 }
 
-const inputBase =
-  'h-10 w-full rounded-lg border border-line/80 bg-surface px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-ink/30 focus:border-accent-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/20 disabled:opacity-50';
+const input = tv({
+  base: 'h-10 w-full rounded-lg border border-line/80 bg-surface px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-ink/30 focus:border-accent-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright/20 disabled:opacity-50',
+  variants: {
+    invalid: {
+      true: 'border-danger/60',
+    },
+  },
+});
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label?: string;
@@ -47,21 +54,30 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   onValueChange?: (value: string) => void;
 }
 
-export function TextField({ label, hint, error, id, className, onValueChange, optional, ...rest }: TextFieldProps & { optional?: boolean }) {
+export function TextField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  onValueChange,
+  optional,
+  ...rest
+}: TextFieldProps & { optional?: boolean }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const input = (
+  const control = (
     <input
       id={inputId}
-      className={cn(inputBase, error && 'border-danger/60', className)}
+      className={input({ invalid: Boolean(error), class: className })}
       onChange={(event) => onValueChange?.(event.target.value)}
       {...rest}
     />
   );
-  if (!label) return input;
+  if (!label) return control;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={inputId} optional={optional}>
-      {input}
+      {control}
     </Field>
   );
 }
@@ -82,6 +98,21 @@ export interface NumberFieldProps {
   className?: string;
   steppers?: boolean;
 }
+
+const numberShell = tv({
+  base: 'flex h-10 items-center rounded-lg border border-line/80 bg-surface transition-colors focus-within:border-accent-bright focus-within:ring-2 focus-within:ring-accent-bright/20 hover:border-ink/30',
+  variants: {
+    invalid: {
+      true: 'border-danger/60',
+    },
+    disabled: {
+      true: 'opacity-50',
+    },
+  },
+});
+
+const stepperButton =
+  'grid h-full w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30';
 
 export function NumberField({
   label,
@@ -125,22 +156,15 @@ export function NumberField({
     onChange(Number(next.toFixed(6)));
   };
 
-  const input = (
-    <div
-      className={cn(
-        'flex h-10 items-center rounded-lg border border-line/80 bg-surface transition-colors focus-within:border-accent-bright focus-within:ring-2 focus-within:ring-accent-bright/20 hover:border-ink/30',
-        error && 'border-danger/60',
-        disabled && 'opacity-50',
-        className,
-      )}
-    >
+  const control = (
+    <div className={numberShell({ invalid: Boolean(error), disabled: Boolean(disabled), class: className })}>
       {steppers && (
         <button
           type="button"
           aria-label={label ? `Decrease ${label}` : 'Decrease value'}
           onClick={() => nudge(-1)}
           disabled={disabled || (min !== undefined && value <= min)}
-          className="grid h-full w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
+          className={stepperButton}
         >
           <Minus className="size-3.5" aria-hidden />
         </button>
@@ -167,7 +191,7 @@ export function NumberField({
           aria-label={label ? `Increase ${label}` : 'Increase value'}
           onClick={() => nudge(1)}
           disabled={disabled || (max !== undefined && value >= max)}
-          className="grid h-full w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
+          className={stepperButton}
         >
           <Plus className="size-3.5" aria-hidden />
         </button>
@@ -175,10 +199,10 @@ export function NumberField({
     </div>
   );
 
-  if (!label) return input;
+  if (!label) return control;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={inputId} optional={optional}>
-      {input}
+      {control}
     </Field>
   );
 }
@@ -192,31 +216,42 @@ export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectEl
   children: ReactNode;
 }
 
-export function SelectField({ label, hint, error, id, className, onValueChange, optional, children, ...rest }: SelectFieldProps) {
+export function SelectField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  onValueChange,
+  optional,
+  children,
+  ...rest
+}: SelectFieldProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
-  const select = (
+  const control = (
     <div className="relative">
       <select
         id={selectId}
-        className={cn(
-          inputBase,
-          'appearance-none pr-9 [&>option]:bg-surface [&>option]:text-ink',
-          error && 'border-danger/60',
-          className,
-        )}
+        className={input({
+          invalid: Boolean(error),
+          class: cn('appearance-none pr-9 [&>option]:bg-surface [&>option]:text-ink', className),
+        })}
         onChange={(event) => onValueChange?.(event.target.value)}
         {...rest}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" aria-hidden />
+      <ChevronDown
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute"
+        aria-hidden
+      />
     </div>
   );
-  if (!label) return select;
+  if (!label) return control;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={selectId} optional={optional}>
-      {select}
+      {control}
     </Field>
   );
 }
@@ -269,6 +304,15 @@ export function Slider({
   );
 }
 
+const checkboxLabel = tv({
+  base: 'flex cursor-pointer items-start gap-2.5',
+  variants: {
+    disabled: {
+      true: 'cursor-not-allowed opacity-50',
+    },
+  },
+});
+
 export function Checkbox({
   label,
   checked,
@@ -283,7 +327,7 @@ export function Checkbox({
   disabled?: boolean;
 }) {
   return (
-    <label className={cn('flex cursor-pointer items-start gap-2.5', disabled && 'cursor-not-allowed opacity-50')}>
+    <label className={checkboxLabel({ disabled: Boolean(disabled) })}>
       <input
         type="checkbox"
         checked={checked}

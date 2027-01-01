@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { boardHeightMm, boardWidthMm, isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/domain/target';
-import type { TargetSpec } from '@/domain/target';
+import { boardHeightMm, boardWidthMm, isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/features/targets/target';
+import type { TargetSpec } from '@/features/targets/target';
 
 export type PaperId = 'a4' | 'letter';
 export type PaperOrientation = 'portrait' | 'landscape';

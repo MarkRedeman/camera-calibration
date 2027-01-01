@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Rotate3D, RotateCcw } from 'lucide-react';
-import { isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/domain/target';
-import type { CheckerboardSpec, TargetSpec } from '@/domain/target';
+import { isCharuco, isCheckerboardCellDark, squareColumns, squareRows } from '@/features/targets/target';
+import type { CheckerboardSpec, TargetSpec } from '@/features/targets/target';
 import type { SheetGeometry, StlSheetOptions } from '@/lib/sheets/geometry';
 import type { PdfSheetOptions } from '@/lib/sheets/pdf';
 import { PAPER_SIZES_MM, pageSizeMm } from '@/lib/sheets/pdf';
-import { boardHeightMm, boardWidthMm } from '@/domain/target';
+import { boardHeightMm, boardWidthMm } from '@/features/targets/target';
 import { cn } from '@/lib/cn';
+import { useOrbitView } from './useOrbitView';
 
 function PatternSquares({ spec }: { spec: CheckerboardSpec }) {
   const cols = squareColumns(spec);
@@ -96,24 +96,6 @@ export function PdfPagePreview({
   );
 }
 
-const INITIAL_PITCH = -0.55;
-const INITIAL_YAW = 0.55;
-const PITCH_LIMIT = 1.35;
-const ROTATE_STEP = 0.12;
-
-function clampPitch(value: number): number {
-  return Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, value));
-}
-
-function detectWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
 function CameraRig({ distance }: { distance: number }) {
   const { camera, invalidate } = useThree();
 
@@ -127,6 +109,58 @@ function CameraRig({ distance }: { distance: number }) {
   }, [camera, distance, invalidate]);
 
   return null;
+}
+
+function PlateBase({ geometry, base }: { geometry: SheetGeometry; base: string }) {
+  return (
+    <mesh position={[0, 0, -geometry.baseThicknessMm / 2]}>
+      <boxGeometry args={[geometry.totalWidthMm, geometry.totalHeightMm, geometry.baseThicknessMm]} />
+      <meshStandardMaterial color={base} roughness={0.74} metalness={0.03} />
+    </mesh>
+  );
+}
+
+function PlateSquares({
+  geometry,
+  light,
+  dark,
+}: {
+  geometry: SheetGeometry;
+  light: string;
+  dark: string;
+}) {
+  return (
+    <>
+      {geometry.squares.map((square, index) => {
+        const x = square.xMm + square.sizeMm / 2 - geometry.totalWidthMm / 2;
+        const y = geometry.totalHeightMm / 2 - (square.yMm + square.sizeMm / 2);
+        const depth = square.raised ? geometry.padReliefMm : 0.06;
+        return (
+          <mesh key={index} position={[x, y, depth / 2]}>
+            <boxGeometry args={[square.sizeMm, square.sizeMm, depth]} />
+            <meshStandardMaterial color={square.dark ? dark : light} roughness={0.62} metalness={0.04} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+}
+
+function PlateRaisedRects({ geometry, dark }: { geometry: SheetGeometry; dark: string }) {
+  return (
+    <>
+      {geometry.raisedRects.map((rect, index) => {
+        const x = rect.xMm + rect.widthMm / 2 - geometry.totalWidthMm / 2;
+        const y = geometry.totalHeightMm / 2 - (rect.yMm + rect.heightMm / 2);
+        return (
+          <mesh key={index} position={[x, y, geometry.padReliefMm / 2]}>
+            <boxGeometry args={[rect.widthMm, rect.heightMm, geometry.padReliefMm]} />
+            <meshStandardMaterial color={dark} roughness={0.62} metalness={0.04} />
+          </mesh>
+        );
+      })}
+    </>
+  );
 }
 
 function PlateModel({
@@ -157,38 +191,30 @@ function PlateModel({
       <directionalLight position={[90, 130, 190]} intensity={2.3} />
       <directionalLight position={[-140, -90, 110]} intensity={0.75} color="#f2c8b8" />
       <group rotation={[pitch, yaw, 0]}>
-        <mesh position={[0, 0, -geometry.baseThicknessMm / 2]}>
-          <boxGeometry args={[geometry.totalWidthMm, geometry.totalHeightMm, geometry.baseThicknessMm]} />
-          <meshStandardMaterial color={base} roughness={0.74} metalness={0.03} />
-        </mesh>
-        {geometry.squares.length > 0
-          ? geometry.squares.map((square, index) => {
-              const x = square.xMm + square.sizeMm / 2 - geometry.totalWidthMm / 2;
-              const y = geometry.totalHeightMm / 2 - (square.yMm + square.sizeMm / 2);
-              const depth = square.raised ? geometry.padReliefMm : 0.06;
-              return (
-                <mesh key={index} position={[x, y, depth / 2]}>
-                  <boxGeometry args={[square.sizeMm, square.sizeMm, depth]} />
-                  <meshStandardMaterial
-                    color={square.dark ? dark : light}
-                    roughness={0.62}
-                    metalness={0.04}
-                  />
-                </mesh>
-              );
-            })
-          : geometry.raisedRects.map((rect, index) => {
-              const x = rect.xMm + rect.widthMm / 2 - geometry.totalWidthMm / 2;
-              const y = geometry.totalHeightMm / 2 - (rect.yMm + rect.heightMm / 2);
-              return (
-                <mesh key={index} position={[x, y, geometry.padReliefMm / 2]}>
-                  <boxGeometry args={[rect.widthMm, rect.heightMm, geometry.padReliefMm]} />
-                  <meshStandardMaterial color={dark} roughness={0.62} metalness={0.04} />
-                </mesh>
-              );
-            })}
+        <PlateBase geometry={geometry} base={base} />
+        {geometry.squares.length > 0 ? (
+          <PlateSquares geometry={geometry} light={light} dark={dark} />
+        ) : (
+          <PlateRaisedRects geometry={geometry} dark={dark} />
+        )}
       </group>
     </>
+  );
+}
+
+function PreviewHint() {
+  return (
+    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-mute backdrop-blur">
+      <Rotate3D className="size-3" aria-hidden /> Drag to rotate
+    </span>
+  );
+}
+
+function PreviewKeyHint() {
+  return (
+    <span className="pointer-events-none absolute bottom-2.5 left-3 text-[0.68rem] text-ink-faint">
+      Arrow keys rotate · double-click resets
+    </span>
   );
 }
 
@@ -201,64 +227,12 @@ export function StlPlatePreview({
   options: StlSheetOptions;
   geometry: SheetGeometry;
 }) {
-  const [pitch, setPitch] = useState(INITIAL_PITCH);
-  const [yaw, setYaw] = useState(INITIAL_YAW);
-  const [dragging, setDragging] = useState(false);
-  const [webglAvailable] = useState(detectWebGL);
-  const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-
-  const resetView = () => {
-    setPitch(INITIAL_PITCH);
-    setYaw(INITIAL_YAW);
-  };
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-    setDragging(true);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    setYaw((current) => current + dx * 0.008);
-    setPitch((current) => clampPitch(current + dy * 0.008));
-  };
-
-  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    setDragging(false);
-  };
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      setYaw((current) => current - ROTATE_STEP);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      setYaw((current) => current + ROTATE_STEP);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setPitch((current) => clampPitch(current - ROTATE_STEP));
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setPitch((current) => clampPitch(current + ROTATE_STEP));
-    } else if (event.key === 'Home' || event.key === '0') {
-      event.preventDefault();
-      resetView();
-    }
-  };
+  const view = useOrbitView();
 
   const maxDim = Math.max(geometry.totalWidthMm, geometry.totalHeightMm);
   const cameraDistance = maxDim * 2.2;
 
-  if (!webglAvailable) {
+  if (!view.webglAvailable) {
     return (
       <div className="flex min-h-64 items-center justify-center rounded-xl border border-line/70 preview-well p-6 text-center text-xs leading-5 text-ink-mute">
         Interactive 3D preview is unavailable in this browser. The STL files still download normally.
@@ -273,15 +247,15 @@ export function StlPlatePreview({
           role="application"
           tabIndex={0}
           aria-label={`Interactive 3D plate preview, ${geometry.totalWidthMm} by ${geometry.totalHeightMm} millimetres with ${isCharuco(spec) ? 'raised ChArUco pattern' : 'raised checkerboard pads'}. Drag or use the arrow keys to rotate.`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onDoubleClick={resetView}
-          onKeyDown={handleKeyDown}
+          onPointerDown={view.handlePointerDown}
+          onPointerMove={view.handlePointerMove}
+          onPointerUp={view.endDrag}
+          onPointerCancel={view.endDrag}
+          onDoubleClick={view.resetView}
+          onKeyDown={view.handleKeyDown}
           className={cn(
             'relative h-64 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:h-72',
-            dragging ? 'cursor-grabbing' : 'cursor-grab',
+            view.dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
         >
           <Canvas
@@ -296,22 +270,18 @@ export function StlPlatePreview({
             }
           >
             <CameraRig distance={cameraDistance} />
-            <PlateModel geometry={geometry} options={options} pitch={pitch} yaw={yaw} />
+            <PlateModel geometry={geometry} options={options} pitch={view.pitch} yaw={view.yaw} />
           </Canvas>
         </div>
-        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-mute backdrop-blur">
-          <Rotate3D className="size-3" aria-hidden /> Drag to rotate
-        </span>
+        <PreviewHint />
         <button
           type="button"
-          onClick={resetView}
+          onClick={view.resetView}
           className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/85 px-2.5 py-1 text-[0.7rem] font-medium text-ink-soft backdrop-blur transition-colors hover:border-ink/30 hover:text-ink"
         >
           <RotateCcw className="size-3" aria-hidden /> Reset view
         </button>
-        <span className="pointer-events-none absolute bottom-2.5 left-3 text-[0.68rem] text-ink-faint">
-          Arrow keys rotate · double-click resets
-        </span>
+        <PreviewKeyHint />
       </div>
     </div>
   );

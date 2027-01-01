@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { createEmptyWorkspace, type PersistedWorkspace, type WorkspaceAction } from '@/domain/workspace';
-import { DEFAULT_TARGET_SPEC, validateTargetSpec } from '@/domain/target';
+import { createEmptyWorkspace, type PersistedWorkspace, type WorkspaceAction } from '@/features/workspace';
+import { DEFAULT_TARGET_SPEC, validateTargetSpec } from '@/features/targets/target';
 import { loadWorkspace, saveWorkspace } from '@/lib/storage/db';
+import { errorMessage } from '@/lib/errors';
 import {
   activeCompareCalibration,
   currentIncludedImages,
@@ -73,7 +74,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       void saveWorkspace(workspace).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error, String(error));
         setStorageWarning(
           `This workspace could not be saved locally (${message}). It still works in this tab, but may be lost on reload.`,
         );

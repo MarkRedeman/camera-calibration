@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+import { tv } from 'tailwind-variants';
+
 function PinholeDiagram() {
   return (
     <svg
@@ -96,147 +99,198 @@ function PoseDiagram() {
   );
 }
 
+const equationBlock = tv({
+  base: 'overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono leading-6 text-ink-soft',
+  variants: {
+    density: {
+      normal: 'text-xs sm:text-[0.8rem]',
+      compact: 'text-[0.7rem] sm:text-xs',
+    },
+  },
+  defaultVariants: {
+    density: 'normal',
+  },
+});
+
 const equationCell = 'whitespace-normal';
+
+function EquationBlock({
+  children,
+  density = 'normal',
+  className,
+}: {
+  children: ReactNode;
+  density?: 'normal' | 'compact';
+  className?: string;
+}) {
+  return <div className={equationBlock({ density, class: className })}>{children}</div>;
+}
+
+function MathVar({ children }: { children: ReactNode }) {
+  return <span className="font-mono text-xs text-ink-soft">{children}</span>;
+}
+
+function MathArticle({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <article className="panel min-w-0 space-y-5 p-5 sm:p-7">
+      <div>
+        <p className="eyebrow text-accent">{eyebrow}</p>
+        <h3 className="mt-1 text-lg font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+      </div>
+      {children}
+    </article>
+  );
+}
+
+function DiagramWell({ children }: { children: ReactNode }) {
+  return <div className="preview-well rounded-xl border border-line/70 p-4 sm:p-5">{children}</div>;
+}
+
+function IntrinsicsArticle() {
+  return (
+    <MathArticle eyebrow="Intrinsics" title="How the lens maps light to pixels">
+      <DiagramWell>
+        <PinholeDiagram />
+      </DiagramWell>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        A point in camera coordinates <MathVar>(X, Y, Z)</MathVar> is scaled by depth, distorted by the lens, then
+        shifted into pixel coordinates by the camera matrix <MathVar>K</MathVar>:
+      </p>
+
+      <EquationBlock>
+        <p className={equationCell}>s · [u, v, 1]ᵀ = K · [R | t] · [X, Y, Z, 1]ᵀ</p>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="text-ink-mute">K =</span>
+          <span className="grid grid-cols-3 gap-x-4 gap-y-1 border-l-2 border-r-2 border-line-strong px-2">
+            <span>fx</span>
+            <span className="text-ink-faint">0</span>
+            <span>cx</span>
+            <span className="text-ink-faint">0</span>
+            <span>fy</span>
+            <span>cy</span>
+            <span className="text-ink-faint">0</span>
+            <span className="text-ink-faint">0</span>
+            <span>1</span>
+          </span>
+        </div>
+      </EquationBlock>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        <strong className="font-medium text-ink-soft">fx, fy</strong> are the focal length in pixels,{' '}
+        <strong className="font-medium text-ink-soft">cx, cy</strong> the principal point where the optical axis meets
+        the sensor. For a normalized point <MathVar>x = X/Z</MathVar> and <MathVar>y = Y/Z</MathVar>, with{' '}
+        <MathVar>r² = x² + y²</MathVar>, OpenCV applies:
+      </p>
+
+      <EquationBlock density="compact">
+        <p className={equationCell}>x_d = x(1 + k₁r² + k₂r⁴ + k₃r⁶) + 2p₁xy + p₂(r² + 2x²)</p>
+        <p className={equationCell}>y_d = y(1 + k₁r² + k₂r⁴ + k₃r⁶) + p₁(r² + 2y²) + 2p₂xy</p>
+        <p className="mt-2 text-ink-mute">u = fx · x_d + cx &nbsp;&nbsp; v = fy · y_d + cy</p>
+      </EquationBlock>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        The <MathVar>k</MathVar> terms bend a straight line into a barrel or pincushion; the <MathVar>p</MathVar> terms
+        account for a lens that is slightly tilted against the sensor. The standard model fits five coefficients{' '}
+        <MathVar>(k₁, k₂, p₁, p₂, k₃)</MathVar>; the rational model adds <MathVar>k₄, k₅, k₆</MathVar> for very wide
+        lenses.
+      </p>
+    </MathArticle>
+  );
+}
+
+function ExtrinsicsArticle() {
+  return (
+    <MathArticle eyebrow="Extrinsics" title="Where the board was in each photo">
+      <DiagramWell>
+        <PoseDiagram />
+      </DiagramWell>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        Each photo gets one rigid pose: a rotation <MathVar>R</MathVar> and a translation <MathVar>t</MathVar> that
+        move a board point into the camera frame.
+      </p>
+
+      <EquationBlock>
+        <p className={equationCell}>X_cam = R · X_board + t</p>
+      </EquationBlock>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        The board is flat, so its points live on a plane with <MathVar>Z = 0</MathVar>: a corner at column{' '}
+        <MathVar>c</MathVar>, row <MathVar>r</MathVar> is <MathVar>(c·s, r·s, 0)</MathVar>, where <MathVar>s</MathVar>{' '}
+        is the square size in millimetres. That is why <MathVar>t</MathVar> comes out in millimetres, and why entering
+        the true printed square size matters.
+      </p>
+
+      <p className="text-sm leading-6 text-ink-mute">
+        OpenCV reports the rotation as a compact vector <MathVar>rvec</MathVar> and converts it to <MathVar>R</MathVar>{' '}
+        with Rodrigues&apos; formula. The board pose in the camera is <MathVar>[R | t]</MathVar>; its inverse is the
+        camera pose in the board frame, with camera centre <MathVar>C = −Rᵀt</MathVar>. A single camera has no absolute
+        world pose until you pin one view as the reference frame.
+      </p>
+    </MathArticle>
+  );
+}
+
+function SolverSection() {
+  return (
+    <div className="mt-5 grid gap-5 rounded-2xl border border-line/70 bg-surface/60 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
+      <div className="min-w-0">
+        <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">How the solver finds them</h3>
+        <p className="mt-2 text-sm leading-6 text-ink-mute">
+          Every detected corner gives a known 3D point on the board and its observed 2D pixel. The solver adjusts the
+          camera parameters and every view pose together to make the reprojected corners land as close as possible to
+          the detected ones.
+        </p>
+      </div>
+      <EquationBlock className="min-w-0 text-xs sm:text-xs">
+        <p className={equationCell}>
+          min<sub className="text-ink-mute">K, D, Rᵢ, tᵢ</sub> &nbsp;Σᵢ Σⱼ ‖ pᵢⱼ − π(K, D, Rᵢ, tᵢ, Xⱼ) ‖²
+        </p>
+        <p className="mt-3 text-ink-mute">RMS = √( mean squared pixel error )</p>
+      </EquationBlock>
+    </div>
+  );
+}
 
 export function MathExplainer() {
   return (
     <section aria-labelledby="math-heading" className="border-t border-line/70 pt-12 sm:pt-16">
       <div className="max-w-3xl">
-        <h2 id="math-heading" className="text-balance text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.35rem]">
+        <h2
+          id="math-heading"
+          className="text-balance text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.35rem]"
+        >
           The math behind the solve
         </h2>
         <p className="mt-3 text-sm leading-6 text-ink-mute sm:text-base sm:leading-7">
           A camera calibration separates two questions. How does this lens map light onto pixels? That is the set of{' '}
-          <strong className="font-medium text-ink-soft">intrinsics</strong>. And where was the board relative to the camera
-          in each photo? Those are the <strong className="font-medium text-ink-soft">extrinsics</strong>. Both come from
-          the same pinhole model.
+          <strong className="font-medium text-ink-soft">intrinsics</strong>. And where was the board relative to the
+          camera in each photo? Those are the <strong className="font-medium text-ink-soft">extrinsics</strong>. Both
+          come from the same pinhole model.
         </p>
       </div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <article className="panel min-w-0 space-y-5 p-5 sm:p-7">
-          <div>
-            <p className="eyebrow text-accent">Intrinsics</p>
-            <h3 className="mt-1 text-lg font-semibold tracking-[-0.01em] text-ink">How the lens maps light to pixels</h3>
-          </div>
-
-          <div className="preview-well rounded-xl border border-line/70 p-4 sm:p-5">
-            <PinholeDiagram />
-          </div>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            A point in camera coordinates <span className="font-mono text-xs text-ink-soft">(X, Y, Z)</span> is scaled by
-            depth, distorted by the lens, then shifted into pixel coordinates by the camera matrix{' '}
-            <span className="font-mono text-xs text-ink-soft">K</span>:
-          </p>
-
-          <div className="overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono text-xs leading-6 text-ink-soft sm:text-[0.8rem]">
-            <p className={equationCell}>s · [u, v, 1]ᵀ = K · [R | t] · [X, Y, Z, 1]ᵀ</p>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="text-ink-mute">K =</span>
-              <span className="grid grid-cols-3 gap-x-4 gap-y-1 border-l-2 border-r-2 border-line-strong px-2">
-                <span>fx</span>
-                <span className="text-ink-faint">0</span>
-                <span>cx</span>
-                <span className="text-ink-faint">0</span>
-                <span>fy</span>
-                <span>cy</span>
-                <span className="text-ink-faint">0</span>
-                <span className="text-ink-faint">0</span>
-                <span>1</span>
-              </span>
-            </div>
-          </div>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            <strong className="font-medium text-ink-soft">fx, fy</strong> are the focal length in pixels,{' '}
-            <strong className="font-medium text-ink-soft">cx, cy</strong> the principal point where the optical axis meets
-            the sensor. For a normalized point <span className="font-mono text-xs text-ink-soft">x = X/Z</span> and{' '}
-            <span className="font-mono text-xs text-ink-soft">y = Y/Z</span>, with{' '}
-            <span className="font-mono text-xs text-ink-soft">r² = x² + y²</span>, OpenCV applies:
-          </p>
-
-          <div className="overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono text-[0.7rem] leading-6 text-ink-soft sm:text-xs">
-            <p className={equationCell}>x_d = x(1 + k₁r² + k₂r⁴ + k₃r⁶) + 2p₁xy + p₂(r² + 2x²)</p>
-            <p className={equationCell}>y_d = y(1 + k₁r² + k₂r⁴ + k₃r⁶) + p₁(r² + 2y²) + 2p₂xy</p>
-            <p className="mt-2 text-ink-mute">u = fx · x_d + cx &nbsp;&nbsp; v = fy · y_d + cy</p>
-          </div>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            The <span className="font-mono text-xs text-ink-soft">k</span> terms bend a straight line into a barrel or
-            pincushion; the <span className="font-mono text-xs text-ink-soft">p</span> terms account for a lens that is
-            slightly tilted against the sensor. The standard model fits five coefficients{' '}
-            <span className="font-mono text-xs text-ink-soft">(k₁, k₂, p₁, p₂, k₃)</span>; the rational model adds{' '}
-            <span className="font-mono text-xs text-ink-soft">k₄, k₅, k₆</span> for very wide lenses.
-          </p>
-        </article>
-
-        <article className="panel min-w-0 space-y-5 p-5 sm:p-7">
-          <div>
-            <p className="eyebrow text-accent">Extrinsics</p>
-            <h3 className="mt-1 text-lg font-semibold tracking-[-0.01em] text-ink">Where the board was in each photo</h3>
-          </div>
-
-          <div className="preview-well rounded-xl border border-line/70 p-4 sm:p-5">
-            <PoseDiagram />
-          </div>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            Each photo gets one rigid pose: a rotation <span className="font-mono text-xs text-ink-soft">R</span> and a
-            translation <span className="font-mono text-xs text-ink-soft">t</span> that move a board point into the camera
-            frame.
-          </p>
-
-          <div className="overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono text-xs leading-6 text-ink-soft sm:text-[0.8rem]">
-            <p className={equationCell}>X_cam = R · X_board + t</p>
-          </div>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            The board is flat, so its points live on a plane with{' '}
-            <span className="font-mono text-xs text-ink-soft">Z = 0</span>: a corner at column{' '}
-            <span className="font-mono text-xs text-ink-soft">c</span>, row{' '}
-            <span className="font-mono text-xs text-ink-soft">r</span> is{' '}
-            <span className="font-mono text-xs text-ink-soft">(c·s, r·s, 0)</span>, where{' '}
-            <span className="font-mono text-xs text-ink-soft">s</span> is the square size in millimetres. That is why{' '}
-            <span className="font-mono text-xs text-ink-soft">t</span> comes out in millimetres, and why entering the true
-            printed square size matters.
-          </p>
-
-          <p className="text-sm leading-6 text-ink-mute">
-            OpenCV reports the rotation as a compact vector{' '}
-            <span className="font-mono text-xs text-ink-soft">rvec</span> and converts it to{' '}
-            <span className="font-mono text-xs text-ink-soft">R</span> with Rodrigues&apos; formula. The board pose in the
-            camera is <span className="font-mono text-xs text-ink-soft">[R | t]</span>; its inverse is the camera pose in
-            the board frame, with camera centre{' '}
-            <span className="font-mono text-xs text-ink-soft">C = −Rᵀt</span>. A single camera has no absolute world pose
-            until you pin one view as the reference frame.
-          </p>
-        </article>
+        <IntrinsicsArticle />
+        <ExtrinsicsArticle />
       </div>
 
-      <div className="mt-5 grid gap-5 rounded-2xl border border-line/70 bg-surface/60 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
-        <div className="min-w-0">
-          <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">How the solver finds them</h3>
-          <p className="mt-2 text-sm leading-6 text-ink-mute">
-            Every detected corner gives a known 3D point on the board and its observed 2D pixel. The solver adjusts the
-            camera parameters and every view pose together to make the reprojected corners land as close as possible to
-            the detected ones.
-          </p>
-        </div>
-        <div className="min-w-0 overflow-x-auto rounded-xl border border-line/70 bg-paper/70 p-4 font-mono text-xs leading-6 text-ink-soft">
-          <p className={equationCell}>
-            min<sub className="text-ink-mute">K, D, Rᵢ, tᵢ</sub> &nbsp;Σᵢ Σⱼ ‖ pᵢⱼ − π(K, D, Rᵢ, tᵢ, Xⱼ) ‖²
-          </p>
-          <p className="mt-3 text-ink-mute">
-            RMS = √( mean squared pixel error )
-          </p>
-        </div>
-      </div>
+      <SolverSection />
 
       <p className="mt-6 max-w-4xl text-sm leading-6 text-ink-faint">
         OpenCV solves this nonlinear least-squares problem with Levenberg–Marquardt refinement. One view cannot separate
-        focal length from a flat board, so the app asks for many differently tilted and positioned views; more spread views
-        make <span className="font-mono text-xs text-ink-mute">fx, fy</span> and the distortion terms better constrained.
+        focal length from a flat board, so the app asks for many differently tilted and positioned views; more spread
+        views make <span className="font-mono text-xs text-ink-mute">fx, fy</span> and the distortion terms better
+        constrained.
       </p>
     </section>
   );

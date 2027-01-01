@@ -1,4 +1,4 @@
-import type { ImageMetrics } from './engine';
+import type { ImageMetrics } from '../engine';
 
 export type ImageSource = 'camera' | 'upload' | 'demo';
 

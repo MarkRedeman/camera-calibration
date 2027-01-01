@@ -1,9 +1,9 @@
-import type { CalibrationResult } from '@/domain/calibration';
+import type { CalibrationResult } from '@/features/calibrate/calibration';
 import { computeExtrinsicPose, boardTiltDeg, vectorNorm } from './math';
-import type { CapturedImage } from '@/domain/capture';
-import type { EngineInfo, CalibrationModel } from '@/domain/engine';
-import type { TargetSpec } from '@/domain/target';
-import type { RawCalibrationSolution } from '@/domain/engine';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { EngineInfo, CalibrationModel } from '@/features/engine';
+import type { TargetSpec } from '@/features/targets/target';
+import type { RawCalibrationSolution } from '@/features/engine';
 import { evaluateCalibration } from './quality';
 
 export interface BuildResultInput {

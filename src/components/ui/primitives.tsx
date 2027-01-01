@@ -1,9 +1,33 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
+import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'quiet';
-type ButtonSize = 'sm' | 'md' | 'lg';
+const button = tv({
+  base: 'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-sans font-semibold leading-none tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
+  variants: {
+    variant: {
+      primary:
+        'border border-ink bg-ink text-surface shadow-[0_1px_2px_rgba(27,24,20,0.14)] hover:border-accent-bright hover:bg-accent-bright active:bg-accent-deep',
+      secondary: 'border border-line bg-surface text-ink hover:border-ink/35 hover:bg-paper-deep',
+      ghost: 'text-ink-mute hover:bg-ink/[0.06] hover:text-ink',
+      danger: 'border border-danger/25 bg-danger-soft text-danger hover:border-danger/50 hover:bg-danger/10',
+      quiet: 'border border-line/70 bg-paper text-ink-soft hover:border-ink/30 hover:bg-surface',
+    },
+    size: {
+      sm: 'h-8 px-3 text-[0.8rem]',
+      md: 'h-10 px-4 text-sm',
+      lg: 'h-12 px-5 text-[0.95rem]',
+    },
+  },
+  defaultVariants: {
+    variant: 'primary',
+    size: 'md',
+  },
+});
+
+export type ButtonVariant = NonNullable<VariantProps<typeof button>['variant']>;
+export type ButtonSize = NonNullable<VariantProps<typeof button>['size']>;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -12,24 +36,6 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
   iconAfter?: ReactNode;
 }
-
-const buttonBase =
-  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-sans font-semibold leading-none tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45';
-
-const buttonVariants: Record<ButtonVariant, string> = {
-  primary:
-    'border border-ink bg-ink text-surface shadow-[0_1px_2px_rgba(27,24,20,0.14)] hover:border-accent-bright hover:bg-accent-bright active:bg-accent-deep',
-  secondary: 'border border-line bg-surface text-ink hover:border-ink/35 hover:bg-paper-deep',
-  ghost: 'text-ink-mute hover:bg-ink/[0.06] hover:text-ink',
-  danger: 'border border-danger/25 bg-danger-soft text-danger hover:border-danger/50 hover:bg-danger/10',
-  quiet: 'border border-line/70 bg-paper text-ink-soft hover:border-ink/30 hover:bg-surface',
-};
-
-const buttonSizes: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[0.8rem]',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-5 text-[0.95rem]',
-};
 
 export function Button({
   variant = 'primary',
@@ -47,7 +53,7 @@ export function Button({
     <button
       type={type}
       data-variant={variant}
-      className={cn(buttonBase, buttonVariants[variant], buttonSizes[size], className)}
+      className={button({ variant, size, class: className })}
       disabled={disabled || loading}
       {...rest}
     >
@@ -58,23 +64,44 @@ export function Button({
   );
 }
 
+const panel = tv({
+  base: 'panel',
+  variants: {
+    padded: {
+      true: 'p-5 sm:p-6',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    padded: true,
+  },
+});
+
 export interface PanelProps extends HTMLAttributes<HTMLDivElement> {
   padded?: boolean;
 }
 
 export function Panel({ className, padded = true, ...rest }: PanelProps) {
-  return <div className={cn('panel', padded && 'p-5 sm:p-6', className)} {...rest} />;
+  return <div className={panel({ padded, class: className })} {...rest} />;
 }
 
 export type Tone = 'neutral' | 'signal' | 'amber' | 'danger' | 'muted';
 
-const toneClasses: Record<Tone, string> = {
-  neutral: 'border-line bg-paper text-ink-soft',
-  signal: 'border-accent/25 bg-accent-soft text-accent',
-  amber: 'border-warn/25 bg-warn/10 text-warn',
-  danger: 'border-danger/25 bg-danger-soft text-danger',
-  muted: 'border-line/60 bg-paper text-ink-mute',
-};
+const badge = tv({
+  base: 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-[0.7rem] font-medium leading-4',
+  variants: {
+    tone: {
+      neutral: 'border-line bg-paper text-ink-soft',
+      signal: 'border-accent/25 bg-accent-soft text-accent',
+      amber: 'border-warn/25 bg-warn/10 text-warn',
+      danger: 'border-danger/25 bg-danger-soft text-danger',
+      muted: 'border-line/60 bg-paper text-ink-mute',
+    },
+  },
+  defaultVariants: {
+    tone: 'neutral',
+  },
+});
 
 export function Badge({
   tone = 'neutral',
@@ -85,31 +112,35 @@ export function Badge({
   className?: string;
   children: ReactNode;
 }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-[0.7rem] font-medium leading-4',
-        toneClasses[tone],
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
+  return <span className={badge({ tone, class: className })}>{children}</span>;
 }
 
+const statusDot = tv({
+  slots: {
+    root: 'relative inline-flex size-2',
+    ping: 'absolute inline-flex size-full animate-ping rounded-full opacity-50',
+    dot: 'relative inline-flex size-2 rounded-full',
+  },
+  variants: {
+    tone: {
+      neutral: { ping: 'bg-ink-mute', dot: 'bg-ink-mute' },
+      signal: { ping: 'bg-accent-bright', dot: 'bg-accent-bright' },
+      amber: { ping: 'bg-warn', dot: 'bg-warn' },
+      danger: { ping: 'bg-danger', dot: 'bg-danger' },
+      muted: { ping: 'bg-ink-faint', dot: 'bg-ink-faint' },
+    },
+  },
+  defaultVariants: {
+    tone: 'signal',
+  },
+});
+
 export function StatusDot({ tone = 'signal', pulse = false }: { tone?: Tone; pulse?: boolean }) {
-  const colors: Record<Tone, string> = {
-    neutral: 'bg-ink-mute',
-    signal: 'bg-accent-bright',
-    amber: 'bg-warn',
-    danger: 'bg-danger',
-    muted: 'bg-ink-faint',
-  };
+  const slots = statusDot({ tone });
   return (
-    <span className="relative inline-flex size-2" aria-hidden>
-      {pulse && <span className={cn('absolute inline-flex size-full animate-ping rounded-full opacity-50', colors[tone])} />}
-      <span className={cn('relative inline-flex size-2 rounded-full', colors[tone])} />
+    <span className={slots.root()} aria-hidden>
+      {pulse && <span className={slots.ping()} />}
+      <span className={slots.dot()} />
     </span>
   );
 }
@@ -121,16 +152,28 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
   action?: ReactNode;
 }
 
-const alertTones = {
-  info: 'border-teal/20 bg-teal/10 text-ink-soft',
-  warning: 'border-warn/25 bg-warn/10 text-ink-soft',
-  danger: 'border-danger/25 bg-danger-soft text-ink-soft',
-  success: 'border-teal/25 bg-teal/10 text-ink-soft',
-} as const;
+const alert = tv({
+  base: 'flex gap-3 rounded-xl border p-3.5 text-sm',
+  variants: {
+    tone: {
+      info: 'border-teal/20 bg-teal/10 text-ink-soft',
+      warning: 'border-warn/25 bg-warn/10 text-ink-soft',
+      danger: 'border-danger/25 bg-danger-soft text-ink-soft',
+      success: 'border-teal/25 bg-teal/10 text-ink-soft',
+    },
+  },
+  defaultVariants: {
+    tone: 'info',
+  },
+});
 
 export function Alert({ tone = 'info', title, icon, action, className, children, ...rest }: AlertProps) {
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cn('flex gap-3 rounded-xl border p-3.5 text-sm', alertTones[tone], className)} {...rest}>
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={alert({ tone, class: className })}
+      {...rest}
+    >
       {icon && <span className="mt-0.5 shrink-0 opacity-80">{icon}</span>}
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold leading-5 text-ink">{title}</p>}
@@ -141,8 +184,12 @@ export function Alert({ tone = 'info', title, icon, action, className, children,
   );
 }
 
+const spinner = tv({
+  base: 'size-4 animate-spin text-accent-bright',
+});
+
 export function Spinner({ className }: { className?: string }) {
-  return <LoaderCircle className={cn('size-4 animate-spin text-accent-bright', className)} aria-hidden />;
+  return <LoaderCircle className={spinner({ class: className })} aria-hidden />;
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
@@ -178,6 +225,10 @@ export function SectionHeading({
   );
 }
 
+const emptyState = tv({
+  base: 'flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-paper/60 px-6 py-10 text-center',
+});
+
 export function EmptyState({
   icon,
   title,
@@ -192,14 +243,33 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-paper/60 px-6 py-10 text-center', className)}>
-      {icon && <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-line/70 bg-surface text-accent">{icon}</div>}
+    <div className={emptyState({ class: className })}>
+      {icon && (
+        <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-line/70 bg-surface text-accent">
+          {icon}
+        </div>
+      )}
       <p className="font-semibold text-ink">{title}</p>
       {children && <div className="mt-1.5 max-w-md text-sm leading-6 text-ink-mute">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
+
+const metricValue = tv({
+  base: 'num text-[1.65rem] font-semibold tracking-[-0.04em]',
+  variants: {
+    tone: {
+      neutral: 'text-ink',
+      signal: 'text-accent',
+      amber: 'text-warn',
+      danger: 'text-danger',
+    },
+  },
+  defaultVariants: {
+    tone: 'neutral',
+  },
+});
 
 export function Metric({
   label,
@@ -216,17 +286,11 @@ export function Metric({
   tone?: 'neutral' | 'signal' | 'amber' | 'danger';
   testId?: string;
 }) {
-  const valueColor = {
-    neutral: 'text-ink',
-    signal: 'text-accent',
-    amber: 'text-warn',
-    danger: 'text-danger',
-  }[tone];
   return (
     <div data-testid={testId} className="rounded-xl border border-line/70 bg-paper/55 px-4 py-4">
       <p className="eyebrow">{label}</p>
       <p className="mt-1.5 flex items-baseline gap-1.5">
-        <span className={cn('num text-[1.65rem] font-semibold tracking-[-0.04em]', valueColor)}>{value}</span>
+        <span className={metricValue({ tone })}>{value}</span>
         {unit && <span className="text-xs font-medium text-ink-mute">{unit}</span>}
       </p>
       {hint && <p className="mt-1.5 text-xs leading-5 text-ink-faint">{hint}</p>}

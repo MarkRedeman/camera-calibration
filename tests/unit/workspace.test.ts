@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@rstest/core';
-import type { PersistedWorkspace, WorkspaceAction } from '@/domain/workspace';
+import type { PersistedWorkspace, WorkspaceAction } from '@/features/workspace';
 import {
   activeCompareCalibration,
   createEmptyWorkspace,

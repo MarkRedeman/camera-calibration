@@ -1,13 +1,13 @@
-import type { CapturedImage } from '@/domain/capture';
-import type { CalibrationResult } from '@/domain/calibration';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { CalibrationResult } from '@/features/calibrate/calibration';
 import {
   createEmptyWorkspace,
   type PersistedWorkspace,
   type StepId,
   type WorkspaceAction,
-} from '@/domain/workspace';
+} from '@/features/workspace';
 import { computeSolveFingerprint } from '@/lib/calibration/fingerprint';
-import { targetsShareDetections } from '@/domain/target';
+import { targetsShareDetections } from '@/features/targets/target';
 
 export function currentIncludedImages(workspace: PersistedWorkspace): CapturedImage[] {
   const excluded = new Set(workspace.excludedIds);

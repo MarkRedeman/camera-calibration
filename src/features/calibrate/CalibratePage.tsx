@@ -1,4 +1,3 @@
-import { useCallback, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,15 +9,16 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Alert, Badge, Button, EmptyState, Metric, Panel, SectionHeading, Spinner } from '@/components/ui/primitives';
+import { ChoiceCard } from '@/components/ui/choice-card';
 import { useWorkspace } from '@/app/WorkspaceContext';
 import { CalibrationNameField } from '@/components/app/CalibrationNameField';
 import { useVisionEngine } from '@/lib/opencv/useVisionEngine';
-import { solveWorkspace } from '@/lib/calibration/service';
-import { copyText, formatNumber } from '@/lib/images';
-import { downloadText } from '@/lib/download';
-import { innerCornerCount, isCharuco, targetLabel } from '@/domain/target';
-import { calibrationFileName, calibrationJson } from '@/lib/calibration/export';
-import type { CalibrationModel } from '@/domain/engine';
+import { formatNumber } from '@/lib/format';
+import { innerCornerCount, isCharuco, targetLabel, type TargetSpec } from '@/features/targets/target';
+import type { CalibrationModel } from '@/features/engine';
+import type { CalibrationResult } from '@/features/calibrate/calibration';
+import type { UseVisionEngineResult } from '@/lib/opencv/useVisionEngine';
+import { useCalibrationExport, useSolveCalibration } from './useCalibrate';
 import {
   ExtrinsicsPanel,
   IntrinsicsPanel,
@@ -26,78 +26,290 @@ import {
   WarningsList,
 } from './ResultPanels';
 
+const MODEL_OPTIONS = [
+  {
+    id: 'standard' as const,
+    title: 'Standard · 5 coefficients',
+    tag: 'Recommended',
+    detail: 'k1, k2, p1, p2, k3 — the right choice for most webcams, phone lenses and C-mount cameras.',
+  },
+  {
+    id: 'rational' as const,
+    title: 'Rational · 8 coefficients',
+    tag: 'Wide lenses',
+    detail: 'Adds k4, k5, k6 for stronger distortion. Needs well-spread views to avoid overfitting.',
+  },
+] as const;
+
+function CalibrateEmptyState({ onGoCapture }: { onGoCapture: () => void }) {
+  return (
+    <div className="space-y-6">
+      <SectionHeading title="Solve the camera from your photos." />
+      <Panel>
+        <EmptyState
+          icon={<ScanLine className="size-5" aria-hidden />}
+          title="No captured views yet"
+          action={
+            <Button variant="primary" icon={<ArrowRight className="size-4" aria-hidden />} onClick={onGoCapture}>
+              Go to Capture
+            </Button>
+          }
+        >
+          Photograph your checkerboard from 15–20 different angles, then come back here to solve the intrinsics and
+          per-view extrinsics.
+        </EmptyState>
+      </Panel>
+    </div>
+  );
+}
+
+function CalibrateStatusAlerts({
+  engine,
+  solveError,
+  onDismissSolveError,
+}: {
+  engine: UseVisionEngineResult;
+  solveError: string | null;
+  onDismissSolveError: () => void;
+}) {
+  return (
+    <>
+      {engine.state.status === 'loading' && (
+        <Alert tone="info" icon={<Spinner className="size-4" />} title="Starting OpenCV WebAssembly…">
+          The engine loads once and stays in a background worker. Calibration will unlock as soon as it is ready.
+        </Alert>
+      )}
+      {engine.state.status === 'error' && (
+        <Alert
+          tone="danger"
+          icon={<XCircle className="size-4" />}
+          title="OpenCV engine failed to load"
+          action={
+            <Button variant="secondary" size="sm" onClick={engine.retry}>
+              Retry
+            </Button>
+          }
+        >
+          {engine.state.error ?? 'Unknown engine error.'}
+        </Alert>
+      )}
+      {solveError && (
+        <Alert
+          tone="danger"
+          icon={<AlertTriangle className="size-4" />}
+          title="Calibration did not complete"
+          action={
+            <Button variant="ghost" size="sm" onClick={onDismissSolveError} aria-label="Dismiss calibration error">
+              ×
+            </Button>
+          }
+        >
+          {solveError}
+        </Alert>
+      )}
+    </>
+  );
+}
+
+function DistortionModelPanel({
+  model,
+  targetSpec,
+  enoughViews,
+  includedCount,
+  excludedCount,
+  solving,
+  result,
+  stale,
+  runDisabled,
+  onModelChange,
+  onRunSolve,
+  onCancelSolve,
+}: {
+  model: CalibrationModel;
+  targetSpec: TargetSpec;
+  enoughViews: boolean;
+  includedCount: number;
+  excludedCount: number;
+  solving: boolean;
+  result: CalibrationResult | null;
+  stale: boolean;
+  runDisabled: boolean;
+  onModelChange: (model: CalibrationModel) => void;
+  onRunSolve: () => void;
+  onCancelSolve: () => void;
+}) {
+  return (
+    <Panel className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-mute">
+            Start with Standard. Choose Rational only if straight lines stay bent near the edges with a wide lens.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-mute">
+          <Badge tone={enoughViews ? 'signal' : 'amber'}>{includedCount} views included</Badge>
+          {excludedCount > 0 && <Badge tone="muted">{excludedCount} excluded</Badge>}
+          <Badge tone="neutral">
+            {isCharuco(targetSpec) ? `up to ${innerCornerCount(targetSpec)}` : innerCornerCount(targetSpec)} corners /
+            view
+          </Badge>
+        </div>
+      </div>
+
+      <div role="radiogroup" aria-label="Distortion model" className="grid gap-3 md:grid-cols-2">
+        {MODEL_OPTIONS.map((option) => (
+          <ChoiceCard
+            key={option.id}
+            role="radio"
+            selected={model === option.id}
+            disabled={solving}
+            onClick={() => onModelChange(option.id)}
+            title={option.title}
+            tag={option.tag}
+            description={option.detail}
+          />
+        ))}
+      </div>
+
+      {includedCount < 8 && (
+        <Alert
+          tone={enoughViews ? 'warning' : 'danger'}
+          icon={<Info className="size-4" />}
+          title={enoughViews ? 'A few more views would help' : 'Not enough views to solve'}
+        >
+          {enoughViews
+            ? 'The solver can run, but fewer than eight views makes focal length and distortion hard to separate. Aim for 15–20.'
+            : `You have ${includedCount} included view${includedCount === 1 ? '' : 's'}. Calibration needs at least 4.`}
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="primary"
+          size="lg"
+          icon={solving ? undefined : <ScanLine className="size-4" aria-hidden />}
+          loading={solving}
+          disabled={runDisabled}
+          onClick={onRunSolve}
+        >
+          {solving ? 'Solving camera…' : result ? (stale ? 'Re-solve calibration' : 'Solve again') : 'Run calibration'}
+        </Button>
+        {solving && (
+          <Button variant="secondary" size="lg" onClick={onCancelSolve}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function CalibrationResultPanel({
+  result,
+  exportNote,
+  onRename,
+  onDownloadJson,
+  onCopyJson,
+}: {
+  result: CalibrationResult;
+  exportNote: string | null;
+  onRename: (name: string) => void;
+  onDownloadJson: () => void;
+  onCopyJson: () => void;
+}) {
+  return (
+    <Panel className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-[16rem] flex-1">
+          <p className="eyebrow">Calibration result</p>
+          <div className="mt-2 max-w-sm">
+            <CalibrationNameField value={result.name} onCommit={onRename} className="h-11 text-base font-semibold" />
+          </div>
+          <p className="mt-2 text-xs text-ink-faint">
+            {targetLabel(result.target)} · OpenCV {result.engine.opencvVersion}{' '}
+            {result.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'} WASM ·{' '}
+            {new Date(result.createdAt).toLocaleDateString()}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" icon={<Download className="size-4" aria-hidden />} onClick={onDownloadJson}>
+            Export JSON
+          </Button>
+          <Button variant="secondary" icon={<ClipboardCopy className="size-4" aria-hidden />} onClick={onCopyJson}>
+            Copy JSON
+          </Button>
+        </div>
+      </div>
+      {exportNote && (
+        <Alert tone="success" icon={<Check className="size-4" />}>
+          {exportNote}
+        </Alert>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric
+          label="RMS reprojection error"
+          testId="metric-rms"
+          value={formatNumber(result.rmsReprojectionError, 3)}
+          unit="px"
+          tone={result.rmsReprojectionError <= 0.5 ? 'signal' : result.rmsReprojectionError <= 1 ? 'neutral' : 'amber'}
+          hint="Around 1 px or less is a healthy fit."
+        />
+        <Metric
+          label="Views in solve"
+          value={result.quality.viewsIncluded}
+          unit={result.quality.viewsExcluded > 0 ? `· ${result.quality.viewsExcluded} excluded` : 'views'}
+        />
+        <Metric
+          label="Corners fitted"
+          value={result.quality.totalCorners}
+          unit="points"
+          hint={
+            isCharuco(result.target)
+              ? `${result.quality.viewsIncluded} views; partial boards contribute fewer corners.`
+              : `${result.quality.viewsIncluded} views × ${innerCornerCount(result.target)} corners.`
+          }
+        />
+        <Metric
+          label="Distortion model"
+          value={result.model === 'rational' ? '8' : '5'}
+          unit="coefficients"
+          hint={
+            result.model === 'rational' ? 'Rational (k1…k6, p1, p2).' : 'Standard (k1, k2, p1, p2, k3).'
+          }
+        />
+      </div>
+    </Panel>
+  );
+}
+
 export function CalibratePage() {
   const { workspace, dispatch, includedImages, stale } = useWorkspace();
   const engine = useVisionEngine();
-  const [solving, setSolving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [exportNote, setExportNote] = useState<string | null>(null);
-  const attemptRef = useRef(0);
+  const solve = useSolveCalibration({ workspace, dispatch, engine });
+  const exportState = useCalibrationExport(workspace.currentResult);
 
   const result = workspace.currentResult;
   const engineReady = engine.state.status === 'ready';
   const excludedImages = workspace.images.filter((image) => workspace.excludedIds.includes(image.id));
   const enoughViews = includedImages.length >= 4;
 
-  const runSolve = useCallback(async () => {
-    if (solving) return;
-    if (engine.state.status !== 'ready') {
-      setError('The OpenCV engine is not ready yet. Wait for it to finish loading, then try again.');
-      return;
-    }
-    const attempt = ++attemptRef.current;
-    setSolving(true);
-    setError(null);
-    setExportNote(null);
-    try {
-      const outcome = await solveWorkspace(engine.client, workspace, engine.state.info);
-      if (attempt !== attemptRef.current) return;
-      dispatch({ type: 'solveSucceeded', result: outcome.result, fingerprint: outcome.fingerprint });
-    } catch (solveError) {
-      if (attempt !== attemptRef.current) return;
-      setError(solveError instanceof Error ? solveError.message : 'Calibration failed unexpectedly.');
-    } finally {
-      if (attempt === attemptRef.current) setSolving(false);
-    }
-  }, [dispatch, engine.client, engine.state, solving, workspace]);
+  if (workspace.images.length === 0) {
+    return <CalibrateEmptyState onGoCapture={() => dispatch({ type: 'setStep', step: 'capture' })} />;
+  }
 
-  const cancelSolve = () => {
-    attemptRef.current += 1;
-    setSolving(false);
-    setError('Calibration cancelled. The engine is restarting; try again in a moment.');
-    engine.client.cancelPendingWork();
-    engine.retry();
+  const runDisabled = !engineReady || !enoughViews || solve.solving;
+
+  const handleRunSolve = () => {
+    exportState.clearExportNote();
+    void solve.runSolve();
   };
 
   const setModel = (model: CalibrationModel) => {
-    if (solving || workspace.model === model) return;
+    if (solve.solving || workspace.model === model) return;
     dispatch({ type: 'setModel', model });
-    setExportNote(null);
+    exportState.clearExportNote();
   };
-
-  if (workspace.images.length === 0) {
-    return (
-      <div className="space-y-6">
-        <SectionHeading title="Solve the camera from your photos." />
-        <Panel>
-          <EmptyState
-            icon={<ScanLine className="size-5" aria-hidden />}
-            title="No captured views yet"
-            action={
-              <Button variant="primary" icon={<ArrowRight className="size-4" aria-hidden />} onClick={() => dispatch({ type: 'setStep', step: 'capture' })}>
-                Go to Capture
-              </Button>
-            }
-          >
-            Photograph your checkerboard from 15–20 different angles, then come back here to solve the intrinsics and
-            per-view extrinsics.
-          </EmptyState>
-        </Panel>
-      </div>
-    );
-  }
-
-  const runDisabled = !engineReady || !enoughViews || solving;
 
   return (
     <div className="space-y-6">
@@ -118,132 +330,26 @@ export function CalibratePage() {
         Solve the camera from your captured views, check the reprojection error, and exclude any photo that hurts the fit.
       </SectionHeading>
 
-      {engine.state.status === 'loading' && (
-        <Alert tone="info" icon={<Spinner className="size-4" />} title="Starting OpenCV WebAssembly…">
-          The engine loads once and stays in a background worker. Calibration will unlock as soon as it is ready.
-        </Alert>
-      )}
-      {engine.state.status === 'error' && (
-        <Alert
-          tone="danger"
-          icon={<XCircle className="size-4" />}
-          title="OpenCV engine failed to load"
-          action={
-            <Button variant="secondary" size="sm" onClick={engine.retry}>
-              Retry
-            </Button>
-          }
-        >
-          {engine.state.error ?? 'Unknown engine error.'}
-        </Alert>
-      )}
-      {error && (
-        <Alert
-          tone="danger"
-          icon={<AlertTriangle className="size-4" />}
-          title="Calibration did not complete"
-          action={
-            <Button variant="ghost" size="sm" onClick={() => setError(null)} aria-label="Dismiss calibration error">
-              ×
-            </Button>
-          }
-        >
-          {error}
-        </Alert>
-      )}
+      <CalibrateStatusAlerts
+        engine={engine}
+        solveError={solve.error}
+        onDismissSolveError={() => solve.setError(null)}
+      />
 
-      <Panel className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold tracking-[-0.02em]">Distortion model</h3>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-mute">
-              Start with Standard. Choose Rational only if straight lines stay bent near the edges with a wide lens.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-mute">
-            <Badge tone={enoughViews ? 'signal' : 'amber'}>{includedImages.length} views included</Badge>
-            {excludedImages.length > 0 && <Badge tone="muted">{excludedImages.length} excluded</Badge>}
-            <Badge tone="neutral">
-              {isCharuco(workspace.targetSpec) ? `up to ${innerCornerCount(workspace.targetSpec)}` : innerCornerCount(workspace.targetSpec)} corners / view
-            </Badge>
-          </div>
-        </div>
-
-        <div role="radiogroup" aria-label="Distortion model" className="grid gap-3 md:grid-cols-2">
-          {(
-            [
-              {
-                id: 'standard' as const,
-                title: 'Standard · 5 coefficients',
-                tag: 'Recommended',
-                detail: 'k1, k2, p1, p2, k3 — the right choice for most webcams, phone lenses and C-mount cameras.',
-              },
-              {
-                id: 'rational' as const,
-                title: 'Rational · 8 coefficients',
-                tag: 'Wide lenses',
-                detail: 'Adds k4, k5, k6 for stronger distortion. Needs well-spread views to avoid overfitting.',
-              },
-            ] as const
-          ).map((option) => {
-            const selected = workspace.model === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={solving}
-                onClick={() => setModel(option.id)}
-                className={`rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed ${
-                  selected
-                    ? 'border-ink/50 bg-surface shadow-[0_1px_2px_rgba(27,24,20,0.04)]'
-                    : 'border-line/70 bg-paper/40 hover:border-ink/25 hover:bg-surface/60'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-ink">{option.title}</span>
-                  <span
-                    className={`grid size-5 place-items-center rounded-full border ${
-                      selected ? 'border-ink bg-ink text-surface' : 'border-line-strong text-transparent'
-                    }`}
-                  >
-                    <Check className="size-3" aria-hidden />
-                  </span>
-                </span>
-                <span className="mt-1 block text-xs font-medium text-accent">{option.tag}</span>
-                <span className="mt-2 block text-xs leading-5 text-ink-mute">{option.detail}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {includedImages.length < 8 && (
-          <Alert tone={enoughViews ? 'warning' : 'danger'} icon={<Info className="size-4" />} title={enoughViews ? 'A few more views would help' : 'Not enough views to solve'}>
-            {enoughViews
-              ? 'The solver can run, but fewer than eight views makes focal length and distortion hard to separate. Aim for 15–20.'
-              : `You have ${includedImages.length} included view${includedImages.length === 1 ? '' : 's'}. Calibration needs at least 4.`}
-          </Alert>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="primary"
-            size="lg"
-            icon={solving ? undefined : <ScanLine className="size-4" aria-hidden />}
-            loading={solving}
-            disabled={runDisabled}
-            onClick={() => void runSolve()}
-          >
-            {solving ? 'Solving camera…' : result ? (stale ? 'Re-solve calibration' : 'Solve again') : 'Run calibration'}
-          </Button>
-          {solving && (
-            <Button variant="secondary" size="lg" onClick={cancelSolve}>
-              Cancel
-            </Button>
-          )}
-        </div>
-      </Panel>
+      <DistortionModelPanel
+        model={workspace.model}
+        targetSpec={workspace.targetSpec}
+        enoughViews={enoughViews}
+        includedCount={includedImages.length}
+        excludedCount={excludedImages.length}
+        solving={solve.solving}
+        result={result}
+        stale={stale}
+        runDisabled={runDisabled}
+        onModelChange={setModel}
+        onRunSolve={handleRunSolve}
+        onCancelSolve={solve.cancelSolve}
+      />
 
       {result && (
         <>
@@ -253,7 +359,7 @@ export function CalibratePage() {
               icon={<AlertTriangle className="size-4" />}
               title="This result is out of date"
               action={
-                <Button variant="secondary" size="sm" onClick={() => void runSolve()} disabled={runDisabled}>
+                <Button variant="secondary" size="sm" onClick={handleRunSolve} disabled={runDisabled}>
                   Re-solve now
                 </Button>
               }
@@ -263,66 +369,13 @@ export function CalibratePage() {
             </Alert>
           )}
 
-          <Panel className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-[16rem] flex-1">
-                <p className="eyebrow">Calibration result</p>
-                <div className="mt-2 max-w-sm">
-                  <CalibrationNameField
-                    value={result.name}
-                    onCommit={(name) => dispatch({ type: 'renameCalibration', calibrationId: result.id, name })}
-                    className="h-11 text-base font-semibold"
-                  />
-                </div>
-                <p className="mt-2 text-xs text-ink-faint">
-                  {targetLabel(result.target)} · OpenCV {result.engine.opencvVersion}{' '}
-                  {result.engine.variant === 'threaded' ? 'multi-threaded' : 'single-threaded'} WASM ·{' '}
-                  {new Date(result.createdAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  icon={<Download className="size-4" aria-hidden />}
-                  onClick={() => {
-                    downloadText(calibrationJson(result), calibrationFileName(result.name, 'calibration.json'));
-                    setExportNote('Calibration JSON downloaded.');
-                  }}
-                >
-                  Export JSON
-                </Button>
-                <Button
-                  variant="secondary"
-                  icon={<ClipboardCopy className="size-4" aria-hidden />}
-                  onClick={() => {
-                    void copyText(calibrationJson(result)).then((ok) =>
-                      setExportNote(ok ? 'Calibration JSON copied to clipboard.' : 'Clipboard access was blocked by the browser.'),
-                    );
-                  }}
-                >
-                  Copy JSON
-                </Button>
-              </div>
-            </div>
-            {exportNote && (
-              <Alert tone="success" icon={<Check className="size-4" />}>
-                {exportNote}
-              </Alert>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Metric
-                label="RMS reprojection error"
-                testId="metric-rms"
-                value={formatNumber(result.rmsReprojectionError, 3)}
-                unit="px"
-                tone={result.rmsReprojectionError <= 0.5 ? 'signal' : result.rmsReprojectionError <= 1 ? 'neutral' : 'amber'}
-                hint="Around 1 px or less is a healthy fit."
-              />
-              <Metric label="Views in solve" value={result.quality.viewsIncluded} unit={result.quality.viewsExcluded > 0 ? `· ${result.quality.viewsExcluded} excluded` : 'views'} />
-              <Metric label="Corners fitted" value={result.quality.totalCorners} unit="points" hint={isCharuco(result.target) ? `${result.quality.viewsIncluded} views; partial boards contribute fewer corners.` : `${result.quality.viewsIncluded} views × ${innerCornerCount(result.target)} corners.`} />
-              <Metric label="Distortion model" value={result.model === 'rational' ? '8' : '5'} unit="coefficients" hint={result.model === 'rational' ? 'Rational (k1…k6, p1, p2).' : 'Standard (k1, k2, p1, p2, k3).'} />
-            </div>
-          </Panel>
+          <CalibrationResultPanel
+            result={result}
+            exportNote={exportState.exportNote}
+            onRename={(name) => dispatch({ type: 'renameCalibration', calibrationId: result.id, name })}
+            onDownloadJson={exportState.downloadJson}
+            onCopyJson={exportState.copyJson}
+          />
 
           <WarningsList result={result} />
 
@@ -332,7 +385,7 @@ export function CalibratePage() {
               result={result}
               excludedIds={workspace.excludedIds}
               onToggle={(imageId) => dispatch({ type: 'toggleExcluded', imageId })}
-              disabled={solving}
+              disabled={solve.solving}
             />
             <IntrinsicsPanel result={result} />
           </div>
@@ -342,7 +395,7 @@ export function CalibratePage() {
             images={workspace.images}
             referenceViewId={workspace.referenceViewId ?? result.referenceViewId}
             onSetReference={(imageId) => dispatch({ type: 'setReferenceView', imageId })}
-            disabled={solving}
+            disabled={solve.solving}
           />
 
           {!stale && (

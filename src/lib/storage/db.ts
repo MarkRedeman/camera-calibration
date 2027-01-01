@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { PersistedWorkspace } from '@/domain/workspace';
+import type { PersistedWorkspace } from '@/features/workspace';
 
 const DB_NAME = 'camera-calibration-lab';
 const DB_VERSION = 1;

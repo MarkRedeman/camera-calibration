@@ -1,11 +1,11 @@
-import type { CalibrationResult } from '@/domain/calibration';
-import type { PersistedWorkspace } from '@/domain/workspace';
+import type { CalibrationResult } from '@/features/calibrate/calibration';
+import type { PersistedWorkspace } from '@/features/workspace';
 import { currentIncludedImages } from '@/app/workspaceReducer';
 import { computeSolveFingerprint } from './fingerprint';
 import { buildCalibrationResult } from './summary';
 import { newId } from '@/lib/images';
 import type { VisionClient } from '@/lib/opencv/client';
-import type { EngineInfo } from '@/domain/engine';
+import type { EngineInfo } from '@/features/engine';
 
 export interface SolveOutcome {
   result: CalibrationResult;

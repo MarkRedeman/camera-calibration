@@ -1,5 +1,5 @@
-import type { TargetSpec } from '@/domain/target';
-import { isCharuco } from '@/domain/target';
+import type { TargetSpec } from '@/features/targets/target';
+import { isCharuco } from '@/features/targets/target';
 import type { SheetGeometry, StlRaisedRect, StlSheetOptions } from './geometry';
 
 export type StlPart = 'combined' | 'base' | 'pads';

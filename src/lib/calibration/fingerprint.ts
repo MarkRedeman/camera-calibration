@@ -1,6 +1,6 @@
-import type { CapturedImage } from '@/domain/capture';
-import type { CalibrationModel } from '@/domain/engine';
-import type { TargetSpec } from '@/domain/target';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { CalibrationModel } from '@/features/engine';
+import type { TargetSpec } from '@/features/targets/target';
 
 /** FNV-1a over the inputs that determine a calibration fit. */
 export function computeSolveFingerprint(

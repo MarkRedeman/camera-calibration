@@ -1,8 +1,8 @@
 import type {
   CalibrationQualityWarning,
   CalibrationViewResult,
-} from '@/domain/calibration';
-import type { EngineInfo, ImageMetrics } from '@/domain/engine';
+} from '@/features/calibrate/calibration';
+import type { EngineInfo, ImageMetrics } from '@/features/engine';
 
 export interface QualityInput {
   views: CalibrationViewResult[];

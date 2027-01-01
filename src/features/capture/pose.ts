@@ -1,6 +1,6 @@
-import type { CapturedImage } from '@/domain/capture';
-import type { CheckerboardSpec, TargetSpec } from '@/domain/target';
-import { isCheckerboard } from '@/domain/target';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { CheckerboardSpec, TargetSpec } from '@/features/targets/target';
+import { isCheckerboard } from '@/features/targets/target';
 
 export interface CoverageCell {
   col: number;

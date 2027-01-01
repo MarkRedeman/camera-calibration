@@ -1,5 +1,5 @@
-import type { CalibrationModel, EngineInfo, ImageMetrics } from './engine';
-import type { TargetSpec } from './target';
+import type { CalibrationModel, EngineInfo, ImageMetrics } from '../engine';
+import type { TargetSpec } from '../targets/target';
 
 export interface CalibrationQualityWarning {
   code: string;

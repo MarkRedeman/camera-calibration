@@ -1,7 +1,21 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { tv } from 'tailwind-variants';
 import { Button } from './primitives';
+
+const dialogSurface = tv({
+  base: 'm-auto w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_30px_80px_-24px_rgba(27,24,20,0.45)] backdrop:bg-ink/35 backdrop:backdrop-blur-sm',
+  variants: {
+    size: {
+      sm: 'max-w-md',
+      md: 'max-w-xl',
+      lg: 'max-w-3xl',
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+  },
+});
 
 export interface DialogProps {
   open: boolean;
@@ -38,12 +52,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className={cn(
-        'm-auto w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_30px_80px_-24px_rgba(27,24,20,0.45)] backdrop:bg-ink/35 backdrop:backdrop-blur-sm',
-        size === 'sm' && 'max-w-md',
-        size === 'md' && 'max-w-xl',
-        size === 'lg' && 'max-w-3xl',
-      )}
+      className={dialogSurface({ size })}
     >
       {open && (
         <div className="flex max-h-[min(86dvh,900px)] flex-col">

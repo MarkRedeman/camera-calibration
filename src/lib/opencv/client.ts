@@ -12,7 +12,8 @@ import type {
   UndistortOutputInfo,
   UndistortSettings,
   VisionWorkerApi,
-} from '@/domain/engine';
+} from '@/features/engine';
+import { errorMessage } from '@/lib/errors';
 
 export type VisionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -94,7 +95,7 @@ export class VisionClient {
     const promise = this.initialize(generation).catch((error: unknown) => {
       if (this.generation === generation) {
         this.initPromise = null;
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error, String(error));
         this.setState({ status: 'error', error: message });
         this.disposeWorker();
       }

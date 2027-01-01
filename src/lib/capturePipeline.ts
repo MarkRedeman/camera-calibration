@@ -1,9 +1,9 @@
-import type { CapturedImage, WorkingFrame } from '@/domain/capture';
-import type { CameraInfo } from '@/domain/capture';
-import type { DetectBoardResult } from '@/domain/engine';
-import type { TargetSpec } from '@/domain/target';
-import { innerCornerCount, isCheckerboard, MIN_CHARUCO_CORNERS } from '@/domain/target';
-import type { DetectBoardRequest } from '@/domain/engine';
+import type { CapturedImage, WorkingFrame } from '@/features/capture/capture';
+import type { CameraInfo } from '@/features/capture/capture';
+import type { DetectBoardResult } from '@/features/engine';
+import type { TargetSpec } from '@/features/targets/target';
+import { innerCornerCount, isCheckerboard, MIN_CHARUCO_CORNERS } from '@/features/targets/target';
+import type { DetectBoardRequest } from '@/features/engine';
 import { decodeImageBlob, makeWorkingBitmap, newId, workingFrameForSize, frameMatchesBitmap } from './images';
 
 export interface EngineDetector {

@@ -5,9 +5,9 @@ import {
   isCharucoStlAligned,
   squareColumns,
   squareRows,
-} from '@/domain/target';
-import type { CharucoSpec, CheckerboardSpec, TargetSpec } from '@/domain/target';
-import type { CharucoPattern } from '@/domain/engine';
+} from '@/features/targets/target';
+import type { CharucoSpec, CheckerboardSpec, TargetSpec } from '@/features/targets/target';
+import type { CharucoPattern } from '@/features/engine';
 
 export interface StlSheetOptions {
   /** Width of the border around the patterned squares, in millimetres. */

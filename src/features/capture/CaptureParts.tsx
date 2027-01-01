@@ -1,12 +1,51 @@
 import { AlertTriangle, Check, Trash2 } from 'lucide-react';
-import type { CapturedImage } from '@/domain/capture';
-import type { TargetSpec } from '@/domain/target';
-import { isCheckerboard } from '@/domain/target';
+import { tv } from 'tailwind-variants';
+import type { CapturedImage } from '@/features/capture/capture';
+import type { TargetSpec } from '@/features/targets/target';
+import { isCheckerboard } from '@/features/targets/target';
 import type { CoverageCell } from './pose';
 import { useObjectUrl } from '@/lib/useObjectUrl';
 import { cn } from '@/lib/cn';
 import { assessImageMetrics } from '@/lib/calibration/quality';
-import { formatNumber } from '@/lib/images';
+import { formatNumber } from '@/lib/format';
+
+const coverageGrid = tv({
+  slots: {
+    root: 'grid shrink-0 grid-cols-3 gap-1.5',
+    cell: 'flex aspect-square items-center justify-center rounded-md border text-center transition-colors',
+  },
+  variants: {
+    compact: {
+      true: { root: 'w-[4.75rem]', cell: 'text-[0.68rem]' },
+      false: { root: 'w-[7.5rem]', cell: 'text-sm' },
+    },
+    filled: {
+      true: { cell: 'border-accent-bright/50 bg-accent-soft text-accent' },
+      false: { cell: 'border-line/70 bg-paper/50 text-ink-faint' },
+    },
+  },
+  defaultVariants: {
+    compact: false,
+    filled: false,
+  },
+});
+
+const thumbnail = tv({
+  base: 'group relative w-36 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-40',
+  variants: {
+    active: {
+      true: 'border-accent-bright ring-2 ring-accent-bright/15',
+      false: 'border-line/70 hover:border-ink/30',
+    },
+    excluded: {
+      true: 'opacity-45',
+    },
+  },
+  defaultVariants: {
+    active: false,
+    excluded: false,
+  },
+});
 
 export function CornerOverlay({
   corners,
@@ -102,17 +141,11 @@ export function CornerOverlay({
 
 export function CoverageGrid({ cells, compact = false }: { cells: CoverageCell[]; compact?: boolean }) {
   return (
-    <div className={cn('grid shrink-0 grid-cols-3 gap-1.5', compact ? 'w-[4.75rem]' : 'w-[7.5rem]')}>
+    <div className={coverageGrid({ compact }).root()}>
       {cells.map((cell) => (
         <div
           key={`${cell.col}-${cell.row}`}
-          className={cn(
-            'flex aspect-square items-center justify-center rounded-md border text-center transition-colors',
-            compact ? 'text-[0.68rem]' : 'text-sm',
-            cell.count > 0
-              ? 'border-accent-bright/50 bg-accent-soft text-accent'
-              : 'border-line/70 bg-paper/50 text-ink-faint',
-          )}
+          className={coverageGrid({ compact, filled: cell.count > 0 }).cell()}
           title={`${cell.count} view${cell.count === 1 ? '' : 's'} centred in this region`}
         >
           {cell.count > 0 ? <span className="num font-semibold">{cell.count}</span> : <span className="size-1 rounded-full bg-ink-faint/60" />}
@@ -139,13 +172,7 @@ export function Thumbnail({
 }) {
   const url = useObjectUrl(image.blob);
   return (
-    <div
-      className={cn(
-        'group relative w-36 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-40',
-        active ? 'border-accent-bright ring-2 ring-accent-bright/15' : 'border-line/70 hover:border-ink/30',
-        excluded && 'opacity-45',
-      )}
-    >
+    <div className={thumbnail({ active, excluded })}>
       <button type="button" onClick={onSelect} className="block w-full text-left" aria-label={`Review ${image.name}`}>
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
           {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}

@@ -1,4 +1,4 @@
-import type { CharucoSpec, TargetSpec } from './target';
+import type { CharucoSpec, TargetSpec } from './targets/target';
 
 export type EngineVariant = 'single' | 'threaded';
 

@@ -1,4 +1,4 @@
-import type { ExtrinsicPose } from '@/domain/calibration';
+import type { ExtrinsicPose } from '@/features/calibrate/calibration';
 
 export type Mat3 = [number, number, number, number, number, number, number, number, number];
 export type Vec3 = [number, number, number];

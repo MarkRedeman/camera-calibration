@@ -1,5 +1,5 @@
-import { ASPECT_TOLERANCE, WORKING_LONG_EDGE } from '@/domain/capture';
-import type { WorkingFrame } from '@/domain/capture';
+import { ASPECT_TOLERANCE, WORKING_LONG_EDGE } from '@/features/capture/capture';
+import type { WorkingFrame } from '@/features/capture/capture';
 import { aspectMatches } from '@/lib/calibration/math';
 
 export function newId(prefix: string): string {
@@ -71,22 +71,17 @@ export function blobToObjectUrl(blob: Blob): string {
   return URL.createObjectURL(blob);
 }
 
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function formatMm(value: number): string {
-  return `${value.toFixed(1)} mm`;
-}
-
-export function formatNumber(value: number, digits = 3): string {
-  if (!Number.isFinite(value)) return '—';
-  if (value !== 0 && (Math.abs(value) < 10 ** -digits || Math.abs(value) >= 1e6)) {
-    return value.toExponential(2);
-  }
-  return value.toFixed(digits);
+/** Downscale a frame so its longest edge does not exceed the given limit. */
+export function fitLongEdge(
+  width: number,
+  height: number,
+  longEdge: number,
+): { width: number; height: number } {
+  const scale = Math.min(1, longEdge / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
 }
 
 export async function copyText(text: string): Promise<boolean> {

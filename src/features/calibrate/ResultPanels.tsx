@@ -1,23 +1,16 @@
 import { AlertTriangle, Check, Info, Pin, PinOff } from 'lucide-react';
-import type { CalibrationResult, CalibrationViewResult } from '@/domain/calibration';
-import type { CapturedImage } from '@/domain/capture';
+import type { CalibrationResult, CalibrationViewResult } from '@/features/calibrate/calibration';
+import type { CapturedImage } from '@/features/capture/capture';
 import { Alert, Badge, Button, Panel } from '@/components/ui/primitives';
 import { useObjectUrl } from '@/lib/useObjectUrl';
 import { diagonalFovDeg, horizontalFovDeg, verticalFovDeg, median } from '@/lib/calibration/math';
+import { formatCompactNumber as fmt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
 export const DISTORTION_SYMBOLS: Record<'standard' | 'rational', string[]> = {
   standard: ['k₁', 'k₂', 'p₁', 'p₂', 'k₃'],
   rational: ['k₁', 'k₂', 'p₁', 'p₂', 'k₃', 'k₄', 'k₅', 'k₆'],
 };
-
-function fmt(value: number, digits = 5): string {
-  if (!Number.isFinite(value)) return '—';
-  if (value !== 0 && (Math.abs(value) < 1e-4 || Math.abs(value) >= 1e6)) return value.toExponential(3);
-  const fixed = value.toFixed(digits);
-  if (digits === 0) return fixed;
-  return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed;
-}
 
 export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
   const [fx, , cx, , fy, cy] = result.cameraMatrix;
@@ -44,7 +37,9 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
             <span key={index} className={index === 1 || index === 3 || index === 6 || index === 7 ? 'text-ink-faint' : ''}>
               {index === 0 ? 'fx' : index === 2 ? 'cx' : index === 4 ? 'fy' : index === 5 ? 'cy' : index === 8 ? '1' : '0'}
               <span className="ml-2 text-ink-mute">=</span>{' '}
-              <span className="font-semibold">{index === 1 || index === 3 || index === 6 || index === 7 ? '0' : index === 8 ? '1' : fmt(value, 3)}</span>
+              <span className="font-semibold">
+                {index === 1 || index === 3 || index === 6 || index === 7 ? '0' : index === 8 ? '1' : fmt(value, 3)}
+              </span>
             </span>
           ))}
         </div>
@@ -52,15 +47,22 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
 
       <div className="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-line/50 pt-3 text-xs text-ink-mute">
         <span>
-          <span className="text-ink-faint">Focal</span> <span className="num text-ink-soft">{fmt(fx ?? 0, 1)} / {fmt(fy ?? 0, 1)} px</span>
+          <span className="text-ink-faint">Focal</span>{' '}
+          <span className="num text-ink-soft">
+            {fmt(fx ?? 0, 1)} / {fmt(fy ?? 0, 1)} px
+          </span>
         </span>
         <span>
           <span className="text-ink-faint">Principal point</span>{' '}
-          <span className="num text-ink-soft">({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) px</span>
+          <span className="num text-ink-soft">
+            ({fmt(cx ?? 0, 1)}, {fmt(cy ?? 0, 1)}) px
+          </span>
         </span>
         <span>
           <span className="text-ink-faint">FOV</span>{' '}
-          <span className="num text-ink-soft">{fmt(hFov, 1)}° × {fmt(vFov, 1)}°</span>{' '}
+          <span className="num text-ink-soft">
+            {fmt(hFov, 1)}° × {fmt(vFov, 1)}°
+          </span>{' '}
           <span className="text-ink-faint">· diag {fmt(dFov, 1)}°</span>
         </span>
       </div>
@@ -81,8 +83,8 @@ export function IntrinsicsPanel({ result }: { result: CalibrationResult }) {
           ))}
         </div>
         <p className="text-xs leading-5 text-ink-faint">
-          Values belong to the {result.imageSize.width} × {result.imageSize.height} px calibration frame. Scale focal length and
-          principal point if you use another resolution.
+          Values belong to the {result.imageSize.width} × {result.imageSize.height} px calibration frame. Scale focal
+          length and principal point if you use another resolution.
         </p>
       </div>
     </Panel>
@@ -95,6 +97,71 @@ function ViewThumb({ image }: { image: CapturedImage | undefined }) {
     <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-line/70 bg-black">
       {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
     </span>
+  );
+}
+
+function ViewErrorRow({
+  image,
+  index,
+  view,
+  excluded,
+  outlier,
+  disabled,
+  onToggle,
+}: {
+  image: CapturedImage;
+  index: number;
+  view: CalibrationViewResult | undefined;
+  excluded: boolean;
+  outlier: boolean;
+  disabled?: boolean;
+  onToggle: (imageId: string) => void;
+}) {
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-3 rounded-md border px-2.5 py-2 transition-colors',
+        excluded
+          ? 'border-line/50 bg-paper/20 opacity-60'
+          : outlier
+            ? 'border-warn/25 bg-warn/[0.04]'
+            : 'border-line/60 bg-paper/35',
+      )}
+    >
+      <ViewThumb image={image} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-ink">
+          <span className="num mr-1.5 text-xs text-ink-faint">{String(index + 1).padStart(2, '0')}</span>
+          {image.name}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
+          {view ? (
+            <>
+              <span className={cn('num font-medium', outlier ? 'text-warn' : 'text-ink-mid')}>
+                {fmt(view.rmsErrorPx, 3)} px
+              </span>
+              <span>
+                · {fmt(view.distanceMm, 0)} mm away · {fmt(view.tiltDeg, 1)}° tilt
+              </span>
+              {outlier && <span className="font-semibold text-warn">outlier</span>}
+            </>
+          ) : excluded ? (
+            <span>Excluded from the solve</span>
+          ) : (
+            <span>Not in the last solve — re-solve to include</span>
+          )}
+        </p>
+      </div>
+      <Button
+        variant={excluded ? 'secondary' : 'ghost'}
+        size="sm"
+        onClick={() => onToggle(image.id)}
+        disabled={disabled}
+        aria-label={`${excluded ? 'Include' : 'Exclude'} view ${index + 1} in calibration`}
+      >
+        {excluded ? 'Include' : 'Exclude'}
+      </Button>
+    </li>
   );
 }
 
@@ -132,49 +199,138 @@ export function ViewErrorPanel({
         {images.map((image, index) => {
           const excluded = excludedIds.includes(image.id);
           const view = byId.get(image.id);
-          const outlier = view && outlierIds.has(view.imageId) && !excluded;
+          const outlier = Boolean(view && outlierIds.has(view.imageId) && !excluded);
           return (
-            <li
+            <ViewErrorRow
               key={image.id}
-              className={cn(
-                'flex items-center gap-3 rounded-md border px-2.5 py-2 transition-colors',
-                excluded ? 'border-line/50 bg-paper/20 opacity-60' : outlier ? 'border-warn/25 bg-warn/[0.04]' : 'border-line/60 bg-paper/35',
-              )}
-            >
-              <ViewThumb image={image} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">
-                  <span className="num mr-1.5 text-xs text-ink-faint">{String(index + 1).padStart(2, '0')}</span>
-                  {image.name}
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
-                  {view ? (
-                    <>
-                      <span className={cn('num font-medium', outlier ? 'text-warn' : 'text-ink-mid')}>{fmt(view.rmsErrorPx, 3)} px</span>
-                      <span>· {fmt(view.distanceMm, 0)} mm away · {fmt(view.tiltDeg, 1)}° tilt</span>
-                      {outlier && <span className="font-semibold text-warn">outlier</span>}
-                    </>
-                  ) : excluded ? (
-                    <span>Excluded from the solve</span>
-                  ) : (
-                    <span>Not in the last solve — re-solve to include</span>
-                  )}
-                </p>
-              </div>
-              <Button
-                variant={excluded ? 'secondary' : 'ghost'}
-                size="sm"
-                onClick={() => onToggle(image.id)}
-                disabled={disabled}
-                aria-label={`${excluded ? 'Include' : 'Exclude'} view ${index + 1} in calibration`}
-              >
-                {excluded ? 'Include' : 'Exclude'}
-              </Button>
-            </li>
+              image={image}
+              index={index}
+              view={view}
+              excluded={excluded}
+              outlier={outlier}
+              disabled={disabled}
+              onToggle={onToggle}
+            />
           );
         })}
       </ul>
     </Panel>
+  );
+}
+
+type ImageLookup = Map<string, { image: CapturedImage; index: number }>;
+
+function ExtrinsicsTable({
+  result,
+  byId,
+  referenceViewId,
+  onSetReference,
+  disabled,
+}: {
+  result: CalibrationResult;
+  byId: ImageLookup;
+  referenceViewId: string | null;
+  onSetReference: (imageId: string | null) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="scrollbar-thin overflow-x-auto">
+      <table className="w-full min-w-[58rem] border-separate border-spacing-0 text-left text-xs">
+        <thead>
+          <tr className="text-[0.72rem] font-medium text-ink-faint">
+            <th className="px-3 py-2 font-medium">View</th>
+            <th className="px-3 py-2 font-medium">rvec (rad)</th>
+            <th className="px-3 py-2 font-medium">tvec (mm)</th>
+            <th className="px-3 py-2 font-medium">Camera centre in board frame (mm)</th>
+            <th className="px-3 py-2 text-right font-medium">Distance</th>
+            <th className="px-3 py-2 text-right font-medium">Tilt</th>
+            <th className="px-3 py-2 text-right font-medium">World ref</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.views.map((view) => {
+            const meta = byId.get(view.imageId);
+            const isRef = view.imageId === referenceViewId;
+            return (
+              <tr
+                key={view.imageId}
+                className={cn(
+                  'border-t border-line/50 align-middle',
+                  isRef ? 'bg-accent-soft/30' : 'hover:bg-paper-deep/50',
+                )}
+              >
+                <td className="max-w-[12rem] px-3 py-2.5">
+                  <span className="flex items-center gap-2">
+                    <ViewThumb image={meta?.image} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[0.78rem] font-medium text-ink">
+                        {String((meta?.index ?? 0) + 1).padStart(2, '0')} · {meta?.image.name ?? 'View'}
+                      </span>
+                      {isRef && (
+                        <Badge tone="signal" className="mt-1 px-1.5 py-0.5 text-[0.55rem]">
+                          Reference
+                        </Badge>
+                      )}
+                    </span>
+                  </span>
+                </td>
+                <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
+                  ({view.rvec.map((v) => fmt(v, 3)).join(', ')})
+                </td>
+                <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
+                  ({view.tvec.map((v) => fmt(v, 1)).join(', ')})
+                </td>
+                <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
+                  ({view.cameraCenter.map((v) => fmt(v, 1)).join(', ')})
+                </td>
+                <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">
+                  {fmt(view.distanceMm, 0)} mm
+                </td>
+                <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">
+                  {fmt(view.tiltDeg, 1)}°
+                </td>
+                <td className="px-3 py-2.5 text-right">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={isRef ? <PinOff className="size-3.5" aria-hidden /> : <Pin className="size-3.5" aria-hidden />}
+                    onClick={() => onSetReference(isRef ? null : view.imageId)}
+                    disabled={disabled}
+                    aria-label={isRef ? 'Unpin world reference view' : 'Pin view as world reference'}
+                  >
+                    {isRef ? 'Unpin' : 'Pin'}
+                  </Button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PinnedReferenceCard({
+  reference,
+  viewName,
+}: {
+  reference: CalibrationViewResult;
+  viewName: string;
+}) {
+  return (
+    <div className="grid gap-3 rounded-xl border border-line/70 bg-paper/50 p-4 sm:grid-cols-2">
+      <div>
+        <p className="text-xs font-medium text-accent">Pinned reference · camera in board frame</p>
+        <p className="mt-2 text-xs leading-5 text-ink-mute">
+          With the sheet fixed where it was in <span className="text-ink-soft">{viewName}</span>, this is the camera
+          pose <span className="font-mono text-ink-mid">[Rᵀ | −Rᵀt]</span> in that world frame.
+        </p>
+        <div className="mt-2 space-y-1 font-mono text-xs text-ink-soft">
+          <p>C = ({reference.cameraCenter.map((v) => fmt(v, 1)).join(', ')}) mm</p>
+        </div>
+      </div>
+      <RotationGrid rotation={referenceForCameraRotation(reference)} />
+    </div>
   );
 }
 
@@ -191,7 +347,7 @@ export function ExtrinsicsPanel({
   onSetReference: (imageId: string | null) => void;
   disabled?: boolean;
 }) {
-  const byId = new Map(images.map((image, index) => [image.id, { image, index }]));
+  const byId: ImageLookup = new Map(images.map((image, index) => [image.id, { image, index }]));
   const reference = result.views.find((view) => view.imageId === referenceViewId);
 
   return (
@@ -200,91 +356,24 @@ export function ExtrinsicsPanel({
         <h3 className="text-lg font-semibold tracking-[-0.02em]">Where the board was in each photo</h3>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-mute">
           One rigid pose per view: <span className="text-ink-soft">rvec</span> and{' '}
-          <span className="text-ink-soft">tvec</span> move the board into camera coordinates, in millimetres. Pin a view to
-          define a single world frame for the camera extrinsic.
+          <span className="text-ink-soft">tvec</span> move the board into camera coordinates, in millimetres. Pin a view
+          to define a single world frame for the camera extrinsic.
         </p>
       </div>
 
-      <div className="scrollbar-thin overflow-x-auto">
-        <table className="w-full min-w-[58rem] border-separate border-spacing-0 text-left text-xs">
-          <thead>
-            <tr className="text-[0.72rem] font-medium text-ink-faint">
-              <th className="px-3 py-2 font-medium">View</th>
-              <th className="px-3 py-2 font-medium">rvec (rad)</th>
-              <th className="px-3 py-2 font-medium">tvec (mm)</th>
-              <th className="px-3 py-2 font-medium">Camera centre in board frame (mm)</th>
-              <th className="px-3 py-2 text-right font-medium">Distance</th>
-              <th className="px-3 py-2 text-right font-medium">Tilt</th>
-              <th className="px-3 py-2 text-right font-medium">World ref</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.views.map((view) => {
-              const meta = byId.get(view.imageId);
-              const isRef = view.imageId === referenceViewId;
-              return (
-                <tr
-                  key={view.imageId}
-                  className={cn(
-                    'border-t border-line/50 align-middle',
-                    isRef ? 'bg-accent-soft/30' : 'hover:bg-paper-deep/50',
-                  )}
-                >
-                  <td className="max-w-[12rem] px-3 py-2.5">
-                    <span className="flex items-center gap-2">
-                      <ViewThumb image={meta?.image} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-[0.78rem] font-medium text-ink">
-                          {String((meta?.index ?? 0) + 1).padStart(2, '0')} · {meta?.image.name ?? 'View'}
-                        </span>
-                        {isRef && <Badge tone="signal" className="mt-1 px-1.5 py-0.5 text-[0.55rem]">Reference</Badge>}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
-                    ({view.rvec.map((v) => fmt(v, 3)).join(', ')})
-                  </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
-                    ({view.tvec.map((v) => fmt(v, 1)).join(', ')})
-                  </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-ink-soft">
-                    ({view.cameraCenter.map((v) => fmt(v, 1)).join(', ')})
-                  </td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">{fmt(view.distanceMm, 0)} mm</td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-right text-ink-soft">{fmt(view.tiltDeg, 1)}°</td>
-                  <td className="px-3 py-2.5 text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={isRef ? <PinOff className="size-3.5" aria-hidden /> : <Pin className="size-3.5" aria-hidden />}
-                      onClick={() => onSetReference(isRef ? null : view.imageId)}
-                      disabled={disabled}
-                      aria-label={isRef ? 'Unpin world reference view' : 'Pin view as world reference'}
-                    >
-                      {isRef ? 'Unpin' : 'Pin'}
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ExtrinsicsTable
+        result={result}
+        byId={byId}
+        referenceViewId={referenceViewId}
+        onSetReference={onSetReference}
+        disabled={disabled}
+      />
 
       {reference ? (
-        <div className="grid gap-3 rounded-xl border border-line/70 bg-paper/50 p-4 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-medium text-accent">Pinned reference · camera in board frame</p>
-            <p className="mt-2 text-xs leading-5 text-ink-mute">
-              With the sheet fixed where it was in <span className="text-ink-soft">{byId.get(reference.imageId)?.image.name ?? 'this view'}</span>,
-              this is the camera pose <span className="font-mono text-ink-mid">[Rᵀ | −Rᵀt]</span> in that world frame.
-            </p>
-            <div className="mt-2 space-y-1 font-mono text-xs text-ink-soft">
-              <p>C = ({reference.cameraCenter.map((v) => fmt(v, 1)).join(', ')}) mm</p>
-            </div>
-          </div>
-          <RotationGrid rotation={referenceForCameraRotation(reference)} />
-        </div>
+        <PinnedReferenceCard
+          reference={reference}
+          viewName={byId.get(reference.imageId)?.image.name ?? 'this view'}
+        />
       ) : (
         <p className="rounded-xl border border-line/70 bg-paper/45 px-4 py-3 text-xs leading-5 text-ink-faint">
           Pin a view to define a world frame. Pinning changes the reported camera pose, not the lens fit.
@@ -336,5 +425,3 @@ export function WarningsList({ result }: { result: CalibrationResult }) {
     </div>
   );
 }
-
-

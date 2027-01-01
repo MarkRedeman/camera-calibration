@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Aperture, Camera, Check, FlipHorizontal2, FolderOpen, ScanLine } from 'lucide-react';
-import type { StepId } from '@/domain/workspace';
-import { cn } from '@/lib/cn';
+import { tv } from 'tailwind-variants';
+import type { StepId } from '@/features/workspace';
 import { useWorkspace } from '@/app/WorkspaceContext';
 
 const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
@@ -9,6 +9,90 @@ const STEPS: Array<{ id: StepId; label: string; icon: typeof Camera }> = [
   { id: 'calibrate', label: 'Calibrate', icon: ScanLine },
   { id: 'compare', label: 'Compare', icon: FlipHorizontal2 },
 ];
+
+const stepButton = tv({
+  slots: {
+    root: 'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:px-3.5',
+    badge: 'num grid size-5 place-items-center rounded-full text-[0.66rem] font-semibold',
+  },
+  variants: {
+    active: {
+      true: {
+        root: 'bg-ink text-surface',
+        badge: 'bg-surface/15 text-surface',
+      },
+      false: {
+        root: 'text-ink-mute hover:bg-paper-deep hover:text-ink',
+        badge: 'bg-paper-deep text-ink-faint',
+      },
+    },
+    complete: {
+      true: {
+        badge: 'bg-accent-soft text-accent',
+      },
+    },
+  },
+  defaultVariants: {
+    active: false,
+    complete: false,
+  },
+});
+
+function StepButton({
+  step,
+  index,
+  active,
+  complete,
+  onSelect,
+  buttonRef,
+}: {
+  step: (typeof STEPS)[number];
+  index: number;
+  active: boolean;
+  complete: boolean;
+  onSelect: () => void;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  const slots = stepButton({ active, complete });
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onSelect}
+      aria-current={active ? 'step' : undefined}
+      aria-label={`Step ${index + 1}: ${step.label}`}
+      className={slots.root()}
+    >
+      <span className={slots.badge()}>{complete ? <Check className="size-3" aria-hidden /> : index + 1}</span>
+      {step.label}
+    </button>
+  );
+}
+
+function LibraryButton({
+  libraryCount,
+  onOpenLibrary,
+}: {
+  libraryCount: number;
+  onOpenLibrary: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenLibrary}
+      aria-label={libraryCount > 0 ? `Library, ${libraryCount} saved` : 'Library'}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line/80 bg-surface px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-paper-deep hover:text-ink"
+    >
+      <FolderOpen className="size-4 text-accent" aria-hidden />
+      <span className="hidden sm:inline">Library</span>
+      {libraryCount > 0 && (
+        <span className="num rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+          {libraryCount}
+        </span>
+      )}
+    </button>
+  );
+}
 
 export function StepNav({
   onOpenLibrary,
@@ -54,52 +138,20 @@ export function StepNav({
           const active = step.id === workspace.step;
           const complete = done(step.id) && !active;
           return (
-            <button
+            <StepButton
               key={step.id}
-              ref={active ? activeRef : undefined}
-              type="button"
-              onClick={() => dispatch({ type: 'setStep', step: step.id })}
-              aria-current={active ? 'step' : undefined}
-              aria-label={`Step ${index + 1}: ${step.label}`}
-              className={cn(
-                'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:px-3.5',
-                active ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-paper-deep hover:text-ink',
-              )}
-            >
-              <span
-                className={cn(
-                  'num grid size-5 place-items-center rounded-full text-[0.66rem] font-semibold',
-                  active
-                    ? 'bg-surface/15 text-surface'
-                    : complete
-                      ? 'bg-accent-soft text-accent'
-                      : 'bg-paper-deep text-ink-faint',
-                )}
-              >
-                {complete ? <Check className="size-3" aria-hidden /> : index + 1}
-              </span>
-              {step.label}
-            </button>
+              step={step}
+              index={index}
+              active={active}
+              complete={complete}
+              onSelect={() => dispatch({ type: 'setStep', step: step.id })}
+              buttonRef={active ? activeRef : undefined}
+            />
           );
         })}
       </div>
 
-      {onOpenLibrary && (
-        <button
-          type="button"
-          onClick={onOpenLibrary}
-          aria-label={libraryCount > 0 ? `Library, ${libraryCount} saved` : 'Library'}
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line/80 bg-surface px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-paper-deep hover:text-ink"
-        >
-          <FolderOpen className="size-4 text-accent" aria-hidden />
-          <span className="hidden sm:inline">Library</span>
-          {libraryCount > 0 && (
-            <span className="num rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-semibold text-accent">
-              {libraryCount}
-            </span>
-          )}
-        </button>
-      )}
+      {onOpenLibrary && <LibraryButton libraryCount={libraryCount} onOpenLibrary={onOpenLibrary} />}
     </nav>
   );
 }

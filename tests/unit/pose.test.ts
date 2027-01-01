@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@rstest/core';
 import { coverageCounts, meanCornerDistance, summarizePoses } from '@/features/capture/pose';
 import { makeImage, quadCorners } from './helpers';
-import type { CheckerboardSpec } from '@/domain/target';
+import type { CheckerboardSpec } from '@/features/targets/target';
 
 const SPEC: CheckerboardSpec = { kind: 'checkerboard', innerCols: 8, innerRows: 5, squareSizeMm: 20 };
 

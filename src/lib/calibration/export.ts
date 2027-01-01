@@ -1,4 +1,4 @@
-import type { CalibrationResult } from '@/domain/calibration';
+import type { CalibrationResult } from '@/features/calibrate/calibration';
 
 export function calibrationJson(result: CalibrationResult): string {
   return `${JSON.stringify(result, null, 2)}\n`;

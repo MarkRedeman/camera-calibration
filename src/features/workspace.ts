@@ -1,7 +1,7 @@
-import type { CalibrationResult } from './calibration';
-import type { CapturedImage, WorkingFrame } from './capture';
+import type { CalibrationResult } from './calibrate/calibration';
+import type { CapturedImage, WorkingFrame } from './capture/capture';
 import type { CalibrationModel } from './engine';
-import type { TargetSpec } from './target';
+import type { TargetSpec } from './targets/target';
 
 export type StepId = 'capture' | 'calibrate' | 'compare';
 

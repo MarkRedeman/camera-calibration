@@ -175,14 +175,15 @@ public/
   demo-charuco/        16 ChArUco (AprilTag 36h11) demo photos + manifest
   sw.js                Optional COOP/COEP service worker
 src/
-  domain/              Pure domain types (target, capture, engine, calibration, workspace)
   app/                 Workspace context/reducer and staleness logic
   components/          Shared composable UI primitives and app chrome
   features/
+    engine.ts          Shared worker RPC/result types
+    workspace.ts       Persisted workspace and reducer action types
     home/              Welcome page hero, target planner, three-step overview, slider and math explainer
-    targets/           PDF/STL options, previews and embedded target planner
-    capture/           Camera hook, live detection, pose/coverage helpers, Capture step
-    calibrate/         Solve UI, intrinsics, per-view errors, extrinsics, warnings
+    targets/           Target geometry/types, presets, PDF/STL options, previews and embedded target planner
+    capture/           Capture types, camera hook, live detection, pose/coverage helpers, Capture step
+    calibrate/         Calibration types, solve UI, intrinsics, per-view errors, extrinsics, warnings
     compare/           Still/live before-after comparison
     library/           Saved calibrations dialog
   lib/

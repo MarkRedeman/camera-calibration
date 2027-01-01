@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@rstest/core';
 import { strFromU8, unzipSync } from 'fflate';
-import { DEFAULT_CHARUCO_SPEC } from '@/domain/target';
+import { DEFAULT_CHARUCO_SPEC } from '@/features/targets/target';
 import { DEFAULT_STL_OPTIONS, buildSheetGeometry } from '@/lib/sheets/geometry';
 import { buildStlTriangles } from '@/lib/sheets/stl';
 import { generatePrusaSlicer3mf, prusaSlicer3mfFileName } from '@/lib/sheets/prusa3mf';
